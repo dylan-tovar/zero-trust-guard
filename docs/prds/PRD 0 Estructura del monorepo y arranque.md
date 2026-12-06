@@ -6,11 +6,12 @@ Explica cómo se arma el repositorio y en qué orden se construye todo, antes de
 
 ## Un repositorio, varios entregables
 
-Todo el proyecto vive en un solo repositorio (monorepo). No son cinco proyectos sueltos: son carpetas de un mismo repo que se construyen y prueban juntas, y de las que salen entregables distintos.
+Todo el proyecto vive en un solo repositorio (monorepo). No son proyectos sueltos: son carpetas de un mismo repo que se construyen y prueban juntas, y de las que salen entregables distintos.
 
 | Carpeta | Qué es | Cómo se distribuye |
 | --- | --- | --- |
 | `packages/guard-sdk` | El SDK de NestJS | Se publica en npm |
+| `packages/guard-cli` | Comando `init` que instala y configura el SDK | Se publica en npm |
 | `packages/contracts` | Tipos y esquemas compartidos: evento NDJSON y API interna | Interno al repo; se incluye al compilar el SDK |
 | `packages/purple-bench` | Banco de pruebas | Se ejecuta desde el repo |
 | `apps/demo-api` | API de ejemplo que el SDK protege | Imagen Docker |
@@ -43,7 +44,8 @@ El nombre del repositorio es una propuesta: `zero-trust-guard`.
 zero-trust-guard/
 ├── packages/
 │   ├── contracts/        # tipos y esquemas compartidos
-│   ├── guard-sdk/        # paquete npm
+│   ├── guard-sdk/        # paquete npm: el SDK
+│   ├── guard-cli/        # paquete npm: comando init
 │   └── purple-bench/     # banco de pruebas
 ├── apps/
 │   ├── demo-api/         # API NestJS que se protege
@@ -119,12 +121,13 @@ packages:
 
 | Carpeta | Nombre en `package.json` | Publicado |
 | --- | --- | --- |
-| `packages/guard-sdk` | `@tu-scope/zero-trust-guard` | Sí, en npm |
-| `packages/contracts` | `@tu-scope/contracts` | No, `private` |
+| `packages/guard-sdk` | `@dylantovar/zero-trust-guard` | Sí, en npm |
+| `packages/guard-cli` | `@dylantovar/zero-trust-guard-cli` | Sí, en npm |
+| `packages/contracts` | `@dylantovar/contracts` | No, `private` |
 | `packages/purple-bench` | `purple-bench` | No, `private` |
 | `apps/*` | `demo-api`, `risk-engine`, `console` | No, `private` |
 
-Un paquete usa a otro con `"@tu-scope/contracts": "workspace:*"` en sus dependencias, nunca con rutas relativas.
+Un paquete usa a otro con `"@dylantovar/contracts": "workspace:*"` en sus dependencias, nunca con rutas relativas.
 
 ### Docker Compose y puertos
 
@@ -175,9 +178,9 @@ mkdir -p packages/contracts/src packages/guard-sdk/src packages/purple-bench/src
 mkdir -p apps infra/terraform docs
 
 # después de crear los package.json de packages/*
-(cd apps && npx @nestjs/cli new demo-api --package-manager pnpm --skip-git)
+(cd apps && pnpm dlx @nestjs/cli new demo-api --package-manager pnpm --skip-git)
 pnpm add jose ioredis --filter ./packages/guard-sdk
-pnpm add @tu-scope/zero-trust-guard --workspace --filter ./apps/demo-api
+pnpm add @dylantovar/zero-trust-guard --workspace --filter ./apps/demo-api
 
 docker compose up -d redis postgres
 pnpm install && pnpm build && pnpm test
@@ -185,13 +188,13 @@ pnpm install && pnpm build && pnpm test
 
 ### Cómo crear los `package.json`
 
-Las carpetas de `packages/` no tienen generador: se crean a mano, una vez cada una. Las apps de NestJS ya traen el suyo cuando Nest CLI las crea. Cada paquete necesita tres archivos: `package.json`, `tsconfig.json` y `src/index.ts`. Cambia `@tu-scope` por tu scope de npm.
+Las carpetas de `packages/` no tienen generador: se crean a mano, una vez cada una. Las apps de NestJS ya traen el suyo cuando Nest CLI las crea. Cada paquete necesita tres archivos: `package.json`, `tsconfig.json` y `src/index.ts`.
 
 `packages/guard-sdk/package.json`:
 
 ```json
 {
-  "name": "@tu-scope/zero-trust-guard",
+  "name": "@dylantovar/zero-trust-guard",
   "version": "0.0.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -202,8 +205,8 @@ Las carpetas de `packages/` no tienen generador: se crean a mano, una vez cada u
     "lint": "echo \"sin lint todavía\""
   },
   "peerDependencies": {
-    "@nestjs/common": "^10 || ^11",
-    "@nestjs/core": "^10 || ^11"
+    "@nestjs/common": "^10 || ^11 || ^12",
+    "@nestjs/core": "^10 || ^11 || ^12"
   }
 }
 ```
@@ -212,7 +215,7 @@ Las carpetas de `packages/` no tienen generador: se crean a mano, una vez cada u
 
 ```json
 {
-  "name": "@tu-scope/contracts",
+  "name": "@dylantovar/contracts",
   "version": "0.0.0",
   "private": true,
   "main": "dist/index.js",
@@ -253,7 +256,7 @@ Se construye por versiones. Cada una se cierra, con pruebas y README, antes de e
 | Versión | Qué se construye | PRD | Necesita antes |
 | --- | --- | --- | --- |
 | Fase 0 | Esqueleto del monorepo, Compose y CI | Este | Nada |
-| v0.1 | SDK, modos de adopción y API demo | 1 y 2 | Fase 0 |
+| v0.1 | SDK, modos de adopción, CLI de instalación y API demo | 1 y 2 | Fase 0 |
 | v0.2 | Motor, puntaje y auditoría; eventos del SDK | 3 | v0.1 |
 | v0.3 | API interna y consola | 4 | v0.2 |
 | v0.4 | `purple-bench` y reporte de métricas | 5 | v0.2 (v0.3 mejora el análisis) |
@@ -269,7 +272,7 @@ Se construye por versiones. Cada una se cierra, con pruebas y README, antes de e
 
 ## Preguntas abiertas
 
-- [ ] ¿Cuál será el scope de npm?
+- [x] ¿Cuál será el scope de npm? `@dylantovar`.
 - [ ] ¿`contracts` se incluye dentro del SDK al compilar o se publica aparte?
 - [ ] ¿Se usa Changesets o versionado manual?
 - [ ] ¿El repositorio es público desde el inicio o después de v0.1?

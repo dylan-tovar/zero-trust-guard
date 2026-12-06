@@ -11,6 +11,7 @@ Zero-Trust Guard protege APIs NestJS con tres piezas: un SDK (paquete npm) que d
 | Pieza | Qué es | Dónde corre | Entregable |
 | --- | --- | --- | --- |
 | SDK `guard-sdk` | Guard de NestJS: valida token, prueba DPoP, límites y puntaje, y rechaza o deja pasar | Dentro de la API de quien lo instala | Paquete npm |
+| CLI `guard-cli` | Comando `init` que instala y configura el SDK en un proyecto NestJS | En la máquina del desarrollador, una vez | Paquete npm |
 | Motor de riesgo | Servicio sin interfaz: recibe eventos, calcula el puntaje, bloquea y audita | Contenedor aparte | Imagen Docker |
 | Consola | Interfaz web mínima para ver incidentes, desbloquear y ajustar políticas | Contenedor aparte, sobre la API interna del motor | Imagen Docker |
 | `purple-bench` | Simulador de usuarios y ataques, solo contra la API demo propia | Local o CI | Paquete del repositorio |
@@ -52,6 +53,7 @@ Producto real: SDK, motor y consola. Evidencia: `purple-bench` y la API demo.
 ## Alcance
 
 - SDK `guard-sdk` publicado como paquete npm, con tres modos de adopción: `observe`, `rate-limit` y `full`.
+- CLI `guard-cli`: un comando `init` que instala y configura el SDK en un proyecto NestJS.
 - Módulo opcional de emisión de tokens ligados a DPoP y librería cliente pequeña.
 - Motor de riesgo con API interna, auditoría y alertas por webhook.
 - Consola web mínima: incidentes, bloqueos activos, desbloqueo, lista de permitidos y políticas.
@@ -91,7 +93,7 @@ Integrar el producto son dos pasos: instalar el paquete en la API y levantar los
 ### 1. Instalar y registrar el paquete
 
 ```bash
-npm install @tu-scope/zero-trust-guard
+npm install @dylantovar/zero-trust-guard
 ```
 
 ```ts
@@ -106,6 +108,8 @@ ZeroTrustModule.forRoot({
 ```
 
 Las rutas se protegen con `@UseGuards(ZeroTrustGuard)` y `@MinTrustScore(70)`. También puede ser un guard global que marque solo las rutas públicas. Los nombres de opciones son una propuesta y se fijan en v0.1.
+
+**Instalación automática.** En lugar de estos pasos a mano, `npx @dylantovar/zero-trust-guard-cli init` instala el paquete, registra el módulo en `observe`, añade las variables de entorno y genera un `docker-compose` aparte. Se describe en el PRD 1.
 
 ### 2. Levantar los servicios
 
@@ -136,7 +140,7 @@ Cada componente tiene su propio PRD, con interfaz, datos y criterios de aceptaci
 
 | PRD | Componente | Versión |
 | --- | --- | --- |
-| Doc | SDK `guard-sdk` | v0.1 (y TEL-01 y RSK-04 en v0.2) |
+| Doc | SDK `guard-sdk` | v0.1, con el CLI de instalación (y TEL-01 y RSK-04 en v0.2) |
 | Doc | API demo | v0.1 |
 | Doc | Motor de riesgo y auditoría | v0.2 |
 | Doc | Consola y API interna del motor | v0.3 |
@@ -157,6 +161,13 @@ Prioridad: P0 = indispensable para su versión; P1 = deseable.
 | SDK-06 | SDK | Modos `observe`, `rate-limit` y `full`; `observe` nunca rechaza | P0 | v0.1 |
 | SDK-07 | SDK | Configurar extractor de `sid`, rutas sensibles, origen público y política ante caídas | P0 | v0.1 |
 | SDK-08 | SDK | Funcionar en NestJS sobre Express, verificado en un proyecto externo a la demo | P0 | v0.1 |
+| CLI-01 | CLI | Detectar NestJS sobre Express y el gestor de paquetes; abortar sin cambios si no aplica | P0 | v0.1 |
+| CLI-02 | CLI | Instalar el SDK con el gestor detectado | P0 | v0.1 |
+| CLI-03 | CLI | Registrar el módulo en AppModule por árbol de código, en modo observe; si no es seguro, imprimir el fragmento | P0 | v0.1 |
+| CLI-04 | CLI | Añadir variables a .env.example y generar ENGINE\_KEY en .env con confirmación | P0 | v0.1 |
+| CLI-05 | CLI | Generar docker-compose.zero-trust.yml aparte (Redis en v0.1; motor y PostgreSQL desde v0.2; consola desde v0.3) | P0 | v0.1 |
+| CLI-06 | CLI | Idempotente, con --dry-run y confirmación; nunca sobrescribe archivos existentes | P0 | v0.1 |
+| CLI-07 | CLI | Probado sobre la demo y sobre un proyecto NestJS externo | P0 | v0.1 |
 | TOK-01 | SDK | Módulo opcional de emisión de tokens ligados a DPoP y librería cliente pequeña | P1 | v0.1 |
 | API-01 | Demo | Login que exige DPoP y emite token corto con `sub`, `sid`, `exp`, `cnf.jkt` | P0 | v0.1 |
 | API-02 | Demo | Rutas públicas, de recursos propios y sensibles, con control de propiedad | P0 | v0.1 |
@@ -243,7 +254,7 @@ Son metas propuestas, no resultados. Se ajustan tras la primera medición.
 
 | Versión | Entrega | Se acepta cuando |
 | --- | --- | --- |
-| v0.1 | SDK, modos de adopción, Redis, API demo | Pruebas de token robado, replay y rate limit pasan; el paquete se instala en la demo y en un proyecto NestJS externo en modo `observe` |
+| v0.1 | SDK, modos de adopción, CLI de instalación, Redis, API demo | Pruebas de token robado, replay y rate limit pasan; el paquete se instala en la demo y, con `init`, en un proyecto NestJS externo en modo `observe` |
 | v0.2 | Motor, puntaje, auditoría | Una enumeración baja el puntaje y bloquea; alterar un registro rompe la verificación |
 | v0.3 | API interna y consola | Un operador ve un incidente, desbloquea la sesión y la acción queda auditada |
 | v0.4 | purple-bench | Un comando genera el reporte con las cinco métricas |
@@ -265,7 +276,7 @@ Son metas propuestas, no resultados. Se ajustan tras la primera medición.
 ## Preguntas abiertas
 
 - [ ] ¿Cuántas horas semanales habrá y cuál es la fecha objetivo de v0.1?
-- [ ] ¿Bajo qué scope de npm se publicará el paquete?
+- [x] ¿Bajo qué scope de npm se publicará el paquete? `@dylantovar`.
 - [ ] ¿Dónde se anclará el último hash de auditoría?
 - [ ] ¿En qué proyecto NestJS propio se hará la prueba de integración externa?
 - [ ] ¿La consola será una app Next.js o una página sencilla sobre la API interna?
