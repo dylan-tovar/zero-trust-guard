@@ -1,0 +1,26 @@
+# zero-trust-guard
+
+Monorepo for the Zero-Trust Guard NestJS SDK and its supporting apps.
+
+| Folder | What it is |
+| --- | --- |
+| `packages/guard-sdk` | The NestJS SDK, published as `@dylantovar/zero-trust-guard` |
+| `packages/contracts` | Shared types (NDJSON event, internal API) |
+| `packages/purple-bench` | Test bench (v0.4) |
+| `apps/demo-api` | Example API protected by the SDK |
+| `infra/` | Postgres init script and Terraform (v0.5) |
+| `docs/` | PRDs, threat model and decisions |
+
+## Getting started
+
+Requires Node 24, pnpm 12 and Docker.
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm up                 # redis + postgres
+pnpm build && pnpm test
+pnpm dev                # run the apps in watch mode
+```
+
+Full stack in Docker: `docker compose --profile full up -d --build`.

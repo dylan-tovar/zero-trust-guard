@@ -1,0 +1,24 @@
+{
+  "name": "zero-trust-guard",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "dev": "turbo run dev",
+    "up": "docker compose up -d redis postgres",
+    "bench": "pnpm --filter purple-bench start"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "^7.0.2"
+  }
+}
