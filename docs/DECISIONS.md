@@ -1,0 +1,11 @@
+# Decisions
+
+## 2026-12-05 — Phase 0
+
+- **npm scope is `@dylantovar`.** Resolves the PRD 0 open question; the owner already publishes under it.
+- **SDK peer range is `^10 || ^11 || ^12`.** PRD 0 proposed `^10 || ^11`, but Nest CLI now scaffolds NestJS 12.
+- **demo-api keeps the Nest CLI 12 toolchain** (ESM, Vitest, oxlint). `@nestjs/observe` and `@nestjs/mau` were removed: they send telemetry to an external service and PRD 0 does not need them.
+- **Packages compile to CommonJS with `module: nodenext`.** The root uses TypeScript 7; the demo keeps the TypeScript version Nest CLI pins.
+- **`lint` depends on `^build` in Turborepo.** Type-aware lint in the demo needs the SDK's `.d.ts` files.
+- **The SDK does not import `contracts` yet.** Importing a private package would break the published typings; settling how `contracts` ships with the SDK is still open (PRD 0).
+- **Compose uses development defaults for Postgres**, overridable through `.env`, so `docker compose up -d redis postgres` works without a `.env` file (CI included).
