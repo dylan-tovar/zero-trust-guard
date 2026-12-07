@@ -1,0 +1,137 @@
+import { FakeSignals } from '../../test/support/fake-signals.js';
+import type { GuardEvent } from './event.js';
+import { DEFAULT_POLICY, type Policy } from './policy.js';
+import { evaluateRules } from './rules.js';
+
+const policy: Policy = { ...DEFAULT_POLICY, version: 1, author: 'test', createdAt: new Date(0) };
+const SID = 's_81';
+let n = 0;
+const event = (over: Partial<GuardEvent> = {}): GuardEvent => ({
+  eventId: `e_${(n += 1)}`,
+  ts: '2026-12-05T15:00:01Z',
+  sid: SID,
+  ip: '203.0.113.7',
+  userAgent: 'curl/8',
+  method: 'GET',
+  path: '/orders/1',
+  status: 200,
+  ...over,
+});
+
+describe('evaluateRules', () => {
+  let signals: FakeSignals;
+  const run = (e: GuardEvent, p: Policy = policy) => evaluateRules(e, SID, p, signals, new Date('2026-12-05T15:00:01Z'));
+  beforeEach(() => {
+    signals = new FakeSignals();
+  });
+
+  describe('replay', () => {
+    it('takes 50 points and records why', async () => {
+      const [f] = await run(event({ status: 401, reason: 'replay' }));
+      expect(f).toMatchObject({ rule: 'replay', points: 50, at: '2026-12-05T15:00:01.000Z', detail: { seen: 1 } });
+      expect(f!.detail.eventId).toMatch(/^e_/);
+    });
+
+    it('takes the points once per window, then again after it', async () => {
+      const replay = () => run(event({ status: 401, reason: 'replay' }));
+      expect(await replay()).toHaveLength(1);
+      signals.advance(30);
+      expect(await replay()).toHaveLength(0);
+      signals.advance(31);
+      expect(await replay()).toHaveLength(1);
+    });
+
+    it('ignores other reasons', async () => {
+      expect(await run(event({ status: 401, reason: 'invalid_dpop' }))).toEqual([]);
+    });
+  });
+
+  describe('enumeration', () => {
+    const miss = (i: number, status = 404) => run(event({ path: `/orders/${i}`, status, reason: 'not_owner' }));
+
+    it('fires on the tenth distinct refused resource, not before', async () => {
+      for (let i = 1; i <= 9; i += 1) expect((await miss(i)).map((f) => f.rule)).not.toContain('enumeration');
+      const fired = await miss(10);
+      expect(fired.find((f) => f.rule === 'enumeration')).toMatchObject({ points: 30, detail: { distinctResources: 10 } });
+    });
+
+    it('counts 403 and 404 alike', async () => {
+      for (let i = 1; i <= 9; i += 1) await miss(i, i % 2 ? 403 : 404);
+      expect((await miss(10, 403)).map((f) => f.rule)).toContain('enumeration');
+    });
+
+    it('does not count the same resource twice, or successful reads', async () => {
+      for (let i = 0; i < 30; i += 1) await run(event({ path: '/orders/1', status: 404 }));
+      for (let i = 1; i <= 30; i += 1) await run(event({ path: `/orders/${i}`, status: 200 }));
+      signals.advance(0);
+      expect((await run(event({ path: '/orders/1', status: 404 }))).map((f) => f.rule)).not.toContain('enumeration');
+    });
+
+    it('forgets resources older than the window', async () => {
+      for (let i = 1; i <= 9; i += 1) await miss(i);
+      signals.advance(61);
+      expect((await miss(10)).map((f) => f.rule)).not.toContain('enumeration');
+    });
+  });
+
+  describe('repeatedFailures', () => {
+    const fail = (status = 400) => run(event({ status }));
+
+    it('fires on the tenth consecutive client error', async () => {
+      for (let i = 1; i <= 9; i += 1) expect(await fail()).toEqual([]);
+      expect(await fail()).toMatchObject([{ rule: 'repeatedFailures', points: 20, detail: { consecutiveErrors: 10 } }]);
+    });
+
+    it('is broken by a success', async () => {
+      for (let i = 0; i < 9; i += 1) await fail();
+      await run(event({ status: 200 }));
+      expect(await fail()).toEqual([]);
+    });
+
+    it('ignores server errors: they neither count nor break the run', async () => {
+      for (let i = 0; i < 9; i += 1) await fail();
+      await run(event({ status: 503 }));
+      expect(await fail()).toHaveLength(1);
+    });
+  });
+
+  describe('networkChange', () => {
+    it('treats the first sighting as a baseline', async () => {
+      expect(await run(event())).toEqual([]);
+      expect(await run(event())).toEqual([]);
+    });
+
+    it('takes 10 points when the IP changes', async () => {
+      await run(event());
+      expect(await run(event({ ip: '198.51.100.9' }))).toMatchObject([{ rule: 'networkChange', points: 10 }]);
+    });
+
+    it('takes 10 points when the user agent changes', async () => {
+      await run(event());
+      expect(await run(event({ userAgent: 'Mozilla/5.0' }))).toMatchObject([{ rule: 'networkChange', points: 10 }]);
+    });
+
+    it('does not punish a legitimate change twice: the new place becomes the baseline', async () => {
+      await run(event());
+      await run(event({ ip: '198.51.100.9' }));
+      expect(await run(event({ ip: '198.51.100.9' }))).toEqual([]);
+    });
+  });
+
+  it('skips a disabled rule', async () => {
+    const off: Policy = { ...policy, rules: { ...policy.rules, replay: { ...policy.rules.replay, enabled: false } } };
+    expect(await run(event({ status: 401, reason: 'replay' }), off)).toEqual([]);
+  });
+
+  it('can fire several rules on one event', async () => {
+    const p: Policy = { ...policy, rules: { ...policy.rules, enumeration: { ...policy.rules.enumeration, threshold: 1 }, repeatedFailures: { ...policy.rules.repeatedFailures, threshold: 1 } } };
+    expect((await run(event({ status: 404 }), p)).map((f) => f.rule).sort()).toEqual(['enumeration', 'repeatedFailures']);
+  });
+
+  it('follows the policy: a lower threshold fires sooner', async () => {
+    const p: Policy = { ...policy, rules: { ...policy.rules, repeatedFailures: { ...policy.rules.repeatedFailures, threshold: 3, points: 7 } } };
+    await run(event({ status: 400 }), p);
+    await run(event({ status: 400 }), p);
+    expect(await run(event({ status: 400 }), p)).toMatchObject([{ rule: 'repeatedFailures', points: 7 }]);
+  });
+});

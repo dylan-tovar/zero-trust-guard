@@ -1,0 +1,155 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { Redis } from 'ioredis';
+import type { Policy } from '../../domain/policy.js';
+import { Keys } from '../../redis/keys.js';
+import { KEYS, REDIS } from '../../redis/redis.module.js';
+
+/**
+ * Takes points from a session. One atomic step, so two engine instances (or
+ * two events) can never lose an update, and a revoked session stays revoked.
+ *
+ * KEYS: 1 session hash, 2 score, 3 block sid, 4 recovery queue
+ * ARGV: 1 points, 2 now (ms), 3 block below, 4 score ttl (s), 5 block ttl (s), 6 recovery interval (ms), 7 sid
+ */
+const PENALIZE = `
+if redis.call('HGET', KEYS[1], 'revoked') == '1' then
+  return {'ignored', tonumber(redis.call('HGET', KEYS[1], 'score') or '0')}
+end
+local score = tonumber(redis.call('HGET', KEYS[1], 'score') or '100') - tonumber(ARGV[1])
+if score < 0 then score = 0 end
+redis.call('HSET', KEYS[1], 'score', score, 'last', ARGV[2])
+if score < tonumber(ARGV[3]) then
+  redis.call('HSET', KEYS[1], 'revoked', '1')
+  redis.call('SET', KEYS[2], score, 'EX', ARGV[5])
+  redis.call('SET', KEYS[3], '1', 'EX', ARGV[5])
+  redis.call('EXPIRE', KEYS[1], ARGV[5])
+  redis.call('ZREM', KEYS[4], ARGV[7])
+  return {'blocked', score}
+end
+redis.call('SET', KEYS[2], score, 'EX', ARGV[4])
+redis.call('EXPIRE', KEYS[1], ARGV[4])
+redis.call('ZADD', KEYS[4], tonumber(ARGV[2]) + tonumber(ARGV[6]), ARGV[7])
+return {'penalized', score}
+`;
+
+/**
+ * Gives points back to a session that has been quiet. Does nothing for a
+ * revoked or unknown one.
+ *
+ * KEYS: 1 session hash, 2 score, 3 recovery queue
+ * ARGV: 1 now (ms), 2 points, 3 interval (ms), 4 score ttl (s), 5 sid
+ */
+const RECOVER = `
+local h = redis.call('HMGET', KEYS[1], 'score', 'last', 'revoked', 'rec')
+if not h[1] or h[3] == '1' then
+  redis.call('ZREM', KEYS[3], ARGV[5])
+  return {'gone', 0}
+end
+local now = tonumber(ARGV[1])
+local due = math.max(tonumber(h[2]) or 0, tonumber(h[4]) or 0) + tonumber(ARGV[3])
+if now < due then
+  redis.call('ZADD', KEYS[3], due, ARGV[5])
+  return {'wait', tonumber(h[1])}
+end
+local score = math.min(100, tonumber(h[1]) + tonumber(ARGV[2]))
+if score >= 100 then
+  redis.call('DEL', KEYS[1], KEYS[2])
+  redis.call('ZREM', KEYS[3], ARGV[5])
+  return {'recovered', 100}
+end
+redis.call('HSET', KEYS[1], 'score', score, 'rec', now)
+redis.call('SET', KEYS[2], score, 'EX', ARGV[4])
+redis.call('EXPIRE', KEYS[1], ARGV[4])
+redis.call('ZADD', KEYS[3], now + tonumber(ARGV[3]), ARGV[5])
+return {'recovering', score}
+`;
+
+export type PenalizeOutcome = 'penalized' | 'blocked' | 'ignored';
+export type RecoverOutcome = 'gone' | 'wait' | 'recovered' | 'recovering';
+
+type Penalize = (...args: (string | number)[]) => Promise<[PenalizeOutcome, number]>;
+type Recover = (...args: (string | number)[]) => Promise<[RecoverOutcome, number]>;
+
+@Injectable()
+export class ScoreStore {
+  private readonly runPenalize: Penalize;
+  private readonly runRecover: Recover;
+
+  constructor(
+    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEYS) private readonly keys: Keys,
+  ) {
+    redis.defineCommand('ztgPenalize', { numberOfKeys: 4, lua: PENALIZE });
+    redis.defineCommand('ztgRecover', { numberOfKeys: 3, lua: RECOVER });
+    const commands = redis as unknown as { ztgPenalize: Penalize; ztgRecover: Recover };
+    this.runPenalize = commands.ztgPenalize.bind(redis);
+    this.runRecover = commands.ztgRecover.bind(redis);
+  }
+
+  /** Subtracts `points` and, if the score falls below the threshold, blocks and revokes in the same step. */
+  async penalize(sid: string, points: number, policy: Policy, nowMs: number): Promise<{ outcome: PenalizeOutcome; score: number }> {
+    const t = policy.thresholds;
+    const [outcome, score] = await this.runPenalize(
+      this.keys.session(sid),
+      this.keys.score(sid),
+      this.keys.blockSid(sid),
+      this.keys.recovery,
+      points,
+      nowMs,
+      t.blockBelow,
+      t.scoreTtlSeconds,
+      t.revocationBlockSeconds,
+      t.recoveryIntervalSeconds * 1000,
+      sid,
+    );
+    return { outcome, score: Number(score) };
+  }
+
+  /** Whether the session was already revoked: nothing more can change for it. */
+  async isRevoked(sid: string): Promise<boolean> {
+    return (await this.redis.hget(this.keys.session(sid), 'revoked')) === '1';
+  }
+
+  /** Keeps a live session's score from expiring while it is still active. Never shortens a revocation. */
+  async touch(sid: string, ttlSeconds: number): Promise<void> {
+    await this.redis.multi().expire(this.keys.session(sid), ttlSeconds, 'GT').expire(this.keys.score(sid), ttlSeconds, 'GT').exec();
+  }
+
+  /** Gives back points to every quiet session that is due. Returns how many it looked at. */
+  async recoverDue(policy: Policy, nowMs: number, limit = 200): Promise<number> {
+    const due = await this.redis.zrangebyscore(this.keys.recovery, '-inf', nowMs, 'LIMIT', 0, limit);
+    const t = policy.thresholds;
+    for (const sid of due) {
+      await this.runRecover(
+        this.keys.session(sid),
+        this.keys.score(sid),
+        this.keys.recovery,
+        nowMs,
+        t.recoveryPoints,
+        t.recoveryIntervalSeconds * 1000,
+        t.scoreTtlSeconds,
+        sid,
+      );
+    }
+    return due.length;
+  }
+
+  /**
+   * Remembers that a session from `ip` was blocked. Blocks the IP itself only
+   * when enough different sessions from it were blocked recently: one user must
+   * not take down everyone who shares their address. Returns `true` when the IP was newly blocked.
+   */
+  async registerBlockedSession(ip: string, sid: string, policy: Policy, nowMs: number): Promise<boolean> {
+    const t = policy.thresholds;
+    const key = this.keys.ipBlockedSessions(ip);
+    const results = await this.redis
+      .multi()
+      .zadd(key, nowMs, sid)
+      .zremrangebyscore(key, '-inf', nowMs - t.ipBlockWindowSeconds * 1000)
+      .zcard(key)
+      .expire(key, t.ipBlockWindowSeconds)
+      .exec();
+    if (Number(results?.[2]?.[1]) < t.ipBlockSessions) return false;
+    return (await this.redis.set(this.keys.blockIp(ip), '1', 'EX', t.ipBlockSeconds, 'NX')) === 'OK';
+  }
+}

@@ -1,0 +1,78 @@
+import type { GuardEvent } from './event.js';
+import type { Policy, RuleName } from './policy.js';
+
+/**
+ * What the rules need to remember between events. The domain asks questions in
+ * terms of signals; Redis (or a fake in tests) answers them.
+ */
+export interface RuleSignals {
+  /** Counts one occurrence in a fixed window that starts at the first one. Returns the count. */
+  count(rule: RuleName, sid: string, windowSeconds: number): Promise<number>;
+  /** Adds `member` to the distinct ones seen in the last `windowSeconds`. Returns how many there are. */
+  distinct(rule: RuleName, sid: string, member: string, windowSeconds: number): Promise<number>;
+  /** Extends the run of consecutive errors, or ends it. Returns the run's length. */
+  streak(sid: string, isError: boolean, windowSeconds: number): Promise<number>;
+  /**
+   * Compares the event's IP and agent with what the session used before and
+   * remembers the new ones. The first sighting is a baseline, not a change.
+   */
+  networkChanged(sid: string, ip: string | undefined, userAgent: string | undefined, ttlSeconds: number): Promise<boolean>;
+  /** `true` once per window: the rule may take points now, and is in cooldown afterwards. */
+  claim(rule: RuleName, sid: string, windowSeconds: number): Promise<boolean>;
+}
+
+/** A rule that took points from a session, and why. */
+export interface Firing {
+  readonly rule: RuleName;
+  readonly points: number;
+  /** ISO time, on the engine's clock. */
+  readonly at: string;
+  readonly detail: Readonly<Record<string, unknown>>;
+}
+
+const isClientError = (status: number) => status >= 400 && status < 500;
+
+/**
+ * Applies every enabled rule to one event of an authenticated session and
+ * returns the rules that fire. Each rule fires at most once per window, so a
+ * single burst costs its points once, not once per request.
+ */
+export async function evaluateRules(event: GuardEvent, sid: string, policy: Policy, signals: RuleSignals, now: Date): Promise<Firing[]> {
+  const { rules } = policy;
+  const fired: Firing[] = [];
+  const fire = async (rule: RuleName, detail: Record<string, unknown>): Promise<void> => {
+    const settings = rules[rule];
+    if (await signals.claim(rule, sid, settings.windowSeconds)) {
+      fired.push({ rule, points: settings.points, at: now.toISOString(), detail: { eventId: event.eventId, ...detail } });
+    }
+  };
+
+  // A proof reused: the SDK says so with the `replay` reason.
+  if (rules.replay.enabled && event.reason === 'replay') {
+    const seen = await signals.count('replay', sid, rules.replay.windowSeconds);
+    if (seen >= rules.replay.threshold) await fire('replay', { seen });
+  }
+
+  // Many different resources refused: someone is walking identifiers.
+  if (rules.enumeration.enabled && (event.status === 403 || event.status === 404)) {
+    const distinct = await signals.distinct('enumeration', sid, event.path, rules.enumeration.windowSeconds);
+    if (distinct >= rules.enumeration.threshold) await fire('enumeration', { distinctResources: distinct });
+  }
+
+  // A run of client errors with no success in between. Server errors are not the session's doing.
+  if (rules.repeatedFailures.enabled && (isClientError(event.status) || event.status < 400)) {
+    const run = await signals.streak(sid, isClientError(event.status), rules.repeatedFailures.windowSeconds);
+    if (run >= rules.repeatedFailures.threshold) await fire('repeatedFailures', { consecutiveErrors: run });
+  }
+
+  // The same session suddenly coming from somewhere else.
+  if (rules.networkChange.enabled && (event.ip !== undefined || event.userAgent !== undefined)) {
+    const changed = await signals.networkChanged(sid, event.ip, event.userAgent, policy.thresholds.scoreTtlSeconds);
+    if (changed) {
+      const changes = await signals.count('networkChange', sid, rules.networkChange.windowSeconds);
+      if (changes >= rules.networkChange.threshold) await fire('networkChange', { changes });
+    }
+  }
+
+  return fired;
+}
