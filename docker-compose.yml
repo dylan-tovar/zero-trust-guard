@@ -82,6 +82,8 @@ services:
       REDIS_URL: redis://redis:6379
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
       ENGINE_KEY: ${ENGINE_KEY:-ztg-dev-engine-key}
+      # The console's own key for /internal/*. Different from ENGINE_KEY on purpose.
+      CONSOLE_KEY: ${CONSOLE_KEY:-ztg-dev-console-key}
       PORT: 4000
     command: ['sh', '-c', 'node dist/database/migrate.js && node dist/main.js']
     volumes:

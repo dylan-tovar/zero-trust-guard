@@ -69,6 +69,25 @@ export class AuditLogRepository {
     return { ...body, prevHash, hash };
   }
 
+  /** Records newest first. Pass the last `seq` of a page as `before` to get the next one. */
+  async page(filter: { action?: string; actor?: string; before?: number; limit: number }, q: Queryable = this.db): Promise<AuditRecord[]> {
+    const params: unknown[] = [];
+    const where: string[] = [];
+    const add = (clause: string, value: unknown) => {
+      params.push(value);
+      where.push(clause.replace('?', `$${params.length}`));
+    };
+    if (filter.action !== undefined) add('action = ?', filter.action);
+    if (filter.actor !== undefined) add('actor = ?', filter.actor);
+    if (filter.before !== undefined) add('seq < ?', filter.before);
+    params.push(filter.limit);
+    const { rows } = await q.query<AuditRow>(
+      `SELECT * FROM engine.audit_log ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY seq DESC LIMIT $${params.length}`,
+      params,
+    );
+    return rows.map(toRecord);
+  }
+
   async latest(q: Queryable = this.db): Promise<AuditRecord | null> {
     const { rows } = await q.query<AuditRow>('SELECT * FROM engine.audit_log ORDER BY seq DESC LIMIT 1');
     return rows[0] ? toRecord(rows[0]) : null;

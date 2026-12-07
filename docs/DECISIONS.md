@@ -60,3 +60,12 @@
 - **SDK emitter:** events leave as the response closes, so they carry the status the client received (a handler's own 404 included) and the time taken. It is additive: a custom `eventSink` replaces everything, an empty `riskEngine` (as the CLI template can write) means no engine, and a response without `once` still emits at once. The buffer is bounded (1000), the oldest events are dropped and counted, and nothing the emitter does can fail a request.
 - **`engine.sessions.user_id` stays empty** until an event carries the user; today events carry the session only.
 
+## 2026-12-07 — internal API for the console (ENG-01, PRD 4)
+
+- **The console has its own key (`CONSOLE_KEY`)**, never the SDK's. The SDK runs inside the protected application, which is the likelier thing to leak; it must not be able to unblock sessions or edit policies. Without the key the API refuses everyone, so a deployment that forgets it is closed, not open.
+- **Every write names an operator and a reason**, and is audited in the same transaction as the change. The operator is a name the console sends (the console authenticates people; the engine trusts its service key), recorded as `operator:<name>`.
+- **Unblocking a revoked session releases it** (`released`) instead of restoring it. The revocation stays on record, `active` stays unreachable, and a new offense revokes it again. The alternative, leaving revoked sessions final, would have made false positives unfixable.
+- **A released session starts clean**: its rule windows and cooldowns are cleared, and a block that was applied but not yet recorded is forgotten, or `reconcile()` would revoke it again.
+- **Allowlist and policy changes are policy versions**, published under the policy lock: simultaneous changes cannot both win (`409 stale_policy`), and every version keeps its author and reason.
+- **Redis acts first, PostgreSQL follows**, as for automatic blocks; a call that failed after Redis can be repeated. A repeated unblock answers `404` rather than success, so the console shows that nothing happened.
+

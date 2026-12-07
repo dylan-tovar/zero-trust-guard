@@ -19,6 +19,6 @@ import { AuditVerifier } from './audit-verifier.js';
       useFactory: (config: ConfigService<Env, true>) => new FileAuditAnchor(config.get('AUDIT_ANCHOR_FILE', { infer: true })),
     },
   ],
-  exports: [AuditTrail, AuditVerifier],
+  exports: [AuditTrail, AuditVerifier, AuditLogRepository],
 })
 export class AuditModule {}

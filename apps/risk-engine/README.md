@@ -32,7 +32,21 @@ All endpoints except `/health` need `Authorization: Bearer <ENGINE_KEY>`.
 | `GET /v1/stats` | Cumulative counters: `received`, `invalid`, `duplicates`, `dropped`, `processed`, `failed`. |
 | `GET /health` | `200` only while Redis and PostgreSQL answer. No key needed. |
 
-The internal API for the console is v0.3 (PRD 4).
+## Internal API
+
+The console's API (ENG-01). It has its own key, `CONSOLE_KEY`, different from the SDK's: a leaked `ENGINE_KEY` must not be able to lift blocks or change policies. Send `Authorization: Bearer <CONSOLE_KEY>`; without `CONSOLE_KEY` set, or with any other key (the SDK's included), every call answers `401`. It is meant for the private network only: keep it off the Internet (deployment, PRD 6).
+
+Every write carries `operator` (1-64 characters) and `reason` (1-500) in its JSON body, or it answers `400`. Each one adds a record to the audit log (`actor: operator:<name>`) in the same transaction as the change. Lists page newest first with `limit` and `before`, and answer `nextBefore` while there is more.
+
+| Endpoint | |
+| --- | --- |
+| `GET /internal/incidents`, `/internal/incidents/:id` | Incidents with the rules that took points. Filters: `sid`, `ip`, `action`, `from`, `to`. |
+| `GET /internal/blocks` | Blocks in force (`kind=session` or `ip`), with source (`engine` or `manual`), reason, expiry and incident. |
+| `POST /internal/blocks` | Manual block: `kind`, `value`, optional `ttlSeconds` (60 s to 30 days). `409` if already blocked, or if the address is allowlisted. |
+| `DELETE /internal/blocks/:kind/:value` | Lifts a block. A revoked session is **released**: the SDK stops refusing it, its score starts again from 100, and the revocation stays on record (`status: released`). A new offense revokes it again. `404` when there was nothing to lift. |
+| `GET`, `POST`, `DELETE /internal/allowlist[/:ip]` | Trusted addresses. Each change is a new policy version. Allowing an address does not lift a block already on it. |
+| `GET /internal/policies`, `POST /internal/policies` | Versions, newest first (the first is active). Publishing needs `baseVersion` (the active one) or answers `409 stale_policy`; an invalid policy answers `400` with every problem. The engine that serves the call uses the new version at once; other instances within 30 s. |
+| `GET /internal/audit`, `POST /internal/audit/verify` | Audit records (filters `action`, `actor`), and verification of the hash chain against the anchor. A broken chain answers `200` with `ok: false` and the failing records. One verification runs at a time (`409`). |
 
 ## Run it
 
@@ -49,7 +63,7 @@ Or in containers, next to the demo: `docker compose --profile full up -d --build
 
 ## Settings
 
-See `env.example`. The engine fails at boot, listing every problem, when a setting is invalid. `ENGINE_KEY` is the secret the SDK sends; in production it needs at least 32 characters. `REDIS_KEY_PREFIX` must equal the SDK's, because the engine writes the keys the SDK reads.
+See `env.example`. The engine fails at boot, listing every problem, when a setting is invalid. `ENGINE_KEY` is the secret the SDK sends and `CONSOLE_KEY` the one the console sends to `/internal/*` (optional, different from the first); in production both need at least 32 characters. `REDIS_KEY_PREFIX` must equal the SDK's, because the engine writes the keys the SDK reads.
 
 ## Webhook
 

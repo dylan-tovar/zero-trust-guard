@@ -1,5 +1,5 @@
 Objective: ENG-01 (PRD 4, v0.3): the risk engine's internal API under `/internal/*`, authenticated with its own service key, so the console (next step) has something to talk to.
-Branch: feat/internal-api (from feat/risk-engine) · Delivery: ask-on-risk (slices <= ~400 lines) · Test runner: vitest · Status: IMPLEMENTING (authorized 2026-12-07)
+Branch: feat/internal-api (from feat/risk-engine) · Delivery: ask-on-risk (slices <= ~400 lines) · Test runner: vitest · Status: IMPLEMENTED (2026-12-07); independent verification pending
 Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f373-4cc2-9e64-c170e31e6b8e.md
 
 ## Specs
@@ -17,7 +17,7 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 - [x] T1 [S1,S2] CONSOLE_KEY, shared bearer check, write-intent validator, internal module, incidents read — inline — done
 - [x] T2 [S3,S7] blocks: migration 002, release, manual block, endpoints (own commit: Risk item 1 + 2) — inline — done
 - [x] T3 [S4,S5,S7] allowlist and policies endpoints — inline — done
-- [ ] T4 [S6,S7] audit read and verify, e2e with the real SDK, docs — inline
+- [x] T4 [S6,S7] audit read and verify, e2e with the real SDK, docs — inline — done
 
 ## Log
 
@@ -27,3 +27,5 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 - T2 verification: 98 int tests, 103 unit; the real SDK sees the unblock (blocked -> 404 from the handler) and a re-offense blocks again. Risk: item 1 (migration changes `sessions` constraints and trigger, a persisted format) and item 2 (administrative routes that lift security blocks).
 - T3 decisions: allowlist changes are policy versions (author = operator, `policies.reason`), published under the policy advisory lock inside the audited transaction, so two simultaneous changes cannot both win (one gets 409 `stale_policy` with the active version). `POST /internal/policies` needs `baseVersion`; the allowlist endpoints read the active version under the same lock instead. The instance that serves the write refreshes its policy at once; others pick it up within 30 s. `validatePolicyContent` now requires real IP addresses in the allowlist. Allowing an address does not lift a block already in force on it (that is an unblock).
 - T3 verification: 111 int tests; a stricter `blockBelow` is used by the engine with no restart.
+- T4 decisions: verifying answers 200 with `ok:false` when the chain breaks (the check ran); the verification is itself recorded after the fact, whatever it found; one verification at a time (409) because it reads the whole chain. The e2e with the real SDK lives in `internal-blocks.int-spec.ts` (CON-02, CON-03) and the policy test shows the engine using a new version without restart (CON-04).
+- Risk (feature): item 2 (new administrative authentication) and item 1 (migration 002 changes `sessions`). Independent verifier to run on the whole feature.
