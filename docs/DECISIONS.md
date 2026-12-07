@@ -31,3 +31,11 @@
 - **The CLI refuses to hang**: no terminal and no `--yes` is an error.
 - **`--mode full` is generated completely** (access token from env vars, `jose` installed) but is only compile-checked end to end, since it cannot start without real token settings.
 - **`ACCESS_TOKEN_JWKS_URL` empty makes the app fail at boot** (`new URL('')`), which is the intended fail-fast; SDK also rejects an empty issuer or audience.
+
+## 2026-12-06 — demo-api (PRD 2)
+
+- **Data access is `pg` with hand-written SQL**, behind repositories that take a `Queryable`, so a service can run several repositories in one transaction. Migrations are plain SQL files with a checksum; an applied file that is edited is refused. Everything lives in the `demo` schema of the shared Postgres.
+- **Tests run on a throwaway database** (`createTestDatabase`), never the development data.
+- **Passwords use `scrypt` from `node:crypto`**, not `bcrypt`: `bcrypt` needs a native build step that pnpm blocks by default, and `scrypt` is memory-hard and adds no dependency.
+- **Errors share one `{ error, reason }` shape** with the SDK. Bodies that already have it pass through the filter untouched; unexpected errors never leak their message.
+- **The login limit is the SDK's per-IP limit** on `@Public` routes, not `@nestjs/throttler`, so two limiters do not overlap and the 30 simulated users can log in from one IP.

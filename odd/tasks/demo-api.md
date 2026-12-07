@@ -1,0 +1,27 @@
+Objective: implement PRD 2 (demo API v0.1) in `apps/demo-api`, consuming the SDK as a package.
+Branch: feat/demo-api (from main) · Delivery: ask-on-risk (slices <= ~400 lines) · Test runner: vitest · Plan: ~/.claude/plans (demo-api)
+
+## Specs
+
+- S1 (API-01): "Un login sin prueba DPoP falla; con prueba válida el token lleva la huella de la clave". `POST /auth/login` exige prueba DPoP; emite access y refresh token. Claims: `sub`, `sid`, `iss`, `aud`, `exp` (propuesta: 5 minutos), `cnf.jkt`.
+- S2 (API-02): "Un usuario no puede leer el pedido de otro ni transferir desde otra cuenta". Rutas: `GET /health` (`@Public()`, sin puntaje), `GET /products` (`@MinTrustScore(30)`), `GET /orders/:id` (`@MinTrustScore(50)`, solo el dueño), `POST /transfers` (`@MinTrustScore(70)`, solo desde cuentas propias). Los identificadores de `/orders/:id` son secuenciales a propósito.
+- S3 (API-03): "El refresh anterior deja de servir; usarlo desde otra clave falla". `POST /auth/refresh` rota el refresh token y lo liga a la misma clave. "Reutilizar uno ya rotado revoca la sesión (propuesta)".
+- S4 (API-04): "Dos ejecuciones producen los mismos datos". Semilla con valor fijo: 30 usuarios legítimos y 1 cuenta del atacante con credenciales válidas; varios pedidos por usuario con identificadores secuenciales globales; una cuenta por usuario con saldo ficticio. Datos en PostgreSQL, esquema aparte del motor.
+- S5 (API-05): "La demo importa `guard-sdk` igual que cualquier tercero". Only the published package surface, never SDK source.
+- S6 (plan decisions): `pg` + SQL by hand; access token 5 min; refresh 7 days (hash stored); refresh family id == `sid`; non-owned order -> 404; SDK per-IP limit instead of throttler; bcrypt; nestjs-standards layout (typed config, global filter, Winston, ValidationPipe).
+
+## Tasks
+
+- [x] T1 [S6] core config/filter/logging + pg pool + migrations — inline — done
+- [ ] T2 [S4] deterministic seed — inline
+- [ ] T3 [S1] login — inline
+- [ ] T4 [S3] refresh rotation + reuse detection — inline
+- [ ] T5 [S2] products + orders ownership — inline
+- [ ] T6 [S2] transfers with row locks — inline
+- [ ] T7 [S5,S1-S4] full-mode wiring, e2e, README — inline
+
+## Log
+
+- L1 (2026-12-06): "ok vamos a implementar el @docs/prds/PRD 2 API demo.md . hagamos un plan con las mejores practicas profesionales . esta api demo es para probar el cli que hicimos, correcto? revisa @"docs/PRD global Zero-Trust Guard.md"  tambien"
+- L2: user asked which data layer is the best professional practice for their portfolio; recommended `pg` + SQL, plan approved.
+- L3: all tasks inline (sequential and dependent; no Writer trigger).

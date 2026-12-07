@@ -40,6 +40,8 @@ services:
     environment:
       REDIS_URL: redis://redis:6379
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
+    # Migrations are applied before the app starts accepting traffic.
+    command: ['sh', '-c', 'node dist/database/migrate.js && node dist/main.js']
     ports:
       - '3000:3000'
     depends_on:
