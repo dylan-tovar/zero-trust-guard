@@ -19,7 +19,7 @@ Decisions: ioredis; single issuer with key-set verification; modes `observe|rate
 ## Tasks
 
 - [x] T1 [S1,S7,S10] options, validation, reasons, decorators — inline — done (8886a7f)
-- [ ] T2 [S2] access-token verifier — inline
+- [x] T2 [S2] access-token verifier — inline — done
 - [ ] T3 [S3] DPoP verifier — inline
 - [ ] T4 [S4,S5] Redis store + Lua + integration tests — inline
 - [ ] T5 [S6,S7] pipeline, modes, failure matrix — inline
