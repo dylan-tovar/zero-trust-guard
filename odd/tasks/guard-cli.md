@@ -20,10 +20,14 @@ Branch: feat/guard-cli (from feat/phase-1-sdk) · Delivery: ask-on-risk (slices 
 - [x] T3 [S5] compose template — inline — done
 - [x] T4 [S3] AppModule patcher — inline — done
 - [x] T5 [S2,S6] orchestrator: preview, confirm, apply, install-first, dry-run — inline — done
-- [ ] T6 [S7] real-project verification script, README, packaging, CI — inline
+- [x] T6 [S7] real-project verification script, README, packaging, CI — inline — done
 
 ## Log
 
 - L1 (2026-12-06): "vamos a hacer el plan para crear el guard-cli, antes de pasar al prd2" — plan approved.
 - L2: `--mode full` fully supported (user answered "Genera config completa (Recomendado)").
 - L3: all tasks inline (sequential, dependent; no Writer trigger).
+- L4: closing evidence — build, lint OK; CLI unit/integration 101, SDK 132, demo e2e 20, Redis int 15. `scripts/verify-external.mjs` passed on a project scaffolded by the Nest CLI: dry-run writes nothing, `init --yes` installs the packed SDK, `npm run build` passes, the app starts and answers 200 with "loaded in observe mode", the second run changes nothing. `--mode full` compile-checked the same way. publint clean.
+- L5: SDK hardening found while planning full mode: empty `accessToken.issuer/audience` now rejected at boot (4753a79).
+- Commits: T1 cca9aea, T2 0df16b9, T3 62730c6, T4 34d4c68 (+SDK 4753a79), T5 9512c50, T6 see git log.
+- Open: run the script with `--project <copy of a real project of the user>`; publishing both packages to npm (user's call); SDK `forRootAsync` follow-up; PRD 1 open question about the external project is answered only with a Nest-CLI scaffold so far.

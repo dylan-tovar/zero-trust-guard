@@ -36,6 +36,9 @@ jobs:
       - run: pnpm test
       - run: pnpm test:int
 
+      - name: guard-cli on a real NestJS project
+        run: node packages/guard-cli/scripts/verify-external.mjs
+
       - name: Stop services
         if: always()
         run: docker compose down -v

@@ -1,0 +1,52 @@
+# @dylantovar/zero-trust-guard-cli
+
+Sets up [`@dylantovar/zero-trust-guard`](../guard-sdk) in a NestJS (Express) project in one command, in `observe` mode, so nothing is rejected until you decide.
+
+```bash
+npx @dylantovar/zero-trust-guard-cli init
+```
+
+Run it from the root of your project. It shows every change as a diff and asks before writing.
+
+## What it does
+
+1. Checks the project is NestJS on Express (Nest 10, 11 or 12) and finds your package manager from its lock file. Anything else: it stops and changes nothing.
+2. Installs the SDK with that package manager (`jose` too in `full` mode). Done **first**: if it fails, no file has been touched.
+3. Registers `ZeroTrustModule.forRoot(...)` in your root module by reading the code as a syntax tree, right after `ConfigModule` when you have one. If the module looks unusual (variable `imports`, spreads, comments inside an empty array, syntax errors), it **does not edit the file** and prints the snippet and where to paste it.
+4. Adds the variables to `.env.example` (never duplicating) and, after you confirm, a random `ENGINE_KEY` to `.env`. It only writes the secret if `.env` is in your `.gitignore`, never prints it, and never replaces an existing value.
+5. Creates `docker-compose.zero-trust.yml` with Redis, apart from your own compose file.
+6. Prints the next steps.
+
+## Options
+
+| Option | Meaning |
+| --- | --- |
+| `--mode observe\|rate-limit\|full` | Adoption mode. Default `observe`. `full` also wires `accessToken` from `ACCESS_TOKEN_ISSUER`, `ACCESS_TOKEN_AUDIENCE`, `ACCESS_TOKEN_JWKS_URL`, and needs `PUBLIC_ORIGIN`. |
+| `--dry-run` | Show the plan and the diffs. Writes and installs nothing. |
+| `-y, --yes` | Accept every confirmation. Required when there is no terminal (CI). |
+| `--skip-install` | Do not run the package manager. |
+| `--cwd <dir>` | Project directory. |
+
+## Safety rules
+
+- Safe to run twice: the second run reports "Nothing to do".
+- Never overwrites a file it did not create. An existing compose file or `ENGINE_KEY` is left alone.
+- Computes every change in memory first. If a file changed while you were deciding, it writes nothing and asks you to run it again.
+- Exit code `0` on success or nothing to do, `1` when it stopped.
+
+## Known limits
+
+- Reads configuration from `process.env` with local defaults. If your project loads settings only through `ConfigService`, either keep `ConfigModule.forRoot()` before the generated module (the CLI does this) or configure the module by hand.
+- The risk engine and PostgreSQL join the compose file in v0.2.
+
+## Develop
+
+```bash
+pnpm --filter @dylantovar/zero-trust-guard-cli test
+pnpm --filter @dylantovar/zero-trust-guard-cli build
+# Real project end to end (needs network and Redis): scaffolds a Nest app, runs init,
+# builds, starts it, and checks a second run changes nothing.
+node packages/guard-cli/scripts/verify-external.mjs                 # observe
+node packages/guard-cli/scripts/verify-external.mjs --mode full     # compile check
+node packages/guard-cli/scripts/verify-external.mjs --project ../my-app   # a COPY of your project
+```

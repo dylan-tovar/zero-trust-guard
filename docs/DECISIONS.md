@@ -21,3 +21,13 @@
 - **`observe` and `rate-limit` neither demand nor validate tokens or proofs.** Only the checks the PRD marks "registra" produce `would_reject`: limits, blocks, score (and Redis outages).
 - **In `full`, bound tokens must use the `DPoP` authorization scheme.** `Bearer` with a bound token is rejected as `invalid_token` (no downgrade).
 - **`rate.ipLimit` (default `limit * 10`) configures the in-memory per-IP pre-limit**; it is per process, Redis stays the source of truth.
+
+## 2026-12-06 — guard-cli
+
+- **The CLI mirrors the `nestjs-auth-kit` stack** (ESM, commander, EJS, chalk), with `@inquirer/prompts` and `node:fs/promises` instead of `inquirer` and `fs-extra`.
+- **Every step plans first and writes later.** Steps return actions; the preview, `--dry-run` and the real run share them. Nothing is written until the user confirms, and a file that changed meanwhile is never overwritten.
+- **Install runs before any file is written**, so a failed install leaves the project untouched.
+- **`AppModule` edits are exact text insertions guided by the syntax tree** (ts-morph), so every other byte stays as it was. Anything unusual produces a snippet instead of an edit.
+- **The CLI refuses to hang**: no terminal and no `--yes` is an error.
+- **`--mode full` is generated completely** (access token from env vars, `jose` installed) but is only compile-checked end to end, since it cannot start without real token settings.
+- **`ACCESS_TOKEN_JWKS_URL` empty makes the app fail at boot** (`new URL('')`), which is the intended fail-fast; SDK also rejects an empty issuer or audience.
