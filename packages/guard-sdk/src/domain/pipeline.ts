@@ -31,6 +31,8 @@ export interface Decision {
   readonly sid?: string;
   readonly sub?: string;
   readonly score?: number | null;
+  /** Thumbprint of the DPoP key, once its proof was validated. */
+  readonly jkt?: string;
 }
 
 export interface PipelineDeps {
@@ -78,6 +80,7 @@ export class ValidationPipeline {
 
     let sid = req.sid;
     let sub: string | undefined;
+    let jkt: string | undefined;
     let score: number | null | undefined;
     let degraded = false;
     let rejected: Reason | undefined;
@@ -94,8 +97,8 @@ export class ValidationPipeline {
     };
     const done = (): Decision =>
       rejected
-        ? { outcome: 'reject', reason: rejected, wouldReject: false, sid, sub }
-        : { outcome: 'allow', wouldReject: flagged !== undefined, wouldRejectReason: flagged, degraded, sid, sub, score };
+        ? { outcome: 'reject', reason: rejected, wouldReject: false, sid, sub, jkt }
+        : { outcome: 'allow', wouldReject: flagged !== undefined, wouldRejectReason: flagged, degraded, sid, sub, score, jkt };
 
     // 1. Cheap per-IP pre-limit, before any signature work.
     if (req.ip && !this.ipLimiter.allow(req.ip) && violate('rate_limited', enforceState)) return done();
@@ -134,6 +137,7 @@ export class ValidationPipeline {
       sid ??= verified.token.sid;
       sub = verified.token.sub;
       jti = { jkt: checked.jkt, id: checked.jti };
+      jkt = checked.jkt;
     }
 
     // 5. Atomic Redis step: blocks, replay, rate limit, score read.

@@ -34,13 +34,17 @@ export interface ZeroTrustOptions {
     /** Prepended to every key, so an existing Redis can be shared. */
     readonly keyPrefix?: string;
   };
+  /**
+   * Where events are sent (`<url>/v1/events`) and the key that authenticates them. Empty values mean "no engine",
+   * so `process.env.ENGINE_URL ?? ''` is safe. Ignored when `eventSink` is set.
+   */
   readonly riskEngine?: { readonly url: string; readonly apiKey: string };
   /** Public origin used to build `htu`. Never derived from request headers. */
   readonly publicOrigin?: string;
   /** Extracts the session id (`sid`) from the request. */
   readonly sessionId?: (req: ZeroTrustRequest) => string | undefined;
   readonly onEngineDown?: EngineDownPolicy;
-  /** Receives one record per request. Defaults to a logger sink; the NDJSON emitter arrives in v0.2. */
+  /** Receives one record per request. Defaults to the logger, plus the NDJSON emitter when `riskEngine` is set. */
   readonly eventSink?: EventSink;
   readonly accessToken?: {
     readonly issuer: string;

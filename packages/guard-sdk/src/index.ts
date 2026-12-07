@@ -15,3 +15,7 @@ export type {
 export { REASON_STATUS, toErrorBody } from './domain/reasons';
 export type { ErrorBody, Reason } from './domain/reasons';
 export type { EventSink, GuardEventRecord } from './ports/event-sink';
+export { NdjsonEventSink } from './adapters/ndjson-event.sink';
+export type { NdjsonSinkOptions, NdjsonSinkStats } from './adapters/ndjson-event.sink';
+export { FanOutEventSink } from './adapters/fan-out-event.sink';
+export { ZERO_TRUST_EVENT_SINK } from './nest/tokens';

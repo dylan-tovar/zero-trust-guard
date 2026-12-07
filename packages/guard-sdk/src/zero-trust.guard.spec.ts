@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { HttpException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import { validateOptions } from './config/validate-options';
 import type { Decision, PipelineRequest, ValidationPipeline } from './domain/pipeline';
@@ -17,7 +18,7 @@ class Ctrl {
 
 const allow: Decision = { outcome: 'allow', wouldReject: false };
 
-function setup(decision: Decision | Error = allow, opts: Partial<Parameters<typeof validateOptions>[0]> = {}, sink?: EventSink) {
+function setup(decision: Decision | Error = allow, opts: Partial<Parameters<typeof validateOptions>[0]> = {}, sink?: EventSink, response?: object) {
   const options = validateOptions({ redis: { url: 'redis://x' }, ...opts });
   const run = vi.fn(async (_r: PipelineRequest, _p: RoutePolicy) => {
     if (decision instanceof Error) throw decision;
@@ -25,7 +26,7 @@ function setup(decision: Decision | Error = allow, opts: Partial<Parameters<type
   });
   const emit = vi.fn();
   const guard = new ZeroTrustGuard(options, { run } as unknown as ValidationPipeline, sink ?? { emit }, new Reflector());
-  const res = { setHeader: vi.fn() };
+  const res = response ?? { setHeader: vi.fn() };
   const ctx = (handler: () => void, req: Record<string, unknown> = {}, type = 'http') =>
     ({
       getType: () => type,
@@ -42,7 +43,7 @@ function setup(decision: Decision | Error = allow, opts: Partial<Parameters<type
         getResponse: () => res,
       }),
     }) as unknown as ExecutionContext;
-  return { guard, run, emit, res, ctx };
+  return { guard, run, emit, res: res as { setHeader: ReturnType<typeof vi.fn> }, ctx };
 }
 
 describe('ZeroTrustGuard', () => {
@@ -122,5 +123,73 @@ describe('ZeroTrustGuard', () => {
     const { guard, run, ctx } = setup();
     expect(await guard.canActivate(ctx(Ctrl.prototype.plain, {}, 'rpc'))).toBe(true);
     expect(run).not.toHaveBeenCalled();
+  });
+
+  describe('events carry what the response did', () => {
+    /** A response that behaves like Node's: it can be finished or aborted, and says so when it closes. */
+    const response = (statusCode = 200) => Object.assign(new EventEmitter(), { statusCode, writableFinished: true, setHeader: vi.fn() });
+
+    it('waits for the response to close, then reports the status the client received and the time taken', async () => {
+      const res = response();
+      const { guard, emit, ctx } = setup(allow, {}, undefined, res);
+      await guard.canActivate(ctx(Ctrl.prototype.plain));
+      expect(emit).not.toHaveBeenCalled(); // the handler has not answered yet
+      res.statusCode = 404; // the route handler's own answer
+      res.emit('close');
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(emit.mock.calls[0]![0]).toMatchObject({ status: 404, decision: 'allow' });
+      expect(emit.mock.calls[0]![0].latencyMs).toBeGreaterThanOrEqual(0);
+    });
+
+    it('reports the SDK own rejection with its status', async () => {
+      const res = response(403);
+      const { guard, emit, ctx } = setup({ outcome: 'reject', reason: 'blocked', wouldReject: false }, {}, undefined, res);
+      await guard.canActivate(ctx(Ctrl.prototype.plain)).catch(() => undefined);
+      res.emit('close');
+      expect(emit.mock.calls[0]![0]).toMatchObject({ status: 403, decision: 'reject', reason: 'blocked' });
+    });
+
+    it('reports 499 when the client left before the answer was sent', async () => {
+      const res = response();
+      res.writableFinished = false;
+      const { guard, emit, ctx } = setup(allow, {}, undefined, res);
+      await guard.canActivate(ctx(Ctrl.prototype.plain));
+      res.emit('close');
+      expect(emit.mock.calls[0]![0].status).toBe(499);
+    });
+
+    it('emits once, even if the response closes twice', async () => {
+      const res = response();
+      const { guard, emit, ctx } = setup(allow, {}, undefined, res);
+      await guard.canActivate(ctx(Ctrl.prototype.plain));
+      res.emit('close');
+      res.emit('close');
+      expect(emit).toHaveBeenCalledTimes(1);
+    });
+
+    it('still emits right away, without status, when the response cannot say when it closes', async () => {
+      const { guard, emit, ctx } = setup();
+      await guard.canActivate(ctx(Ctrl.prototype.plain));
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(emit.mock.calls[0]![0]).not.toHaveProperty('status');
+    });
+
+    it('adds an id per request, the route template, the user agent, the key thumbprint and the SDK version', async () => {
+      const { guard, emit, ctx } = setup({ ...allow, jkt: 'thumb' });
+      const req = { route: { path: '/transfers/:id' }, headers: { 'user-agent': 'x'.repeat(400) } };
+      await guard.canActivate(ctx(Ctrl.prototype.plain, req));
+      await guard.canActivate(ctx(Ctrl.prototype.plain, req));
+      const [a, b] = emit.mock.calls.map((c) => c[0]);
+      expect(a).toMatchObject({ route: '/transfers/:id', jkt: 'thumb', sdkVersion: expect.stringMatching(/^\d+\.\d+\.\d+/) });
+      expect(a.userAgent).toHaveLength(256);
+      expect(a.eventId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(a.eventId).not.toBe(b.eventId);
+    });
+
+    it('never puts the authorization header or the proof in the event', async () => {
+      const { guard, emit, ctx } = setup();
+      await guard.canActivate(ctx(Ctrl.prototype.plain, { headers: { authorization: 'DPoP tok-secret', dpop: 'proof-secret' } }));
+      expect(JSON.stringify(emit.mock.calls[0]![0])).not.toMatch(/secret/);
+    });
   });
 });

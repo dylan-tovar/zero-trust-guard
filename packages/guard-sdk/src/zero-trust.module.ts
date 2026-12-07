@@ -3,11 +3,12 @@ import { APP_GUARD } from '@nestjs/core';
 import type { Redis } from 'ioredis';
 import { createRedisClient, RedisStateStore, waitUntilReady } from './adapters/redis-state.store';
 import { JoseAccessTokenVerifier } from './adapters/jose-access-token.verifier';
-import { LoggerEventSink } from './adapters/logger-event.sink';
 import { ZERO_TRUST_OPTIONS, type ResolvedOptions, type ZeroTrustOptions } from './config/options';
 import { validateOptions } from './config/validate-options';
 import { ValidationPipeline } from './domain/pipeline';
 import { ZERO_TRUST_EVENT_SINK, ZERO_TRUST_PIPELINE, ZERO_TRUST_REDIS } from './nest/tokens';
+import { buildEventSink } from './nest/build-event-sink';
+import type { EventSink } from './ports/event-sink';
 import { ZeroTrustGuard } from './zero-trust.guard';
 
 /** Registration whose options need other providers, for example a `ConfigService` or a key loaded at boot. */
@@ -22,7 +23,10 @@ const logger = new Logger('ZeroTrustModule');
 
 @Module({})
 export class ZeroTrustModule implements OnApplicationShutdown {
-  constructor(@Inject(ZERO_TRUST_REDIS) private readonly redis: Redis) {}
+  constructor(
+    @Inject(ZERO_TRUST_REDIS) private readonly redis: Redis,
+    @Inject(ZERO_TRUST_EVENT_SINK) private readonly sink: EventSink,
+  ) {}
 
   /** Validates the configuration at boot: a bad setup fails fast instead of at the first request. */
   static forRoot(options: ZeroTrustOptions): DynamicModule {
@@ -68,7 +72,7 @@ export class ZeroTrustModule implements OnApplicationShutdown {
         },
         {
           provide: ZERO_TRUST_EVENT_SINK,
-          useFactory: (o: ResolvedOptions) => o.eventSink ?? new LoggerEventSink(),
+          useFactory: (o: ResolvedOptions) => buildEventSink(o),
           inject: [ZERO_TRUST_OPTIONS],
         },
         {
@@ -89,6 +93,8 @@ export class ZeroTrustModule implements OnApplicationShutdown {
   }
 
   async onApplicationShutdown(): Promise<void> {
+    // Events still buffered for the risk engine get one last bounded try before Redis goes away.
+    await this.sink.close?.().catch(() => undefined);
     try {
       await this.redis.quit();
     } catch {

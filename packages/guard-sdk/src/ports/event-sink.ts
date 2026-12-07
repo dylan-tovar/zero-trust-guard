@@ -19,13 +19,30 @@ export interface GuardEventRecord {
   readonly sid?: string;
   readonly ip?: string;
   readonly route_kind: 'public' | 'sensitive' | 'low-risk';
+  /** Unique per request. Lets the risk engine drop an event that arrives twice. */
+  readonly eventId?: string;
+  /**
+   * The status the client actually received, including the one the route handler chose.
+   * Set when the event is emitted as the response closes (Express); absent on other servers.
+   */
+  readonly status?: number;
+  /** Time from the start of the guard to the end of the response, in milliseconds. Same availability as `status`. */
+  readonly latencyMs?: number;
+  readonly userAgent?: string;
+  /** The route template, e.g. `/orders/:id`, when the framework exposes it. */
+  readonly route?: string;
+  /** Thumbprint of the DPoP key that signed the request, when the proof was valid. */
+  readonly jkt?: string;
+  readonly sdkVersion?: string;
 }
 
 /**
  * Receives one record per request. Implementations must not throw into the
  * request path, and must never receive tokens or proofs. The NDJSON emitter to
- * the risk engine (TEL-01) plugs in here in v0.2.
+ * the risk engine (TEL-01) is one implementation.
  */
 export interface EventSink {
   emit(event: GuardEventRecord): void | Promise<void>;
+  /** Called once when the application shuts down: flush what is buffered. Optional. */
+  close?(): Promise<void>;
 }

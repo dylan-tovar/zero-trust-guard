@@ -147,14 +147,27 @@ await client.fetch(`${origin}/orders/1`);
 | `rate` | `limit 100`, `windowSeconds 60` | `ipLimit` (default `limit * 10`) is an in-memory per-IP pre-limit |
 | `dpop` | `±60 s`, `jtiTtl 150 s`, `ES256` | the `jti` TTL must cover the whole `iat` window |
 | `onEngineDown` | `fail-closed-sensitive` | |
-| `eventSink` | logger | receives one record per request; the NDJSON emitter arrives in v0.2 |
-| `riskEngine` | | accepted, used from v0.2 |
+| `eventSink` | logger, plus the engine when `riskEngine` is set | receives one record per request; a custom sink replaces both |
+| `riskEngine` | | `{ url, apiKey }` of the risk engine: events are sent to `<url>/v1/events`. Empty values mean "no engine" |
+
+## Events for the risk engine
+
+With `riskEngine: { url, apiKey }` the SDK sends one event per request, accepted or rejected, as NDJSON to the risk engine. Sending never waits on the engine and never fails a request: events are queued, sent in batches every second, and kept in a bounded buffer (1000 events) while the engine is slow or away. If it overflows, the oldest events are dropped and counted, and the SDK logs how many were lost at most once a minute.
+
+```ts
+const sink = app.get(ZERO_TRUST_EVENT_SINK) as FanOutEventSink;
+sink.engine?.stats(); // { sent, dropped, failedBatches, buffered }
+```
+
+An event carries the session, the IP, the user agent, the method, the route template and real path (never the query string), the status the client received (including a status your own handler chose), the SDK's reason code and the time taken. It never carries tokens, DPoP proofs or passwords. On Express the event goes out when the response closes; elsewhere it goes out at once, without `status` and `latencyMs`.
+
+The engine keys its state by session id and accepts `A-Z a-z 0-9 _ . -` (up to 128 characters). A session id with other characters is sent without a session, with a warning.
 
 ## Redis keys
 
 All keys carry your `keyPrefix`. The SDK writes `jti:{jkt}:{jti}` and `rate:sid:{sid}` (or `rate:ip:{ip}`). The risk engine writes `block:ip:{ip}`, `block:sid:{sid}`, `score:sid:{sid}` and `engine:heartbeat`. Block and score keys are plain Redis keys: any tool can set them.
 
-## Limits of v0.1
+## Limits
 
 Single Redis instance only (the atomic script touches several keys). Express only. One access-token issuer. The token issuer does not rotate or publish keys (JWKS) for you. Tokens and proofs are never logged.
 

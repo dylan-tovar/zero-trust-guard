@@ -6,14 +6,16 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Reflector } from '@nestjs/core';
 import { ZERO_TRUST_OPTIONS, type ResolvedOptions, type ZeroTrustRequest } from './config/options';
 import type { Decision, ValidationPipeline } from './domain/pipeline';
 import { REASON_STATUS, toErrorBody } from './domain/reasons';
 import type { RoutePolicy } from './domain/route-policy';
-import type { EventSink } from './ports/event-sink';
+import type { EventSink, GuardEventRecord } from './ports/event-sink';
 import { resolveRoutePolicy } from './nest/route-policy';
 import { ZERO_TRUST_EVENT_SINK, ZERO_TRUST_PIPELINE } from './nest/tokens';
+import { SDK_VERSION } from './version';
 
 interface HttpRequestLike {
   method: string;
@@ -21,10 +23,19 @@ interface HttpRequestLike {
   url?: string;
   ip?: string;
   headers: Record<string, string | string[] | undefined>;
+  /** Express sets this once a route matched. */
+  route?: { path?: unknown };
 }
 interface HttpResponseLike {
+  statusCode?: number;
+  writableFinished?: boolean;
   setHeader?(name: string, value: string | number): unknown;
+  /** Present on Node's HTTP responses; used to learn the final status. */
+  once?(event: 'close', listener: () => void): unknown;
 }
+
+/** nginx's code for a client that left before the answer: there is no real status to report. */
+const CLIENT_CLOSED = 499;
 
 function pathOf(req: HttpRequestLike): string {
   const url = req.originalUrl ?? req.url ?? '/';
@@ -50,6 +61,7 @@ export class ZeroTrustGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
 
+    const startedAt = performance.now();
     const http = context.switchToHttp();
     const req = http.getRequest<HttpRequestLike>();
     const res = http.getResponse<HttpResponseLike>();
@@ -82,7 +94,7 @@ export class ZeroTrustGuard implements CanActivate {
       throw error;
     }
 
-    this.report(decision, req, path, policy);
+    this.report(decision, req, res, path, policy, startedAt);
 
     if (decision.outcome === 'allow') return true;
     const reason = decision.reason!;
@@ -90,23 +102,49 @@ export class ZeroTrustGuard implements CanActivate {
     throw new HttpException(toErrorBody(reason), REASON_STATUS[reason]);
   }
 
-  /** Step 8: the event goes out whether the request is accepted or rejected. */
-  private report(decision: Decision, req: HttpRequestLike, path: string, policy: RoutePolicy): void {
+  /**
+   * Step 8: the event goes out whether the request is accepted or rejected. On Node's HTTP server it goes
+   * out as the response closes, so it carries the status the client really got (a handler's own 404 included)
+   * and the total time. Anywhere else it goes out right away, without those two fields.
+   */
+  private report(decision: Decision, req: HttpRequestLike, res: HttpResponseLike, path: string, policy: RoutePolicy, startedAt: number): void {
+    const userAgent = req.headers['user-agent'];
+    const route = req.route?.path;
+    const record: GuardEventRecord = {
+      eventId: randomUUID(),
+      ts: new Date().toISOString(),
+      mode: this.options.mode,
+      method: req.method,
+      path,
+      decision: decision.outcome,
+      reason: decision.reason,
+      would_reject: decision.wouldReject,
+      would_reject_reason: decision.wouldRejectReason,
+      degraded: decision.degraded ?? false,
+      sid: decision.sid,
+      ip: req.ip,
+      route_kind: policy.kind,
+      ...(typeof route === 'string' && { route }),
+      ...(typeof userAgent === 'string' && { userAgent: userAgent.slice(0, 256) }),
+      ...(decision.jkt !== undefined && { jkt: decision.jkt }),
+      sdkVersion: SDK_VERSION,
+    };
+    if (typeof res.once !== 'function') {
+      this.send(record);
+      return;
+    }
+    res.once('close', () =>
+      this.send({
+        ...record,
+        status: res.writableFinished ? res.statusCode : CLIENT_CLOSED,
+        latencyMs: Math.round(performance.now() - startedAt),
+      }),
+    );
+  }
+
+  private send(record: GuardEventRecord): void {
     try {
-      const result = this.sink.emit({
-        ts: new Date().toISOString(),
-        mode: this.options.mode,
-        method: req.method,
-        path,
-        decision: decision.outcome,
-        reason: decision.reason,
-        would_reject: decision.wouldReject,
-        would_reject_reason: decision.wouldRejectReason,
-        degraded: decision.degraded ?? false,
-        sid: decision.sid,
-        ip: req.ip,
-        route_kind: policy.kind,
-      });
+      const result = this.sink.emit(record);
       if (result instanceof Promise) result.catch(() => this.logger.warn('event sink failed'));
     } catch {
       this.logger.warn('event sink failed');
