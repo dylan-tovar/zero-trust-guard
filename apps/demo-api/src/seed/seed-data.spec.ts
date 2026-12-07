@@ -1,7 +1,9 @@
 import { PasswordHasher } from '../core/security/password-hasher.js';
 import { ATTACKER_EMAIL, buildSeedData, DEMO_PASSWORD, LEGIT_USER_COUNT } from './seed-data.js';
 
-describe('buildSeedData', () => {
+// Every build hashes each user's password with scrypt (slow on purpose), and
+// shared CI runners can exceed the 5 s default.
+describe('buildSeedData', { timeout: 30_000 }, () => {
   const hasher = new PasswordHasher();
 
   it('produces exactly the same data on every call', async () => {
