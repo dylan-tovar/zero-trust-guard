@@ -1,8 +1,23 @@
 {
   "name": "purple-bench",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Test bench for this project's demo API: detection, false positives and latency",
   "private": true,
+  "type": "module",
   "scripts": {
-    "start": "echo pendiente"
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "start": "node dist/cli.js",
+    "test": "vitest run",
+    "lint": "oxlint src/ && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@dylantovar/zero-trust-guard": "workspace:*",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "oxlint": "^1.96.0",
+    "vitest": "^4.1.12"
   }
 }
