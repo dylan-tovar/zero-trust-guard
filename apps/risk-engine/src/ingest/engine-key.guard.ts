@@ -1,28 +1,20 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
+import { bearerKeyChecker } from '../core/auth/bearer-key.js';
 import type { Env } from '../core/config/env.validation.js';
 
-const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
-
-/**
- * Authenticates the SDK (and, later, the console) with the shared engine key.
- * Both sides are hashed first, so the comparison takes the same time whatever
- * the length or content of what the caller sent.
- */
+/** Authenticates the SDK with the shared engine key. The console has its own key and guard. */
 @Injectable()
 export class EngineKeyGuard implements CanActivate {
-  private readonly expected: Buffer;
+  private readonly matches: (authorization: unknown) => boolean;
 
   constructor(config: ConfigService<Env, true>) {
-    this.expected = digest(config.get('ENGINE_KEY', { infer: true }));
+    this.matches = bearerKeyChecker(config.get('ENGINE_KEY', { infer: true }));
   }
 
   canActivate(context: ExecutionContext): boolean {
-    const header = context.switchToHttp().getRequest<Request>().headers.authorization;
-    const match = typeof header === 'string' ? /^Bearer (.+)$/.exec(header) : null;
-    if (!match || !timingSafeEqual(digest(match[1]!), this.expected)) throw new UnauthorizedException();
+    if (!this.matches(context.switchToHttp().getRequest<Request>().headers.authorization)) throw new UnauthorizedException();
     return true;
   }
 }

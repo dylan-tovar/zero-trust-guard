@@ -32,6 +32,12 @@ export class Env {
   @MinLength(8)
   ENGINE_KEY!: string;
 
+  /** Key the console uses on `/internal/*`. Different from `ENGINE_KEY`; without it the internal API refuses everyone. */
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  CONSOLE_KEY?: string;
+
   /** Where blocked-session alerts go. Empty disables webhooks. */
   @IsOptional()
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })
@@ -100,6 +106,12 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   const problems = errors.map((e) => `${e.property} (${Object.values(e.constraints ?? {}).join(', ')})`);
   if (env.NODE_ENV === 'production' && (env.ENGINE_KEY?.length ?? 0) < 32) {
     problems.push('ENGINE_KEY (must have at least 32 characters in production)');
+  }
+  if (env.CONSOLE_KEY && env.NODE_ENV === 'production' && env.CONSOLE_KEY.length < 32) {
+    problems.push('CONSOLE_KEY (must have at least 32 characters in production)');
+  }
+  if (env.CONSOLE_KEY && env.CONSOLE_KEY === env.ENGINE_KEY) {
+    problems.push('CONSOLE_KEY (must differ from ENGINE_KEY: the SDK must not reach the internal API)');
   }
   if (env.WEBHOOK_URL && !env.WEBHOOK_SECRET) problems.push('WEBHOOK_SECRET (required when WEBHOOK_URL is set)');
   if (env.HEARTBEAT_TTL_SECONDS <= env.HEARTBEAT_INTERVAL_SECONDS) {

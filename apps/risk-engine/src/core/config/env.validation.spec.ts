@@ -18,6 +18,17 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production', ENGINE_KEY: 'k'.repeat(32) })).not.toThrow();
   });
 
+  it('treats the console key as optional, and refuses one that is short, shared with the SDK or weak in production', () => {
+    expect(validateEnv({ ...base }).CONSOLE_KEY).toBeUndefined();
+    expect(validateEnv({ ...base, CONSOLE_KEY: '' }).CONSOLE_KEY).toBeUndefined();
+    expect(validateEnv({ ...base, CONSOLE_KEY: 'console-key-123' }).CONSOLE_KEY).toBe('console-key-123');
+    expect(() => validateEnv({ ...base, CONSOLE_KEY: 'short' })).toThrow(/CONSOLE_KEY/);
+    expect(() => validateEnv({ ...base, CONSOLE_KEY: base.ENGINE_KEY })).toThrow(/must differ from ENGINE_KEY/);
+    const prod = { ...base, NODE_ENV: 'production', ENGINE_KEY: 'k'.repeat(32) };
+    expect(() => validateEnv({ ...prod, CONSOLE_KEY: 'console-key-123' })).toThrow(/CONSOLE_KEY.*32/);
+    expect(() => validateEnv({ ...prod, CONSOLE_KEY: 'c'.repeat(32) })).not.toThrow();
+  });
+
   it('demands a secret when a webhook is configured', () => {
     expect(() => validateEnv({ ...base, WEBHOOK_URL: 'http://hooks.local/x' })).toThrow(/WEBHOOK_SECRET/);
   });

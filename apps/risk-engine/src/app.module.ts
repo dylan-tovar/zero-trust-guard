@@ -9,6 +9,7 @@ import { EngineModule } from './engine/engine.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { IngestModule } from './ingest/ingest.module.js';
+import { InternalModule } from './internal/internal.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
 /**
@@ -30,6 +31,7 @@ export function buildAppModule() {
       AuditModule,
       EngineModule,
       IngestModule,
+      InternalModule,
     ],
     controllers: [HealthController],
   })

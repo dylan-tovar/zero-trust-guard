@@ -9,6 +9,7 @@ import { Redis } from 'ioredis';
 import { createTestDatabase, type TestDatabase } from './test-database.js';
 
 export const ENGINE_KEY = 'test-engine-key-0123456789abcdef';
+export const CONSOLE_KEY = 'test-console-key-fedcba9876543210';
 
 export interface TestEngine {
   readonly app: INestApplication;
@@ -33,6 +34,7 @@ export async function bootTestEngine(env: Record<string, string> = {}): Promise<
     DATABASE_URL: db.url,
     REDIS_KEY_PREFIX: redisPrefix,
     ENGINE_KEY,
+    CONSOLE_KEY,
     AUDIT_ANCHOR_FILE: anchorFile,
     ...env,
   };
