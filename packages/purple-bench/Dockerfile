@@ -2,7 +2,7 @@
 # A test tool for local use, never deployed: it keeps the whole workspace, which it starts services from.
 FROM grafana/k6:2.4.0 AS k6
 
-FROM node:24-alpine
+FROM node:26-alpine
 RUN corepack enable
 COPY --from=k6 /usr/bin/k6 /usr/local/bin/k6
 WORKDIR /repo
