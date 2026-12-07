@@ -83,7 +83,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
       ENGINE_KEY: ${ENGINE_KEY:-ztg-dev-engine-key}
       # The console's own key for /internal/*. Different from ENGINE_KEY on purpose.
-      CONSOLE_KEY: ${CONSOLE_KEY:-ztg-dev-console-key}
+      CONSOLE_KEY: ${CONSOLE_KEY:-ztg-dev-console-key-0123456789abcdef}
       PORT: 4000
     command: ['sh', '-c', 'node dist/database/migrate.js && node dist/main.js']
     volumes:
@@ -103,7 +103,37 @@ services:
       postgres:
         condition: service_healthy
 
-  # The console (3001) joins the `full` profile in v0.3.
+  console:
+    profiles: ['full']
+    build:
+      context: .
+      dockerfile: apps/console/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # The image runs in production mode: the key must be long, and cookies are Secure (browsers accept
+      # them on http://localhost). Operators are created with: docker compose exec console node scripts/create-operator.ts <username>
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
+      ENGINE_URL: http://risk-engine:4000
+      CONSOLE_KEY: ${CONSOLE_KEY:-ztg-dev-console-key-0123456789abcdef}
+      PORT: 3001
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '3001:3001'
+    healthcheck:
+      # 200 only while the console's own database answers; the engine being down must not make the console look dead.
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3001/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      risk-engine:
+        condition: service_healthy
 
 volumes:
   postgres-data:

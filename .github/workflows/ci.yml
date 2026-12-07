@@ -50,9 +50,13 @@ jobs:
       - name: risk-engine image boots and answers
         run: docker compose --profile full up -d --build --wait risk-engine
 
+      # The console image must boot with only what the standalone build traced, and migrate its own schema.
+      - name: console image boots and answers
+        run: docker compose --profile full up -d --build --wait console
+
       - name: Container logs on failure
         if: failure()
-        run: docker compose --profile full logs demo-api risk-engine
+        run: docker compose --profile full logs demo-api risk-engine console
 
       - name: Stop services
         if: always()

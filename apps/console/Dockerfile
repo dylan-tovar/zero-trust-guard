@@ -1,0 +1,25 @@
+# Build from the repository root: docker build -f apps/console/Dockerfile .
+FROM node:24-alpine AS build
+RUN corepack enable
+WORKDIR /repo
+COPY . .
+RUN pnpm install --frozen-lockfile \
+ && pnpm --filter console build
+
+FROM node:24-alpine
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+# The standalone output is a trimmed copy of the app with only the dependencies it uses.
+COPY --from=build --chown=node:node /repo/apps/console/.next/standalone ./
+COPY --from=build --chown=node:node /repo/apps/console/.next/static ./apps/console/.next/static
+COPY --from=build --chown=node:node /repo/apps/console/public ./apps/console/public
+# What the server reads or runs besides the bundle: the migrations, and the command that creates operators.
+COPY --from=build --chown=node:node /repo/apps/console/package.json ./apps/console/package.json
+COPY --from=build --chown=node:node /repo/apps/console/migrations ./apps/console/migrations
+COPY --from=build --chown=node:node /repo/apps/console/scripts ./apps/console/scripts
+COPY --from=build --chown=node:node /repo/apps/console/src/server ./apps/console/src/server
+WORKDIR /app/apps/console
+USER node
+EXPOSE 3001
+CMD ["node", "server.js"]

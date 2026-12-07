@@ -1,0 +1,39 @@
+{
+  "name": "console",
+  "version": "0.3.0",
+  "description": "Zero-Trust Guard console: operators review incidents, lift blocks, edit policies and verify the audit chain",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "migrate": "node scripts/migrate.ts",
+    "operator:create": "node scripts/create-operator.ts",
+    "lint": "oxlint --type-aware src/ scripts/ test/",
+    "test": "vitest run && vitest run --config ./vitest.config.int.ts",
+    "test:unit": "vitest run",
+    "test:int": "vitest run --config ./vitest.config.int.ts"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "oxlint": "^1.58.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.2"
+  }
+}
