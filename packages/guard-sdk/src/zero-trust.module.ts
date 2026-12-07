@@ -1,4 +1,4 @@
-import { DynamicModule, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { Inject, Logger, Module, type DynamicModule, type InjectionToken, type OnApplicationShutdown, type Provider } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import type { Redis } from 'ioredis';
 import { createRedisClient, RedisStateStore, waitUntilReady } from './adapters/redis-state.store';
@@ -10,6 +10,16 @@ import { ValidationPipeline } from './domain/pipeline';
 import { ZERO_TRUST_EVENT_SINK, ZERO_TRUST_PIPELINE, ZERO_TRUST_REDIS } from './nest/tokens';
 import { ZeroTrustGuard } from './zero-trust.guard';
 
+/** Registration whose options need other providers, for example a `ConfigService` or a key loaded at boot. */
+export interface ZeroTrustAsyncOptions {
+  /** Modules that export what `inject` asks for. */
+  readonly imports?: DynamicModule['imports'];
+  readonly inject?: InjectionToken[];
+  readonly useFactory: (...args: any[]) => ZeroTrustOptions | Promise<ZeroTrustOptions>;
+}
+
+const logger = new Logger('ZeroTrustModule');
+
 @Module({})
 export class ZeroTrustModule implements OnApplicationShutdown {
   constructor(@Inject(ZERO_TRUST_REDIS) private readonly redis: Redis) {}
@@ -17,13 +27,32 @@ export class ZeroTrustModule implements OnApplicationShutdown {
   /** Validates the configuration at boot: a bad setup fails fast instead of at the first request. */
   static forRoot(options: ZeroTrustOptions): DynamicModule {
     const resolved = validateOptions(options);
-    const logger = new Logger(ZeroTrustModule.name);
     logger.log(`loaded in ${resolved.mode} mode`);
+    return ZeroTrustModule.assemble({ provide: ZERO_TRUST_OPTIONS, useValue: resolved });
+  }
 
+  /** Same validation as `forRoot`, run when the application boots and the factory's dependencies exist. */
+  static forRootAsync(options: ZeroTrustAsyncOptions): DynamicModule {
+    return ZeroTrustModule.assemble(
+      {
+        provide: ZERO_TRUST_OPTIONS,
+        inject: options.inject ?? [],
+        useFactory: async (...args: unknown[]): Promise<ResolvedOptions> => {
+          const resolved = validateOptions(await options.useFactory(...args));
+          logger.log(`loaded in ${resolved.mode} mode`);
+          return resolved;
+        },
+      },
+      options.imports,
+    );
+  }
+
+  private static assemble(optionsProvider: Provider, imports: DynamicModule['imports'] = []): DynamicModule {
     return {
       module: ZeroTrustModule,
+      imports,
       providers: [
-        { provide: ZERO_TRUST_OPTIONS, useValue: resolved },
+        optionsProvider,
         {
           provide: ZERO_TRUST_REDIS,
           useFactory: async (o: ResolvedOptions) => {

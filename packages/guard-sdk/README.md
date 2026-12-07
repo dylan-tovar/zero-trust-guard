@@ -28,6 +28,16 @@ import { ZeroTrustModule } from '@dylantovar/zero-trust-guard';
 export class AppModule {}
 ```
 
+When the options depend on other providers (a `ConfigService`, a key loaded at boot), use `forRootAsync`. It validates the same way, when the application starts:
+
+```ts
+ZeroTrustModule.forRootAsync({
+  imports: [ConfigModule],
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => ({ mode: 'observe', redis: { url: config.getOrThrow('REDIS_URL') } }),
+});
+```
+
 The module registers `ZeroTrustGuard` globally. Configuration is validated at boot, so a bad setup fails when the app starts, not on the first request.
 
 ## Modes
