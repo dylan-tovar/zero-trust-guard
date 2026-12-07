@@ -325,6 +325,9 @@ importers:
         specifier: ^3.19.0
         version: 3.19.0
     devDependencies:
+      '@dylantovar/zero-trust-guard':
+        specifier: workspace:*
+        version: link:../../packages/guard-sdk
       '@nestjs/cli':
         specifier: ^12.0.0
         version: 12.0.15(@types/node@24.19.4)(prettier@3.10.2)

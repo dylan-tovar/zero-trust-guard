@@ -33,6 +33,7 @@
     "winston": "^3.19.0"
   },
   "devDependencies": {
+    "@dylantovar/zero-trust-guard": "workspace:*",
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
