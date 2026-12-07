@@ -62,7 +62,7 @@
     "oxlint": "^1.96.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "ioredis": "^6.1.1",
