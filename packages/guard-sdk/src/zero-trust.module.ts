@@ -1,12 +1,14 @@
 import { DynamicModule, Logger, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ZERO_TRUST_OPTIONS, type ZeroTrustOptions } from './config/options';
+import { validateOptions } from './config/validate-options';
 import { ZeroTrustGuard } from './zero-trust.guard';
-import { ZERO_TRUST_OPTIONS, type ZeroTrustOptions } from './zero-trust.options';
 
 @Module({})
 export class ZeroTrustModule {
-  static forRoot(options: ZeroTrustOptions = {}): DynamicModule {
-    const resolved: ZeroTrustOptions = { mode: options.mode ?? 'observe' };
+  /** Validates the configuration at boot: a bad setup fails fast instead of at the first request. */
+  static forRoot(options: ZeroTrustOptions): DynamicModule {
+    const resolved = validateOptions(options);
     new Logger(ZeroTrustModule.name).log(`loaded in ${resolved.mode} mode`);
 
     return {

@@ -8,8 +8,9 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "echo \"sin tests todavía\"",
-    "lint": "echo \"sin lint todavía\""
+    "test": "vitest run --config vitest.config.mts",
+    "test:int": "vitest run --config vitest.config.int.mts",
+    "lint": "oxlint src/ && tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
     "@nestjs/common": "^10 || ^11 || ^12",
@@ -18,8 +19,10 @@
   "devDependencies": {
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
+    "oxlint": "^1.96.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "ioredis": "^6.1.1",

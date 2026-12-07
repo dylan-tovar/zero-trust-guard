@@ -7,7 +7,10 @@ import { HealthController } from './health/health.controller.js';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     // Phase 0: the SDK is loaded but never rejects a request.
-    ZeroTrustModule.forRoot({ mode: 'observe' }),
+    ZeroTrustModule.forRoot({
+      mode: 'observe',
+      redis: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
+    }),
   ],
   controllers: [HealthController],
 })

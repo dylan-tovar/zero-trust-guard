@@ -9,3 +9,11 @@
 - **`lint` depends on `^build` in Turborepo.** Type-aware lint in the demo needs the SDK's `.d.ts` files.
 - **The SDK does not import `contracts` yet.** Importing a private package would break the published typings; settling how `contracts` ships with the SDK is still open (PRD 0).
 - **Compose uses development defaults for Postgres**, overridable through `.env`, so `docker compose up -d redis postgres` works without a `.env` file (CI included).
+
+## 2026-12-06 — Phase 1 (SDK v0.1)
+
+- **Redis client is `ioredis`.** Already a dependency; `defineCommand` runs the Lua script through EVALSHA.
+- **One access-token issuer, verified with a key set** (key, JWK or `createRemoteJWKSet`). Multiple issuers are out of v0.1.
+- **Modes are `observe | rate-limit | full`.** The Phase 0 `enforce` mode is gone.
+- **The SDK owns its event types in v0.1**, so the published typings never import the private `contracts` package.
+- **Route sensitivity comes from `@MinTrustScore(n)` with n > 0.** Undecorated authenticated routes are low risk; `@Public()` routes are public. No extra decorator.

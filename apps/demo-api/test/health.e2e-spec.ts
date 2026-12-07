@@ -23,7 +23,7 @@ describe('GET /health (e2e)', () => {
 
   it('answers ok with the SDK loaded in observe mode', async () => {
     expect(app.get(ZeroTrustGuard)).toBeInstanceOf(ZeroTrustGuard);
-    expect(app.get(ZERO_TRUST_OPTIONS)).toEqual({ mode: 'observe' });
+    expect(app.get(ZERO_TRUST_OPTIONS)).toMatchObject({ mode: 'observe' });
 
     await request(app.getHttpServer())
       .get('/health')

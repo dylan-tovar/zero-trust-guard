@@ -1,0 +1,74 @@
+import type { CryptoKey, JWK, JWTVerifyGetKey, KeyObject } from 'jose';
+
+/**
+ * How aggressively the SDK acts on a request.
+ * - `observe`: never rejects; marks what it would have rejected.
+ * - `rate-limit`: enforces blocks and rate limits only.
+ * - `full`: also requires DPoP-bound tokens, anti-replay and the route score.
+ */
+export type ZeroTrustMode = 'observe' | 'rate-limit' | 'full';
+
+/** Policy when Redis or the risk engine cannot be verified. */
+export type EngineDownPolicy = 'fail-closed-sensitive' | 'fail-open';
+
+/** Asymmetric algorithms accepted for DPoP proofs. */
+export type DpopAlgorithm = 'ES256' | 'ES384' | 'ES512' | 'EdDSA' | 'PS256' | 'RS256';
+
+/** Key material (or a resolver such as `createRemoteJWKSet`) that verifies access tokens. */
+export type AccessTokenKey = CryptoKey | KeyObject | JWK | Uint8Array | JWTVerifyGetKey;
+
+/** The slice of an HTTP request the SDK looks at. Framework-agnostic on purpose. */
+export interface ZeroTrustRequest {
+  readonly method: string;
+  readonly path: string;
+  readonly ip?: string;
+  readonly headers: Readonly<Record<string, string | string[] | undefined>>;
+}
+
+export interface ZeroTrustOptions {
+  /** Defaults to `observe`. */
+  readonly mode?: ZeroTrustMode;
+  readonly redis: {
+    readonly url: string;
+    /** Prepended to every key, so an existing Redis can be shared. */
+    readonly keyPrefix?: string;
+  };
+  readonly riskEngine?: { readonly url: string; readonly apiKey: string };
+  /** Public origin used to build `htu`. Never derived from request headers. */
+  readonly publicOrigin?: string;
+  /** Extracts the session id (`sid`) from the request. */
+  readonly sessionId?: (req: ZeroTrustRequest) => string | undefined;
+  readonly onEngineDown?: EngineDownPolicy;
+  readonly accessToken?: {
+    readonly issuer: string;
+    readonly audience: string;
+    readonly key: AccessTokenKey;
+    /** Defaults to the same list as `dpop.algorithms`. */
+    readonly algorithms?: readonly string[];
+  };
+  readonly rate?: { readonly limit?: number; readonly windowSeconds?: number };
+  readonly dpop?: {
+    readonly iatToleranceSeconds?: number;
+    readonly jtiTtlSeconds?: number;
+    readonly algorithms?: readonly DpopAlgorithm[];
+  };
+}
+
+/** Options after validation, with every default applied. */
+export interface ResolvedOptions {
+  readonly mode: ZeroTrustMode;
+  readonly redis: { readonly url: string; readonly keyPrefix: string };
+  readonly riskEngine?: { readonly url: string; readonly apiKey: string };
+  readonly publicOrigin?: string;
+  readonly sessionId?: (req: ZeroTrustRequest) => string | undefined;
+  readonly onEngineDown: EngineDownPolicy;
+  readonly accessToken?: NonNullable<ZeroTrustOptions['accessToken']>;
+  readonly rate: { readonly limit: number; readonly windowSeconds: number };
+  readonly dpop: {
+    readonly iatToleranceSeconds: number;
+    readonly jtiTtlSeconds: number;
+    readonly algorithms: readonly DpopAlgorithm[];
+  };
+}
+
+export const ZERO_TRUST_OPTIONS = Symbol('ZERO_TRUST_OPTIONS');
