@@ -11,25 +11,34 @@ import { HealthController } from './health/health.controller.js';
 import { IngestModule } from './ingest/ingest.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
-@Module({
-  imports: [
-    // The app's own .env wins; the repository root's .env is the fallback. The process environment beats both.
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'], validate: validateEnv }),
-    WinstonModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService<Env, true>) =>
-        winstonOptions(config.get('LOG_LEVEL', { infer: true }), config.get('NODE_ENV', { infer: true }) === 'test'),
-    }),
-    DatabaseModule,
-    RedisModule,
-    AuditModule,
-    EngineModule,
-    IngestModule,
-  ],
-  controllers: [HealthController],
-})
-export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(CorrelationIdMiddleware).forRoutes('*path');
+/**
+ * `ConfigModule.forRoot()` reads and validates the environment when it is called, so the module is built by
+ * a function: the process builds it once, and a test that boots several engines builds one per engine.
+ */
+export function buildAppModule() {
+  @Module({
+    imports: [
+      // The app's own .env wins; the repository root's .env is the fallback. The process environment beats both.
+      ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'], validate: validateEnv }),
+      WinstonModule.forRootAsync({
+        inject: [ConfigService],
+        useFactory: (config: ConfigService<Env, true>) =>
+          winstonOptions(config.get('LOG_LEVEL', { infer: true }), config.get('NODE_ENV', { infer: true }) === 'test'),
+      }),
+      DatabaseModule,
+      RedisModule,
+      AuditModule,
+      EngineModule,
+      IngestModule,
+    ],
+    controllers: [HealthController],
+  })
+  class AppModule implements NestModule {
+    configure(consumer: MiddlewareConsumer): void {
+      consumer.apply(CorrelationIdMiddleware).forRoutes('*path');
+    }
   }
+  return AppModule;
 }
+
+export const AppModule = buildAppModule();

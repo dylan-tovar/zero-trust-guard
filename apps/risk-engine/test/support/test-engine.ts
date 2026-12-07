@@ -5,11 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { vi } from 'vitest';
 import { Redis } from 'ioredis';
 import { createTestDatabase, type TestDatabase } from './test-database.js';
-
-let booted = false;
 
 export const ENGINE_KEY = 'test-engine-key-0123456789abcdef';
 
@@ -42,12 +39,8 @@ export async function bootTestEngine(env: Record<string, string> = {}): Promise<
   // The config module reads the environment when the app boots.
   const previous = Object.fromEntries(Object.keys(settings).map((k) => [k, process.env[k]]));
   Object.assign(process.env, settings);
-  // `ConfigModule.forRoot()` reads the environment when `app.module` is evaluated, so a second engine in the
-  // same file needs a fresh copy. The first one does not: tests may import classes statically and look them up.
-  if (booted) vi.resetModules();
-  booted = true;
-  const { AppModule } = await import('../../src/app.module.js');
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const { buildAppModule } = await import('../../src/app.module.js');
+  const moduleRef = await Test.createTestingModule({ imports: [buildAppModule()] }).compile();
   const app = moduleRef.createNestApplication();
   await app.listen(0, '127.0.0.1');
   const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');

@@ -42,6 +42,21 @@ export class Env {
   @IsString()
   WEBHOOK_SECRET?: string;
 
+  /** Tries per alert, the first one included. */
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  WEBHOOK_MAX_ATTEMPTS: number = 4;
+
+  @IsInt()
+  @Min(100)
+  WEBHOOK_TIMEOUT_MS: number = 5000;
+
+  /** Wait before the first retry; each next one waits four times longer. */
+  @IsInt()
+  @Min(1)
+  WEBHOOK_RETRY_BASE_MS: number = 1000;
+
   /** Append-only file that receives the audit chain's latest hash, outside PostgreSQL. */
   @IsString()
   @IsNotEmpty()
