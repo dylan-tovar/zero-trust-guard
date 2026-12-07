@@ -2,7 +2,8 @@
 **/dist
 **/.turbo
 .git
-.env
+**/.env
+**/.env.*
 **/.next
 bench-results
 .atl

@@ -22,7 +22,7 @@ Only Docker is needed:
 docker compose up -d --build --wait
 ```
 
-That starts Redis, PostgreSQL, the demo API (<http://localhost:3000>), the risk engine and the console (<http://localhost:3001>), and seeds the demo the first time. A session that enumerates other people's orders loses score and gets blocked (see `apps/risk-engine/README.md`). To use the console, create an operator: `docker compose exec console node scripts/create-operator.ts <username>`.
+That starts Redis, PostgreSQL, the demo API (<http://localhost:3000>), the risk engine and the console (<http://localhost:3001>), and seeds the demo the first time. Ports are published on `127.0.0.1` only: the demo accounts and development keys are public. A session that enumerates other people's orders loses score and gets blocked (see `apps/risk-engine/README.md`). To use the console, create an operator: `docker compose exec console node scripts/create-operator.ts <username>`.
 
 Measure it with the test bench: `docker compose run --rm --build bench` (see `packages/purple-bench/README.md`).
 
