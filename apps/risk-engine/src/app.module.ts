@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { WinstonModule } from 'nest-winston';
+import { AuditModule } from './audit/audit.module.js';
 import { Env, validateEnv } from './core/config/env.validation.js';
 import { CorrelationIdMiddleware } from './core/logging/correlation-id.middleware.js';
 import { winstonOptions } from './core/logging/winston.config.js';
@@ -20,6 +21,7 @@ import { RedisModule } from './redis/redis.module.js';
     }),
     DatabaseModule,
     RedisModule,
+    AuditModule,
     IngestModule,
   ],
   controllers: [HealthController],
