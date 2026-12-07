@@ -1,0 +1,49 @@
+{
+  "name": "risk-engine",
+  "version": "0.2.0",
+  "description": "Zero-Trust Guard risk engine: ingests SDK events, scores sessions, blocks and audits",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "start": "nest start",
+    "start:prod": "node dist/main",
+    "migrate": "node dist/database/migrate.js",
+    "audit:verify": "node dist/audit/verify.js",
+    "lint": "oxlint --type-aware src/ test/",
+    "test": "vitest run && vitest run --config ./vitest.config.int.ts",
+    "test:unit": "vitest run",
+    "test:int": "vitest run --config ./vitest.config.int.ts",
+    "dev": "nest start --watch"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/platform-express": "^12.0.1",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "ioredis": "^6.1.1",
+    "nest-winston": "^2.0.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "winston": "^3.19.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.0",
+    "@nestjs/schematics": "^12.0.0",
+    "@nestjs/testing": "^12.0.1",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "oxlint": "^1.58.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "prettier": "^3.4.2",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.2"
+  }
+}

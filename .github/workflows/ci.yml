@@ -46,9 +46,13 @@ jobs:
           docker compose --profile full up -d --build --wait demo-api
           docker compose exec -T demo-api node dist/seed/seed.js
 
+      # Same reason: the engine image must boot with only its production dependencies.
+      - name: risk-engine image boots and answers
+        run: docker compose --profile full up -d --build --wait risk-engine
+
       - name: Container logs on failure
         if: failure()
-        run: docker compose --profile full logs demo-api
+        run: docker compose --profile full logs demo-api risk-engine
 
       - name: Stop services
         if: always()

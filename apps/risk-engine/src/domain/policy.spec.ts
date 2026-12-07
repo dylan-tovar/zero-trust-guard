@@ -1,0 +1,33 @@
+import { DEFAULT_POLICY, validatePolicyContent } from './policy.js';
+
+describe('validatePolicyContent', () => {
+  it('accepts the default policy', () => {
+    expect(validatePolicyContent(DEFAULT_POLICY)).toEqual([]);
+  });
+
+  it('starts with the weights from the PRD', () => {
+    const { rules } = DEFAULT_POLICY;
+    expect([rules.replay.points, rules.enumeration.points, rules.repeatedFailures.points, rules.networkChange.points]).toEqual([
+      50, 30, 20, 10,
+    ]);
+    expect(DEFAULT_POLICY.thresholds.blockBelow).toBe(20);
+  });
+
+  it('lists every problem, not just the first', () => {
+    const bad = {
+      ...DEFAULT_POLICY,
+      rules: { ...DEFAULT_POLICY.rules, replay: { enabled: 'yes', points: 150, threshold: 0, windowSeconds: 1.5 } },
+      thresholds: { ...DEFAULT_POLICY.thresholds, blockBelow: -1 },
+    };
+    const problems = validatePolicyContent(bad);
+    expect(problems).toHaveLength(5);
+    expect(problems.join()).toMatch(/replay\.enabled.*replay\.points.*replay\.threshold.*replay\.windowSeconds.*blockBelow/);
+  });
+
+  it('refuses a policy with a missing rule or a malformed allowlist', () => {
+    const { enumeration: _removed, ...rest } = DEFAULT_POLICY.rules;
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: rest })).toEqual(['rules.enumeration is missing']);
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, allowlist: { ips: [''] } })).toHaveLength(1);
+    expect(validatePolicyContent(null)).toEqual(['policy must be an object']);
+  });
+});

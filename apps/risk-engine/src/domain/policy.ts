@@ -1,0 +1,119 @@
+export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange'] as const;
+export type RuleName = (typeof RULE_NAMES)[number];
+
+export interface RuleSettings {
+  readonly enabled: boolean;
+  /** Points taken from the score each time the rule fires. */
+  readonly points: number;
+  /** Events (or distinct resources, or streak length) that fire the rule within its window. */
+  readonly threshold: number;
+  readonly windowSeconds: number;
+}
+
+export interface Thresholds {
+  /** A score below this blocks and revokes the session. */
+  readonly blockBelow: number;
+  /** How long a revocation block lasts: at least the refresh token's lifetime. */
+  readonly revocationBlockSeconds: number;
+  /** How long the score survives without activity. A session that outlives it would start over at 100. */
+  readonly scoreTtlSeconds: number;
+  readonly recoveryPoints: number;
+  readonly recoveryIntervalSeconds: number;
+  /** An IP is blocked only when this many distinct sessions from it were blocked within the window. */
+  readonly ipBlockSessions: number;
+  readonly ipBlockWindowSeconds: number;
+  readonly ipBlockSeconds: number;
+  /** How long an event id is remembered to drop repeats. */
+  readonly dedupeTtlSeconds: number;
+}
+
+export interface Allowlist {
+  /** Events from these IPs are counted but never scored. */
+  readonly ips: readonly string[];
+}
+
+/** What an operator can change; a stored policy adds its version, author and date. */
+export interface PolicyContent {
+  readonly rules: Readonly<Record<RuleName, RuleSettings>>;
+  readonly thresholds: Thresholds;
+  readonly allowlist: Allowlist;
+}
+
+export interface Policy extends PolicyContent {
+  readonly version: number;
+  readonly author: string;
+  readonly createdAt: Date;
+}
+
+/**
+ * Starting values from the PRD. They are deliberately conservative and meant to
+ * be calibrated with purple-bench; they live in the database, not in code paths.
+ */
+export const DEFAULT_POLICY: PolicyContent = {
+  rules: {
+    replay: { enabled: true, points: 50, threshold: 1, windowSeconds: 60 },
+    enumeration: { enabled: true, points: 30, threshold: 10, windowSeconds: 60 },
+    repeatedFailures: { enabled: true, points: 20, threshold: 10, windowSeconds: 60 },
+    networkChange: { enabled: true, points: 10, threshold: 1, windowSeconds: 300 },
+  },
+  thresholds: {
+    blockBelow: 20,
+    revocationBlockSeconds: 604_800,
+    scoreTtlSeconds: 604_800,
+    recoveryPoints: 5,
+    recoveryIntervalSeconds: 60,
+    ipBlockSessions: 3,
+    ipBlockWindowSeconds: 3600,
+    ipBlockSeconds: 3600,
+    dedupeTtlSeconds: 3600,
+  },
+  allowlist: { ips: [] },
+};
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isInt = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+
+/** Checks a policy before it is stored or used. Returns every problem found; empty means valid. */
+export function validatePolicyContent(input: unknown): string[] {
+  const problems: string[] = [];
+  if (!isObject(input)) return ['policy must be an object'];
+  const { rules, thresholds, allowlist } = input;
+
+  if (!isObject(rules)) problems.push('rules must be an object');
+  else {
+    for (const name of RULE_NAMES) {
+      const r = rules[name];
+      if (!isObject(r)) {
+        problems.push(`rules.${name} is missing`);
+        continue;
+      }
+      if (typeof r.enabled !== 'boolean') problems.push(`rules.${name}.enabled must be a boolean`);
+      if (!isInt(r.points, 0, 100)) problems.push(`rules.${name}.points must be an integer from 0 to 100`);
+      if (!isInt(r.threshold, 1)) problems.push(`rules.${name}.threshold must be an integer of at least 1`);
+      if (!isInt(r.windowSeconds, 1)) problems.push(`rules.${name}.windowSeconds must be an integer of at least 1`);
+    }
+  }
+
+  if (!isObject(thresholds)) problems.push('thresholds must be an object');
+  else {
+    if (!isInt(thresholds.blockBelow, 0, 100)) problems.push('thresholds.blockBelow must be an integer from 0 to 100');
+    for (const key of [
+      'revocationBlockSeconds',
+      'scoreTtlSeconds',
+      'recoveryIntervalSeconds',
+      'ipBlockWindowSeconds',
+      'ipBlockSeconds',
+      'dedupeTtlSeconds',
+    ] as const) {
+      if (!isInt(thresholds[key], 1)) problems.push(`thresholds.${key} must be an integer of at least 1`);
+    }
+    if (!isInt(thresholds.recoveryPoints, 0, 100)) problems.push('thresholds.recoveryPoints must be an integer from 0 to 100');
+    if (!isInt(thresholds.ipBlockSessions, 1)) problems.push('thresholds.ipBlockSessions must be an integer of at least 1');
+  }
+
+  if (!isObject(allowlist) || !Array.isArray(allowlist.ips) || allowlist.ips.some((ip) => typeof ip !== 'string' || ip === '')) {
+    problems.push('allowlist.ips must be a list of non-empty strings');
+  }
+  return problems;
+}
