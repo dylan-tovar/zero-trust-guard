@@ -79,10 +79,12 @@ const median = (values: readonly (number | null)[]): string => {
 function abuseTable(results: readonly AbuseResult[]): string {
   if (results.length === 0) return 'Not run.';
   return table(
-    ['Scenario', 'Runs', 'Detected', 'Blocked', 'p95 to block (ms)', 'Rules', 'Median ms: event / evaluation / incident'],
+    ['Scenario', 'Runs', 'Failed requests', 'Detected', 'Blocked', 'p95 to block (ms)', 'Rules', 'Median ms: event / evaluation / incident'],
     results.map(({ id, runs }) => [
       id,
       runs.length,
+      // Reports written before this field existed have none.
+      runs.reduce((sum, r) => sum + (r.failed ?? 0), 0),
       runs.filter((r) => r.detected).length,
       runs.filter((r) => r.blocked).length,
       percentile(runs.flatMap((r) => (r.timeToBlockMs === null ? [] : [r.timeToBlockMs])), 95) ?? 'n/a',

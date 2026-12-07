@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { DemoSession, type Reply } from '../adapters/demo-session.js';
 import type { EngineApi, Incident } from '../adapters/engine-api.js';
 import { ATTACKER_EMAIL, type DemoData } from '../adapters/seed-users.js';
-import type { Fetch } from '../config/targets.js';
+import { TargetNotAllowedError, type Fetch } from '../config/targets.js';
 import { createRandom, type Random } from '../domain/random.js';
 
 export interface BurstSpec {
@@ -32,6 +32,8 @@ export interface AbuseRun {
   /** From the first anomalous request to the first refusal for being blocked. */
   readonly timeToBlockMs: number | null;
   readonly requests: number;
+  /** Requests that got no answer, for example a reset connection. */
+  readonly failed: number;
   readonly rules: readonly string[];
   /** Milliseconds after the first anomalous request: the SDK's event, the rule evaluation, the stored incident. */
   readonly stagesMs: { event: number | null; evaluation: number | null; incident: number | null };
@@ -72,21 +74,31 @@ export async function runAbuse(
   const replies: Reply[] = [];
   const inFlight: Promise<void>[] = [];
   let blocked = false;
+  let failed = 0;
+  let refusedTarget: Error | undefined;
 
   // Requests leave on schedule without waiting for the previous answer, as an abusive client would.
   let next = Date.now();
   for (const step of plan(spec, context.data, random)) {
     if (blocked) break;
     inFlight.push(
-      session.get(step.path).then((reply) => {
-        replies.push(reply);
-        if (reply.reason === 'blocked') blocked = true;
-      }),
+      // Handled here: a rejection left for later would end the process while the schedule is still running.
+      session.get(step.path).then(
+        (reply) => {
+          replies.push(reply);
+          if (reply.reason === 'blocked') blocked = true;
+        },
+        (error: Error) => {
+          if (error instanceof TargetNotAllowedError) refusedTarget = error;
+          else failed++;
+        },
+      ),
     );
     next += step.delayMs;
     await sleep(Math.max(0, next - Date.now()));
   }
   await Promise.all(inFlight);
+  if (refusedTarget) throw refusedTarget;
 
   let incidents: Incident[] = [];
   for (let waited = 0; waited < 4_000 && incidents.length === 0; waited += 250) {
@@ -111,6 +123,7 @@ export async function runAbuse(
     blocked: Number.isFinite(refused),
     timeToBlockMs: Number.isFinite(refused) && Number.isFinite(started) ? refused - started : null,
     requests: replies.length,
+    failed,
     rules: [...new Set(hits.map((h) => h.rule))].sort(),
     stagesMs: {
       event: since(hits.flatMap((h) => (h.detail?.eventTs ? [Date.parse(h.detail.eventTs)] : []))),

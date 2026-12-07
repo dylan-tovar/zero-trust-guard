@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Fetch } from '../config/targets.js';
 
 export interface RuleHit {
@@ -22,6 +23,27 @@ export interface PolicyContent {
 
 export interface Policy extends PolicyContent {
   readonly version: number;
+}
+
+const handled = (s: Record<string, number>): number =>
+  (s.processed ?? 0) + (s.failed ?? 0) + (s.duplicates ?? 0) + (s.invalid ?? 0) + (s.dropped ?? 0);
+
+/**
+ * The engine's counters once it caught up: the SDK sends in batches and the engine scores after answering, so
+ * reading right after the last request would miss events. Waits for two equal readings with nothing pending.
+ */
+export async function settledStats(
+  read: () => Promise<Record<string, number>>,
+  { pauseMs = 1_500, attempts = 8 } = {},
+): Promise<Record<string, number>> {
+  let previous = await read();
+  for (let i = 0; i < attempts; i++) {
+    await sleep(pauseMs);
+    const next = await read();
+    if (next.received === previous.received && handled(next) >= (next.received ?? 0)) return next;
+    previous = next;
+  }
+  return previous;
 }
 
 export class EngineApi {

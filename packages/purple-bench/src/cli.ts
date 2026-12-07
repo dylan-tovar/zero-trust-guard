@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, platform, release } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { EngineApi, type Policy, type PolicyContent } from './adapters/engine-api.js';
+import { EngineApi, settledStats, type Policy, type PolicyContent } from './adapters/engine-api.js';
 import { Harness, REPO_ROOT, type Stack } from './adapters/harness.js';
 import { k6Version, measureLatency } from './adapters/k6.js';
 import { loadDemoData } from './adapters/seed-users.js';
@@ -81,7 +81,7 @@ async function main(): Promise<void> {
       // The database is shared by the whole bench run, so the override is published once.
       if (override && policy.version === 1) policy = await engine.publishPolicy(override, 'purple-bench run');
       const result = await work(engine, stack);
-      for (const [key, count] of Object.entries(await engine.stats())) engineStats[key] = (engineStats[key] ?? 0) + count;
+      for (const [key, count] of Object.entries(await settledStats(() => engine.stats()))) engineStats[key] = (engineStats[key] ?? 0) + count;
       return result;
     } finally {
       await stack.stop();
