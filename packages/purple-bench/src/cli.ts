@@ -6,8 +6,9 @@ import { EngineApi, settledStats, type Policy, type PolicyContent } from './adap
 import { Harness, REPO_ROOT, type Stack } from './adapters/harness.js';
 import { k6Version, measureLatency } from './adapters/k6.js';
 import { loadDemoData } from './adapters/seed-users.js';
-import { demoOrigin, engineOrigin, runConfig } from './config/run-config.js';
+import { demoOrigin, engineOrigin, runConfig, smokeConfig, SMOKE_RUNS } from './config/run-config.js';
 import { guardedFetch } from './config/targets.js';
+import { gate } from './domain/gate.js';
 import { buildReport, renderMarkdown, type AbuseResult, type Group, type Report } from './report/report.js';
 import { runAbuse, type AbuseSpec } from './scenarios/abuse.js';
 import { runLegit } from './scenarios/legit.js';
@@ -22,6 +23,7 @@ const USAGE = `Usage: pnpm bench run [options]
   --baseline <report.json>       add a before and after table against an earlier report
   --out <dir>                    default: bench-results/<timestamp>
   --skip-latency                 do not run k6
+  --smoke                        short regression check for CI: tuning only, no k6, exit 1 on a regression
 Environment: BENCH_DATABASE_URL, BENCH_REDIS_URL (defaults match "pnpm up").`;
 
 const version = (path: string): string => (JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8')) as { version: string }).version;
@@ -31,7 +33,8 @@ async function main(): Promise<void> {
     args: process.argv.slice(2),
     allowPositionals: true,
     options: {
-      suite: { type: 'string', default: 'all' },
+      suite: { type: 'string' },
+      smoke: { type: 'boolean', default: false },
       seed: { type: 'string' },
       policy: { type: 'string' },
       baseline: { type: 'string' },
@@ -45,7 +48,8 @@ async function main(): Promise<void> {
     process.exitCode = values.help ? 0 : 1;
     return;
   }
-  const suite = values.suite;
+  if (values.smoke && values.suite !== undefined) throw new Error('--smoke always runs the tuning scenarios: do not pass --suite');
+  const suite = values.smoke ? 'tuning' : (values.suite ?? 'all');
   if (suite !== 'tuning' && suite !== 'reserved' && suite !== 'known' && suite !== 'all') throw new Error(`unknown suite: ${suite}`);
   const seed = values.seed === undefined ? undefined : Number(values.seed);
   if (seed !== undefined && !Number.isSafeInteger(seed)) throw new Error('--seed must be an integer');
@@ -56,7 +60,8 @@ async function main(): Promise<void> {
   const override = values.policy ? read<PolicyContent>(values.policy) : undefined;
   const baseline = values.baseline ? read<Report>(values.baseline) : undefined;
 
-  const config = runConfig(process.env, seed);
+  const base = runConfig(process.env, seed);
+  const config = values.smoke ? smokeConfig(base) : base;
   const fetchImpl = guardedFetch(config.allowedOrigins);
   const harness = new Harness(config);
   const log = (message: string) => process.stdout.write(`${message}\n`);
@@ -102,8 +107,9 @@ async function main(): Promise<void> {
     const results: AbuseResult[] = [];
     for (const [group, spec] of abuse) {
       const runs = [];
-      for (let run = 0; run < spec.runs; run++) {
-        log(`${spec.id} ${run + 1}/${spec.runs}`);
+      const total = values.smoke ? SMOKE_RUNS : spec.runs;
+      for (let run = 0; run < total; run++) {
+        log(`${spec.id} ${run + 1}/${total}`);
         runs.push(await withStack((engine) => runAbuse(spec, { seed: config.seed, run, origin, data, engine, fetch: fetchImpl })));
       }
       results.push({ id: spec.id, group, runs });
@@ -111,7 +117,7 @@ async function main(): Promise<void> {
 
     const k6 = await k6Version();
     let latency;
-    if (!values['skip-latency'] && k6) {
+    if (!values['skip-latency'] && !values.smoke && k6) {
       log('latency with and without the SDK (k6)');
       // A failed k6 run must not throw away the scenarios already measured.
       latency = await measureLatency(config, harness).catch((error: Error) => {
@@ -148,6 +154,12 @@ async function main(): Promise<void> {
     writeFileSync(join(out, 'report.md'), renderMarkdown(report, baseline));
     for (const m of report.metrics) log(`${m.status.padEnd(12)} ${m.name}: ${m.value === null ? 'n/a' : `${m.value} ${m.unit}`} (${m.sample})`);
     log(`report written to ${out}`);
+    if (values.smoke) {
+      const failures = gate(report);
+      for (const failure of failures) log(`REGRESSION ${failure}`);
+      log(failures.length === 0 ? 'smoke check passed' : 'smoke check failed');
+      if (failures.length > 0) process.exitCode = 1;
+    }
   } finally {
     await harness.dispose();
   }

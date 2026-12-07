@@ -22,8 +22,16 @@ Ports 3100 and 4100 must be free: the bench starts its own demo API and risk eng
 | `--baseline <report.json>` | Adds a before and after table. |
 | `--out <dir>` | Where the report goes. |
 | `--skip-latency` | Skips k6. |
+| `--smoke` | Short regression check, as CI runs it: tuning only, no k6, exit code 1 if a rejection, a block or the false positives fail. |
 
 `BENCH_DATABASE_URL` and `BENCH_REDIS_URL` override the `pnpm up` defaults.
+
+With Docker only (no Node or k6 on the machine):
+
+```bash
+docker compose run --rm --build bench          # report under bench-results/
+docker compose run --rm bench --smoke
+```
 
 ## Tuning and reserved scenarios
 

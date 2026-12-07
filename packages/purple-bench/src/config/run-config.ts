@@ -14,6 +14,12 @@ export interface RunConfig {
 export const demoOrigin = (config: RunConfig): string => `http://localhost:${config.demoPort}`;
 export const engineOrigin = (config: RunConfig): string => `http://localhost:${config.enginePort}`;
 
+/** The short run for CI: same scenarios, fewer repetitions. Reserved scenarios are never part of it. */
+export function smokeConfig(config: RunConfig): RunConfig {
+  return { ...config, legit: { ...config.legit, durationMs: 20_000 }, rejectionRounds: 3 };
+}
+export const SMOKE_RUNS = 2;
+
 /** Defaults match `pnpm up`. Only the connection strings and the seed come from the environment or flags. */
 export function runConfig(env: NodeJS.ProcessEnv, seed = 20_261_207): RunConfig {
   const demoPort = 3100;
