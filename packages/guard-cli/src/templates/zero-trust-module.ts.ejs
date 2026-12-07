@@ -1,0 +1,13 @@
+ZeroTrustModule.forRoot({
+  mode: <%- q %><%- mode %><%- q %>,
+  redis: { url: process.env.REDIS_URL ?? <%- q %>redis://localhost:6379<%- q %> },
+  riskEngine: { url: process.env.ENGINE_URL ?? <%- q %><%- q %>, apiKey: process.env.ENGINE_KEY ?? <%- q %><%- q %> },
+  publicOrigin: process.env.PUBLIC_ORIGIN || undefined,
+<% if (mode === 'full') { -%>
+  accessToken: {
+    issuer: process.env.ACCESS_TOKEN_ISSUER ?? <%- q %><%- q %>,
+    audience: process.env.ACCESS_TOKEN_AUDIENCE ?? <%- q %><%- q %>,
+    key: createRemoteJWKSet(new URL(process.env.ACCESS_TOKEN_JWKS_URL ?? <%- q %><%- q %>)),
+  },
+<% } -%>
+})
