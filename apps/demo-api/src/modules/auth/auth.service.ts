@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InvalidLoginProofError, TokenIssuer } from '@dylantovar/zero-trust-guard/tokens';
+import { InvalidLoginProofError, TokenIssuer, type IssuedToken } from '@dylantovar/zero-trust-guard/tokens';
 import { decodeJwt } from 'jose';
 import type { Env } from '../../core/config/env.validation.js';
 import { BusinessException } from '../../core/exceptions/business.exception.js';
 import { PasswordHasher } from '../../core/security/password-hasher.js';
+import { DatabaseService, type Queryable } from '../../database/database.service.js';
 import type { LoginDto } from './dto/login.dto.js';
+import type { RefreshDto } from './dto/refresh.dto.js';
 import { generateRefreshToken, hashRefreshToken } from './refresh-token.js';
 import { RefreshTokenRepository } from './refresh-token.repository.js';
 import { UserRepository } from './user.repository.js';
@@ -18,7 +20,9 @@ export interface TokenResponse {
   readonly refresh_token: string;
 }
 
-const invalidDpop = () => new BusinessException(HttpStatus.UNAUTHORIZED, 'unauthorized', 'invalid_dpop');
+type RotationOutcome = { readonly kind: 'rotated'; readonly tokens: TokenResponse } | { readonly kind: 'reuse' };
+
+const unauthorized = (reason: string) => new BusinessException(HttpStatus.UNAUTHORIZED, 'unauthorized', reason);
 
 @Injectable()
 export class AuthService {
@@ -30,6 +34,7 @@ export class AuthService {
     private readonly refreshTokens: RefreshTokenRepository,
     private readonly hasher: PasswordHasher,
     private readonly issuer: TokenIssuer,
+    private readonly db: DatabaseService,
     private readonly config: ConfigService<Env, true>,
   ) {}
 
@@ -39,40 +44,81 @@ export class AuthService {
    */
   async login(dto: LoginDto, proof: string | undefined): Promise<TokenResponse> {
     // Cheap check first: a request with no proof must not make the server hash a password.
-    if (!proof) throw invalidDpop();
+    if (!proof) throw unauthorized('invalid_dpop');
     const user = await this.users.findByEmail(dto.email.trim().toLowerCase());
     const stored = user?.passwordHash ?? (await (this.dummyHash ??= this.hasher.hash(randomUUID())));
     const passwordOk = await this.hasher.verify(dto.password, stored);
-    if (!user || !passwordOk) throw new BusinessException(HttpStatus.UNAUTHORIZED, 'unauthorized', 'invalid_credentials');
-    return this.issueTokens({ userId: user.id, sessionId: randomUUID(), proof, path: '/auth/login' });
+    if (!user || !passwordOk) throw unauthorized('invalid_credentials');
+
+    const sessionId = randomUUID();
+    const { access, jkt } = await this.mintAccessToken(proof, '/auth/login', user.id, sessionId);
+    const refreshToken = await this.storeRefreshToken({ familyId: sessionId, userId: user.id, jkt });
+    return this.response(access, refreshToken);
   }
 
-  /** Issues the access token for the proof's key and a refresh token bound to the same key. */
-  private async issueTokens(input: { userId: string; sessionId: string; proof: string; path: string }): Promise<TokenResponse> {
-    const access = await this.issueAccessToken(input);
-    const jkt = (decodeJwt(access.accessToken).cnf as { jkt: string }).jkt;
-    const refreshToken = generateRefreshToken();
-    await this.refreshTokens.create({
-      familyId: input.sessionId,
-      userId: input.userId,
-      tokenHash: hashRefreshToken(refreshToken),
-      jkt,
-      expiresAt: new Date(Date.now() + this.config.get('REFRESH_TOKEN_TTL_SECONDS', { infer: true }) * 1000),
-    });
-    return { access_token: access.accessToken, token_type: access.tokenType, expires_in: access.expiresIn, refresh_token: refreshToken };
+  /**
+   * Trades a refresh token for a new pair. The old token dies on use, the new
+   * one stays bound to the same key. Presenting a token that was already used
+   * means two parties hold it, so the whole session is revoked.
+   */
+  async refresh(dto: RefreshDto, proof: string | undefined): Promise<TokenResponse> {
+    if (!proof) throw unauthorized('invalid_dpop');
+    // The revocation must commit, so a reuse is returned as a value and thrown after the transaction.
+    const outcome = await this.db.transaction((tx) => this.rotate(hashRefreshToken(dto.refresh_token), proof, tx));
+    if (outcome.kind === 'reuse') throw unauthorized('refresh_reuse');
+    return outcome.tokens;
   }
 
-  private async issueAccessToken(input: { userId: string; sessionId: string; proof: string; path: string }) {
+  private async rotate(tokenHash: string, proof: string, tx: Queryable): Promise<RotationOutcome> {
+    const current = await this.refreshTokens.findForUpdate(tokenHash, tx);
+    if (!current) throw unauthorized('invalid_refresh');
+    if (current.usedAt) {
+      await this.refreshTokens.revokeFamily(current.familyId, tx);
+      return { kind: 'reuse' };
+    }
+    if (current.revokedAt || current.expiresAt.getTime() <= Date.now()) throw unauthorized('invalid_refresh');
+
+    const { access, jkt } = await this.mintAccessToken(proof, '/auth/refresh', current.userId, current.familyId);
+    // A stolen refresh token is useless without the key it is bound to. Nothing is consumed, so the owner keeps working.
+    if (jkt !== current.jkt) throw unauthorized('dpop_mismatch');
+
+    await this.refreshTokens.markUsed(current.id, tx);
+    const refreshToken = await this.storeRefreshToken({ familyId: current.familyId, userId: current.userId, jkt }, tx);
+    return { kind: 'rotated', tokens: this.response(access, refreshToken) };
+  }
+
+  /** Validates the proof for this exact request and issues an access token bound to its key. */
+  private async mintAccessToken(proof: string, path: string, userId: string, sessionId: string) {
+    let access: IssuedToken;
     try {
-      return await this.issuer.issueForProof(input.proof, {
+      access = await this.issuer.issueForProof(proof, {
         method: 'POST',
-        htu: `${this.config.get('PUBLIC_ORIGIN', { infer: true })}${input.path}`,
-        sub: input.userId,
-        sid: input.sessionId,
+        htu: `${this.config.get('PUBLIC_ORIGIN', { infer: true })}${path}`,
+        sub: userId,
+        sid: sessionId,
       });
     } catch (error) {
-      if (error instanceof InvalidLoginProofError) throw invalidDpop();
+      if (error instanceof InvalidLoginProofError) throw unauthorized('invalid_dpop');
       throw error;
     }
+    // Read back from the token we just signed: no second source for the thumbprint.
+    return { access, jkt: (decodeJwt(access.accessToken).cnf as { jkt: string }).jkt };
+  }
+
+  private async storeRefreshToken(input: { familyId: string; userId: string; jkt: string }, tx?: Queryable): Promise<string> {
+    const refreshToken = generateRefreshToken();
+    await this.refreshTokens.create(
+      {
+        ...input,
+        tokenHash: hashRefreshToken(refreshToken),
+        expiresAt: new Date(Date.now() + this.config.get('REFRESH_TOKEN_TTL_SECONDS', { infer: true }) * 1000),
+      },
+      tx,
+    );
+    return refreshToken;
+  }
+
+  private response(access: IssuedToken, refreshToken: string): TokenResponse {
+    return { access_token: access.accessToken, token_type: access.tokenType, expires_in: access.expiresIn, refresh_token: refreshToken };
   }
 }
