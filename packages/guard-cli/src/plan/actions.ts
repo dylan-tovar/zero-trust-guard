@@ -20,4 +20,6 @@ export interface FileAction {
   readonly note?: string;
   /** The content holds a secret and must never be shown in a preview. */
   readonly secret?: boolean;
+  /** Needs an explicit yes (or `--yes`) before it is applied. */
+  readonly confirm?: string;
 }
