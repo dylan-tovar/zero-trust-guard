@@ -31,6 +31,12 @@ describe('validateOptions', () => {
     ).not.toThrow();
   });
 
+  it('accessToken issuer and audience must not be empty (an empty env var would reject every token silently)', () => {
+    const full = { ...base, mode: 'full' as const, publicOrigin: 'https://a.test' };
+    expect(() => validateOptions({ ...full, accessToken: { ...accessToken, issuer: '' } })).toThrow(/accessToken\.issuer/);
+    expect(() => validateOptions({ ...full, accessToken: { ...accessToken, audience: '' } })).toThrow(/accessToken\.audience/);
+  });
+
   it('publicOrigin must be a bare http(s) origin', () => {
     for (const bad of ['api.test', 'https://a.test/path', 'https://a.test?x=1', 'ftp://a.test']) {
       expect(() => validateOptions({ ...base, publicOrigin: bad })).toThrow(/publicOrigin/);

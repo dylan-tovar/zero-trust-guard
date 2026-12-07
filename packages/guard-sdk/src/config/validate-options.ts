@@ -52,6 +52,11 @@ export function validateOptions(options: ZeroTrustOptions): ResolvedOptions {
 
   const publicOrigin = options.publicOrigin === undefined ? undefined : normalizeOrigin(options.publicOrigin);
 
+  if (options.accessToken) {
+    if (!options.accessToken.issuer) fail('accessToken.issuer must not be empty');
+    if (!options.accessToken.audience) fail('accessToken.audience must not be empty');
+  }
+
   if (mode === 'full') {
     if (!options.accessToken) fail('accessToken is required in full mode');
     if (!publicOrigin) fail('publicOrigin is required in full mode');
