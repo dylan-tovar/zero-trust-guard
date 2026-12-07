@@ -13,7 +13,7 @@ services:
       retries: 10
 
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     # Development defaults; override them in .env (read automatically by Compose).
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ztg}
