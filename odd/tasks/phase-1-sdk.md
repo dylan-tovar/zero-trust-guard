@@ -21,7 +21,7 @@ Decisions: ioredis; single issuer with key-set verification; modes `observe|rate
 - [x] T1 [S1,S7,S10] options, validation, reasons, decorators — inline — done (8886a7f)
 - [x] T2 [S2] access-token verifier — inline — done
 - [x] T3 [S3] DPoP verifier — inline — done
-- [ ] T4 [S4,S5] Redis store + Lua + integration tests — inline
+- [x] T4 [S4,S5] Redis store + Lua + integration tests — inline — done
 - [ ] T5 [S6,S7] pipeline, modes, failure matrix — inline
 - [ ] T6 [S1,S6] Nest guard wiring, responses, event sink port — inline
 - [ ] T7 [S8,S10] demo e2e + packaging — inline

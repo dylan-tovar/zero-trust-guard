@@ -3,6 +3,7 @@
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**"] },
     "test": { "dependsOn": ["^build"] },
+    "test:int": { "dependsOn": ["^build"] },
     "lint": { "dependsOn": ["^build"] },
     "dev": { "cache": false, "persistent": true }
   }

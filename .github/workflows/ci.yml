@@ -33,6 +33,9 @@ jobs:
       - name: Redis and Postgres become healthy
         run: docker compose up -d --wait redis postgres
 
+      - name: Integration tests (real Redis)
+        run: pnpm test:int
+
       - name: Stop services
         if: always()
         run: docker compose down -v

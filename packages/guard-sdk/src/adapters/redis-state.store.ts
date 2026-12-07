@@ -1,0 +1,85 @@
+import { Redis, type RedisOptions } from 'ioredis';
+import {
+  StateUnavailableError,
+  type StateCheckInput,
+  type StateCheckResult,
+  type StateStore,
+} from '../ports/state-store';
+import { GUARD_SCRIPT } from './guard-script';
+
+type GuardCommand = (
+  blockIp: string,
+  blockSid: string,
+  jti: string,
+  rate: string,
+  score: string,
+  heartbeat: string,
+  window: number,
+  limit: number,
+  jtiTtl: number,
+  useJti: 0 | 1,
+  useSid: 0 | 1,
+) => Promise<[string, string?, number?]>;
+
+/**
+ * A client that fails fast: the guard sits on the request path, so a Redis
+ * outage must become a quick `redis_unavailable`, not a hanging request.
+ */
+export function createRedisClient(url: string, overrides: RedisOptions = {}): Redis {
+  const client = new Redis(url, {
+    enableOfflineQueue: false,
+    maxRetriesPerRequest: 0,
+    commandTimeout: 500,
+    connectTimeout: 2000,
+    retryStrategy: (attempt) => Math.min(attempt * 200, 5000),
+    ...overrides,
+  });
+  // Without a listener an 'error' event would crash the process.
+  client.on('error', () => undefined);
+  return client;
+}
+
+export class RedisStateStore implements StateStore {
+  private readonly run: GuardCommand;
+
+  constructor(
+    private readonly redis: Redis,
+    private readonly keyPrefix = '',
+  ) {
+    redis.defineCommand('zeroTrustGuard', { numberOfKeys: 6, lua: GUARD_SCRIPT });
+    this.run = (redis as unknown as { zeroTrustGuard: GuardCommand }).zeroTrustGuard.bind(redis);
+  }
+
+  async checkAndRecord(input: StateCheckInput): Promise<StateCheckResult> {
+    const p = this.keyPrefix;
+    const ip = input.ip ?? 'unknown';
+    const sid = input.sid;
+    // Without a session the quota falls back to the IP.
+    const rateKey = sid ? `${p}rate:sid:${sid}` : `${p}rate:ip:${ip}`;
+    const jtiKey = input.jti ? `${p}jti:${input.jti.jkt}:${input.jti.id}` : `${p}jti:-`;
+
+    let reply: [string, string?, number?];
+    try {
+      reply = await this.run(
+        `${p}block:ip:${ip}`,
+        `${p}block:sid:${sid ?? '-'}`,
+        jtiKey,
+        rateKey,
+        `${p}score:sid:${sid ?? '-'}`,
+        `${p}engine:heartbeat`,
+        input.rate.windowSeconds,
+        input.rate.limit,
+        input.jtiTtlSeconds,
+        input.jti ? 1 : 0,
+        sid ? 1 : 0,
+      );
+    } catch (error) {
+      throw new StateUnavailableError(error);
+    }
+
+    const [status, score, heartbeat] = reply;
+    if (status !== 'ok') return { status } as StateCheckResult;
+    const parsed = score === undefined || score === '' ? NaN : Number(score);
+    return { status: 'ok', score: Number.isFinite(parsed) ? parsed : null, engineAlive: heartbeat === 1 };
+  }
+}
