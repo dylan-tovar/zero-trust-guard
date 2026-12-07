@@ -1,5 +1,5 @@
 # Build from the repository root: docker build -f apps/console/Dockerfile .
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 RUN corepack enable
 WORKDIR /repo
 COPY . .
@@ -13,7 +13,7 @@ RUN STORE=apps/console/.next/standalone/node_modules/.pnpm \
  && mkdir -p apps/console/.next/standalone/apps/console/node_modules \
  && ln -s "/app/${PG_DIR#apps/console/.next/standalone/}" apps/console/.next/standalone/apps/console/node_modules/pg
 
-FROM node:24-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production
 # The app only runs `node`. Package managers are attack surface (and where the image scanner finds most CVEs).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
