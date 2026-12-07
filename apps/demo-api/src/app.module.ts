@@ -10,6 +10,7 @@ import { LoggingInterceptor } from './core/logging/logging.interceptor.js';
 import { winstonOptions } from './core/logging/winston.config.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { ACCESS_TOKEN_KEYS, type AccessTokenKeys } from './modules/auth/access-token-keys.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
@@ -28,11 +29,22 @@ import { TransfersModule } from './modules/transfers/transfers.module.js';
     ProductsModule,
     OrdersModule,
     TransfersModule,
-    // The SDK has no async registration yet, so this one value is read here.
-    // Phase 0 mode: the SDK is loaded but never rejects a request.
-    ZeroTrustModule.forRoot({
-      mode: 'observe',
-      redis: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
+    // The guard in front of every route. The key that verifies tokens is the public half of the one the demo signs with.
+    ZeroTrustModule.forRootAsync({
+      imports: [AuthModule],
+      inject: [ConfigService, ACCESS_TOKEN_KEYS],
+      useFactory: (config: ConfigService<Env, true>, keys: AccessTokenKeys) => ({
+        mode: config.get('ZERO_TRUST_MODE', { infer: true }),
+        redis: { url: config.get('REDIS_URL', { infer: true }), keyPrefix: config.get('REDIS_KEY_PREFIX', { infer: true }) },
+        publicOrigin: config.get('PUBLIC_ORIGIN', { infer: true }),
+        onEngineDown: config.get('ZERO_TRUST_ON_ENGINE_DOWN', { infer: true }),
+        rate: { limit: config.get('RATE_LIMIT_PER_MINUTE', { infer: true }) },
+        accessToken: {
+          issuer: config.get('ACCESS_TOKEN_ISSUER', { infer: true }),
+          audience: config.get('ACCESS_TOKEN_AUDIENCE', { infer: true }),
+          key: keys.publicKey,
+        },
+      }),
     }),
   ],
   controllers: [HealthController],

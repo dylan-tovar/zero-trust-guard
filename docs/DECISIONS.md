@@ -39,3 +39,8 @@
 - **Passwords use `scrypt` from `node:crypto`**, not `bcrypt`: `bcrypt` needs a native build step that pnpm blocks by default, and `scrypt` is memory-hard and adds no dependency.
 - **Errors share one `{ error, reason }` shape** with the SDK. Bodies that already have it pass through the filter untouched; unexpected errors never leak their message.
 - **The login limit is the SDK's per-IP limit** on `@Public` routes, not `@nestjs/throttler`, so two limiters do not overlap and the 30 simulated users can log in from one IP.
+- **`ZeroTrustModule.forRootAsync` was added to the SDK** (additive). The demo's verification key is loaded at boot, and the static `forRoot` needed it at import time; any third party with a runtime-loaded key hits the same wall. It also removed the last direct `process.env` read from the demo.
+- **The demo runs the SDK with `onEngineDown: 'fail-open'` for v0.1.** There is no engine heartbeat before v0.2, so `fail-closed-sensitive` would answer 503 on every route with a minimum score. Switch it when the engine ships.
+- **The demo verifies access tokens itself** (`AccessTokenGuard`), whatever mode the SDK runs in. The SDK guard attaches no claims to the request, and ownership checks must not depend on another layer being on.
+- **Refresh reuse revokes the session only when the presenter holds the key.** A proof from another key answers `dpop_mismatch` and changes nothing, so a leaked old refresh token cannot be used to kill the owner's session. Concurrent rotation is serialized per session with an advisory lock.
+- **`REDIS_KEY_PREFIX` is configurable**, as the PRD already says for shared Redis. Tests use a unique prefix per app: without it, per-IP counters leaked between test files and produced 429s.

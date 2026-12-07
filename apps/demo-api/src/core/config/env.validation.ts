@@ -53,6 +53,26 @@ export class Env {
   @IsString()
   ACCESS_TOKEN_PRIVATE_JWK?: string;
 
+  /** Prepended to every Redis key the SDK writes, so one Redis can serve several apps (or test runs). */
+  @IsString()
+  REDIS_KEY_PREFIX: string = '';
+
+  @IsIn(['observe', 'rate-limit', 'full'])
+  ZERO_TRUST_MODE: 'observe' | 'rate-limit' | 'full' = 'full';
+
+  /**
+   * What the SDK does when Redis or the risk engine cannot be checked. The engine
+   * ships in v0.2, so until then there is no heartbeat and `fail-closed-sensitive`
+   * would answer 503 on every route with a minimum score. Switch it when the engine lands.
+   */
+  @IsIn(['fail-closed-sensitive', 'fail-open'])
+  ZERO_TRUST_ON_ENGINE_DOWN: 'fail-closed-sensitive' | 'fail-open' = 'fail-open';
+
+  /** Requests per session per minute before the SDK answers 429. */
+  @IsInt()
+  @Min(1)
+  RATE_LIMIT_PER_MINUTE: number = 100;
+
   /** Folder with the SQL migrations. Defaults to `./migrations` from the working directory. */
   @IsOptional()
   @IsString()
