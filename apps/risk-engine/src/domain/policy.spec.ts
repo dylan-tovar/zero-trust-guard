@@ -24,6 +24,17 @@ describe('validatePolicyContent', () => {
     expect(problems.join()).toMatch(/replay\.enabled.*replay\.points.*replay\.threshold.*replay\.windowSeconds.*blockBelow/);
   });
 
+  it('refuses settings it does not know, at every level', () => {
+    const bad = {
+      rules: { ...DEFAULT_POLICY.rules, replay: { ...DEFAULT_POLICY.rules.replay, extra: 1 }, other: {} },
+      thresholds: { ...DEFAULT_POLICY.thresholds, bogus: 1 },
+      allowlist: { ips: [], extra: [] },
+    };
+    expect(validatePolicyContent(bad)).toEqual(
+      expect.arrayContaining(['rules.replay.extra is not a known setting', 'rules.other is not a known setting', 'thresholds.bogus is not a known setting', 'allowlist.extra is not a known setting']),
+    );
+  });
+
   it('refuses a policy with a missing rule or a malformed allowlist', () => {
     const { enumeration: _removed, ...rest } = DEFAULT_POLICY.rules;
     expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: rest })).toEqual(['rules.enumeration is missing']);

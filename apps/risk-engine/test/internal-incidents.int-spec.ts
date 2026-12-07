@@ -54,7 +54,7 @@ describe('internal API: authentication and incidents (integration)', () => {
     expect((await internal(t, 'GET', '/incidents/abc')).status).toBe(404);
   });
 
-  it.each(['limit=0', 'limit=201', 'limit=x', 'action=nope', 'from=yesterday', 'before=-1', 'sid=a&sid=b'])('answers 400 for ?%s', async (qs) => {
+  it.each(['limit=0', 'limit=201', 'limit=x', 'action=nope', 'from=yesterday', 'before=-1', 'sid=a&sid=b', 'sid=%00'])('answers 400 for ?%s', async (qs) => {
     expect((await internal(t, 'GET', `/incidents?${qs}`)).status).toBe(400);
   });
 

@@ -8,6 +8,8 @@ export function optionalText(query: Raw, name: string, max = 200): string | unde
   if (value === undefined || value === '') return undefined;
   if (typeof value !== 'string') throw new BadRequestException(`${name} must be a single value`);
   if (value.length > max) throw new BadRequestException(`${name} is too long`);
+  // PostgreSQL cannot store a NUL byte, and no identifier or date has a control character.
+  for (let i = 0; i < value.length; i += 1) if (value.charCodeAt(i) < 0x20) throw new BadRequestException(`${name} must be plain text`);
   return value;
 }
 

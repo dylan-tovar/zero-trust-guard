@@ -1,5 +1,5 @@
 Objective: ENG-01 (PRD 4, v0.3): the risk engine's internal API under `/internal/*`, authenticated with its own service key, so the console (next step) has something to talk to.
-Branch: feat/internal-api (from feat/risk-engine) · Delivery: ask-on-risk (slices <= ~400 lines) · Test runner: vitest · Status: IMPLEMENTED (2026-12-07); independent verification pending
+Branch: feat/internal-api (from feat/risk-engine) · Delivery: ask-on-risk (slices <= ~400 lines) · Test runner: vitest · Status: IMPLEMENTED (2026-12-07); independently verified (no blockers; advisories fixed)
 Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f373-4cc2-9e64-c170e31e6b8e.md
 
 ## Specs
@@ -29,3 +29,4 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 - T3 verification: 111 int tests; a stricter `blockBelow` is used by the engine with no restart.
 - T4 decisions: verifying answers 200 with `ok:false` when the chain breaks (the check ran); the verification is itself recorded after the fact, whatever it found; one verification at a time (409) because it reads the whole chain. The e2e with the real SDK lives in `internal-blocks.int-spec.ts` (CON-02, CON-03) and the policy test shows the engine using a new version without restart (CON-04).
 - Risk (feature): item 2 (new administrative authentication) and item 1 (migration 002 changes `sessions`). Independent verifier to run on the whole feature.
+- Verification (independent verifier, 7 probes): no blockers. Fixed in one batch: concurrent manual blocks of one target created duplicate active rows and audit records (now serialized with an advisory lock and rechecked inside the transaction); unknown keys inside a policy were persisted (now refused with 400); a NUL byte in a filter caused a 500 (now 400). Left as advisories: IPs are keyed as written (no IPv6 normalization), `kind[]=ip` style array filters are read as no filter, a manual block whose audit insert fails leaves the Redis block until the call is repeated (documented, repeat succeeds), Node keeps only the first Authorization header.

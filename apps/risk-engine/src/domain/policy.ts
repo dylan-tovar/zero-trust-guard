@@ -82,6 +82,15 @@ export function validatePolicyContent(input: unknown): string[] {
   const problems: string[] = [];
   if (!isObject(input)) return ['policy must be an object'];
   const { rules, thresholds, allowlist } = input;
+  // An unknown key is a typo the engine would silently ignore: refuse it instead of storing it.
+  const unknown = (value: unknown, allowed: readonly string[], path: string) => {
+    if (!isObject(value)) return;
+    for (const key of Object.keys(value)) if (!allowed.includes(key)) problems.push(`${path}.${key} is not a known setting`);
+  };
+  unknown(rules, RULE_NAMES, 'rules');
+  if (isObject(rules)) for (const name of RULE_NAMES) unknown(rules[name], ['enabled', 'points', 'threshold', 'windowSeconds'], `rules.${name}`);
+  unknown(thresholds, Object.keys(DEFAULT_POLICY.thresholds), 'thresholds');
+  unknown(allowlist, ['ips'], 'allowlist');
 
   if (!isObject(rules)) problems.push('rules must be an object');
   else {

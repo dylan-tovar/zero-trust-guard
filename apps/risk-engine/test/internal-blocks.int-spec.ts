@@ -134,6 +134,14 @@ describe('internal API: blocks (integration)', () => {
     expect((await internal(t, 'POST', '/blocks', { body: { ...intent, kind: 'session', value: 's_twice' } })).status).toBe(409);
   });
 
+  it('lets only one of several simultaneous blocks of the same target through', async () => {
+    const attempt = () => internal(t, 'POST', '/blocks', { body: { ...intent, kind: 'session', value: 's_race' } });
+    const results = await Promise.all([attempt(), attempt(), attempt()]);
+    expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 409, 409]);
+    expect((await t.db.pool.query("SELECT count(*)::int AS n FROM engine.blocks WHERE value = 's_race' AND released_at IS NULL")).rows[0].n).toBe(1);
+    expect((await t.db.pool.query("SELECT count(*)::int AS n FROM engine.audit_log WHERE action = 'manual_block' AND content->>'value' = 's_race'")).rows[0].n).toBe(1);
+  });
+
   it('does not let a block be applied by hand to an address in the allowlist', async () => {
     const repository = t.app.get(PolicyRepository, { strict: false });
     const active = await repository.active();

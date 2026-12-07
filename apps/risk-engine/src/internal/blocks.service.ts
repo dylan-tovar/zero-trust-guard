@@ -61,6 +61,9 @@ export class BlocksService {
     else await this.scores.blockIp(target.value, ttl);
 
     return this.db.transaction(async (tx) => {
+      // Two operators blocking the same target at once: the second waits here, then sees the first one's row.
+      await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`block:${target.kind}:${target.value}`]);
+      if (await this.blocks.findActive(target.kind, target.value, tx)) throw new ConflictException('already blocked');
       if (target.kind === 'session') await this.sessions.revoke(target.value, MANUAL_BLOCK_REASON, now, tx);
       const block = await this.blocks.insert(
         { ...target, source: 'manual', reason: intent.reason, operator: intent.operator, expiresAt: new Date(now.getTime() + ttl * 1000) },
