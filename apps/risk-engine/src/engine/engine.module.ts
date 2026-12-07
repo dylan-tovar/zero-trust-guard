@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import type { LoggerService } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { BlockRepository } from '../adapters/postgres/block.repository.js';
 import { IncidentRepository } from '../adapters/postgres/incident.repository.js';
 import { PolicyRepository } from '../adapters/postgres/policy.repository.js';
 import { SessionRepository } from '../adapters/postgres/session.repository.js';
@@ -28,6 +29,7 @@ import { StatsService } from './stats.service.js';
     PolicyRepository,
     SessionRepository,
     IncidentRepository,
+    BlockRepository,
     RedisRuleSignals,
     ScoreStore,
     PolicyProvider,
@@ -60,6 +62,6 @@ import { StatsService } from './stats.service.js';
       },
     },
   ],
-  exports: [EventPipeline, StatsService, PolicyProvider, IncidentRepository],
+  exports: [EventPipeline, StatsService, PolicyProvider, IncidentRepository, BlockRepository, SessionRepository, ScoreStore],
 })
 export class EngineModule {}

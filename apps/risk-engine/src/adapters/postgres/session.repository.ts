@@ -4,19 +4,25 @@ import { DatabaseService, type Queryable } from '../../database/database.service
 export interface SessionRecord {
   readonly sid: string;
   readonly userId: string | null;
-  readonly status: 'active' | 'revoked';
+  readonly status: 'active' | 'revoked' | 'released';
   readonly firstSeenAt: Date;
   readonly revokedAt: Date | null;
   readonly revokeReason: string | null;
+  readonly releasedAt: Date | null;
+  readonly releasedBy: string | null;
+  readonly releaseReason: string | null;
 }
 
 interface SessionRow {
   sid: string;
   user_id: string | null;
-  status: 'active' | 'revoked';
+  status: 'active' | 'revoked' | 'released';
   first_seen_at: Date;
   revoked_at: Date | null;
   revoke_reason: string | null;
+  released_at: Date | null;
+  released_by: string | null;
+  release_reason: string | null;
 }
 
 const toRecord = (r: SessionRow): SessionRecord => ({
@@ -26,6 +32,9 @@ const toRecord = (r: SessionRow): SessionRecord => ({
   firstSeenAt: r.first_seen_at,
   revokedAt: r.revoked_at,
   revokeReason: r.revoke_reason,
+  releasedAt: r.released_at,
+  releasedBy: r.released_by,
+  releaseReason: r.release_reason,
 });
 
 @Injectable()
@@ -47,6 +56,19 @@ export class SessionRepository {
        ON CONFLICT (sid) DO UPDATE SET status = 'revoked', revoked_at = EXCLUDED.revoked_at, revoke_reason = EXCLUDED.revoke_reason
        WHERE engine.sessions.status <> 'revoked'`,
       [sid, at, reason],
+    );
+    return rowCount === 1;
+  }
+
+  /**
+   * An operator lifts a revocation. The revocation stays on record; the session may be revoked again by a
+   * new offense. Returns `true` only when the session was revoked.
+   */
+  async release(sid: string, by: string, reason: string, at: Date, q: Queryable = this.db): Promise<boolean> {
+    const { rowCount } = await q.query(
+      `UPDATE engine.sessions SET status = 'released', released_at = $3, released_by = $2, release_reason = $4
+       WHERE sid = $1 AND status = 'revoked'`,
+      [sid, by, at, reason],
     );
     return rowCount === 1;
   }

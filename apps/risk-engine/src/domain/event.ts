@@ -31,7 +31,7 @@ export interface GuardEvent {
 
 export type ParsedEvent = { readonly ok: true; readonly event: GuardEvent } | { readonly ok: false; readonly error: string };
 
-const ID = /^[A-Za-z0-9_.-]{1,128}$/;
+export const ID = /^[A-Za-z0-9_.-]{1,128}$/;
 const MAX_LINE_BYTES = 16 * 1024;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import type { Policy } from '../../domain/policy.js';
+import { RULE_NAMES, type Policy } from '../../domain/policy.js';
 import { Keys } from '../../redis/keys.js';
 import { KEYS, REDIS } from '../../redis/redis.module.js';
 
@@ -151,5 +151,56 @@ export class ScoreStore {
       .exec();
     if (Number(results?.[2]?.[1]) < t.ipBlockSessions) return false;
     return (await this.redis.set(this.keys.blockIp(ip), '1', 'EX', t.ipBlockSeconds, 'NX')) === 'OK';
+  }
+
+  /**
+   * An operator blocks a session. The `revoked` flag stops the engine from scoring it meanwhile, as for an
+   * automatic block, and the block lasts `ttlSeconds`.
+   */
+  async blockSession(sid: string, ttlSeconds: number): Promise<void> {
+    await this.redis
+      .multi()
+      .set(this.keys.blockSid(sid), '1', 'EX', ttlSeconds)
+      .hset(this.keys.session(sid), 'revoked', '1')
+      .expire(this.keys.session(sid), ttlSeconds)
+      .zrem(this.keys.recovery, sid)
+      .exec();
+  }
+
+  /**
+   * An operator lifts a session's block: the session starts again from 100. Also forgets a block that was
+   * applied but not yet recorded, or the next reconcile would revoke the session again.
+   * Returns `true` when the SDK was still refusing the session.
+   */
+  async releaseSession(sid: string): Promise<boolean> {
+    // The windows and cooldowns go too: a released session starts from a clean slate, or a first offense
+    // inside a rule's cooldown would go unpunished.
+    const windows = [this.keys.streak(sid), this.keys.network(sid)];
+    for (const rule of RULE_NAMES) windows.push(this.keys.counter(rule, sid), this.keys.distinct(rule, sid), this.keys.fired(rule, sid));
+    const results = await this.redis
+      .multi()
+      .del(this.keys.blockSid(sid))
+      .del(this.keys.score(sid), this.keys.session(sid), ...windows)
+      .zrem(this.keys.recovery, sid)
+      .hdel(this.keys.pendingBlocks, sid)
+      .exec();
+    return Number(results?.[0]?.[1]) === 1;
+  }
+
+  async blockIp(ip: string, ttlSeconds: number): Promise<void> {
+    await this.redis.set(this.keys.blockIp(ip), '1', 'EX', ttlSeconds);
+  }
+
+  /**
+   * Lifts an address block and forgets the blocked sessions that led to it, so the next one does not
+   * count against a fresh start. Returns `true` when the SDK was still refusing the address.
+   */
+  async releaseIp(ip: string): Promise<boolean> {
+    const results = await this.redis.multi().del(this.keys.blockIp(ip)).del(this.keys.ipBlockedSessions(ip)).exec();
+    return Number(results?.[0]?.[1]) === 1;
+  }
+
+  async isBlocked(kind: 'session' | 'ip', value: string): Promise<boolean> {
+    return (await this.redis.exists(kind === 'session' ? this.keys.blockSid(value) : this.keys.blockIp(value))) === 1;
   }
 }

@@ -15,7 +15,7 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 ## Tasks
 
 - [x] T1 [S1,S2] CONSOLE_KEY, shared bearer check, write-intent validator, internal module, incidents read — inline — done
-- [ ] T2 [S3,S7] blocks: migration 002, release, manual block, endpoints (own commit: Risk item 1 + 2) — inline
+- [x] T2 [S3,S7] blocks: migration 002, release, manual block, endpoints (own commit: Risk item 1 + 2) — inline — done
 - [ ] T3 [S4,S5,S7] allowlist and policies endpoints — inline
 - [ ] T4 [S6,S7] audit read and verify, e2e with the real SDK, docs — inline
 
@@ -23,3 +23,5 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 
 - L1 (2026-12-07): "sí, arma el plan de ENG-01" (plan approved via ExitPlanMode; user chose "Liberar con auditoría" for revoked sessions).
 - T1 decisions: `CONSOLE_KEY` is optional; without it every internal call is 401 (the checker has no key to match). The bearer check moved to `core/auth/bearer-key.ts` and both guards use it (the SDK's behavior is unchanged: its int specs still pass). Query parameters are validated by small readers (repeated params become arrays in Express and are refused); incidents page by keyset (`before`) with limit+1 to know if there is a next page. Risk: item 2 (new authentication guard on administrative routes; the shared bearer helper also backs the SDK's ingest guard).
+- T2 decisions: `sessions.status` gains `released` (revocation history kept; `active` stays unreachable; a released session that offends again is revoked again). Releasing a session also clears its rule windows and cooldowns in Redis and any pending (unrecorded) block, otherwise a first re-offense inside a cooldown goes unpunished and `reconcile()` would revoke it again. Manual blocks set the engine's `revoked` flag so the engine does not score them. Every block (engine or manual) gets a row in `engine.blocks` with its expiry; pending blocks written before this migration (no `expiresAt`) fall back to the default revocation seconds. Operator actions are audited with actor `operator:<name>`. DELETE answers 404 when there is nothing to lift (a repeat is not silently OK).
+- T2 verification: 98 int tests, 103 unit; the real SDK sees the unblock (blocked -> 404 from the handler) and a re-offense blocks again. Risk: item 1 (migration changes `sessions` constraints and trigger, a persisted format) and item 2 (administrative routes that lift security blocks).

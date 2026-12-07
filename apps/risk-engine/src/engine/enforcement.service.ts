@@ -2,8 +2,10 @@ import { Inject, Injectable, OnApplicationBootstrap, OnApplicationShutdown } fro
 import type { LoggerService } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { BlockRepository } from '../adapters/postgres/block.repository.js';
 import { IncidentRepository, type RuleHit } from '../adapters/postgres/incident.repository.js';
 import { SessionRepository } from '../adapters/postgres/session.repository.js';
+import { DEFAULT_POLICY } from '../domain/policy.js';
 import { AuditTrail } from '../audit/audit-trail.js';
 import { DatabaseService } from '../database/database.service.js';
 import { Keys } from '../redis/keys.js';
@@ -11,6 +13,13 @@ import { KEYS, REDIS } from '../redis/redis.module.js';
 import { BLOCK_NOTIFIER, type BlockNotifier } from './block-notifier.js';
 
 export const REVOKE_REASON = 'score_below_threshold';
+
+/** A pending block written before blocks carried an expiry (or with a damaged one) lasts the default revocation. */
+function expiryOf(b: BlockRecord): Date {
+  const given = b.expiresAt ? new Date(b.expiresAt) : undefined;
+  if (given && !Number.isNaN(given.getTime())) return given;
+  return new Date(new Date(b.at).getTime() + DEFAULT_POLICY.thresholds.revocationBlockSeconds * 1000);
+}
 const RECONCILE_MS = 30_000;
 
 export interface PenaltyRecord {
@@ -25,6 +34,8 @@ export interface PenaltyRecord {
 export interface BlockRecord extends PenaltyRecord {
   /** ISO time of the block. */
   readonly at: string;
+  /** ISO time when Redis lets the block go. */
+  readonly expiresAt?: string;
 }
 
 export interface IpBlockRecord {
@@ -32,6 +43,8 @@ export interface IpBlockRecord {
   readonly sid: string;
   readonly score: number;
   readonly policyVersion: number;
+  /** ISO time when Redis lets the block go. */
+  readonly expiresAt: string;
 }
 
 /**
@@ -49,6 +62,7 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
     private readonly db: DatabaseService,
     private readonly sessions: SessionRepository,
     private readonly incidents: IncidentRepository,
+    private readonly blocks: BlockRepository,
     private readonly audit: AuditTrail,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(KEYS) private readonly keys: Keys,
@@ -102,6 +116,10 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
           action: 'block_ip',
           content: { incidentId: row.id, ip: b.ip, triggeredBy: b.sid, policyVersion: b.policyVersion },
         });
+        await this.blocks.insert(
+          { kind: 'ip', value: b.ip, source: 'engine', reason: 'blocked_sessions_from_one_address', incidentId: row.id, expiresAt: new Date(b.expiresAt) },
+          tx,
+        );
         return row;
       });
       await this.notifier.notify({
@@ -154,6 +172,10 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
           action: 'block_session',
           content: { incidentId: row.id, sid: b.sid, ip: b.ip, score: b.score, rules: b.hits, policyVersion: b.policyVersion, blockedAt: b.at },
         });
+        await this.blocks.insert(
+          { kind: 'session', value: b.sid, source: 'engine', reason: REVOKE_REASON, incidentId: row.id, expiresAt: expiryOf(b) },
+          tx,
+        );
         return row;
       });
       await this.redis.hdel(this.keys.pendingBlocks, b.sid).catch(() => undefined);

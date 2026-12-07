@@ -45,9 +45,21 @@ export class RuleScorer implements EventScorer {
 
     // Blocked: the record keeps every rule that ever took points, not only this event's.
     const history = await this.incidents.hitsFor(sid).catch(() => []);
-    await this.enforcement.blocked({ ...common, hits: [...history, ...hits], at: now.toISOString() });
+    const expiresAt = (seconds: number) => new Date(now.getTime() + seconds * 1000).toISOString();
+    await this.enforcement.blocked({
+      ...common,
+      hits: [...history, ...hits],
+      at: now.toISOString(),
+      expiresAt: expiresAt(policy.thresholds.revocationBlockSeconds),
+    });
     if (event.ip && (await this.scores.registerBlockedSession(event.ip, sid, policy, now.getTime()))) {
-      await this.enforcement.ipBlocked({ ip: event.ip, sid, score, policyVersion: policy.version });
+      await this.enforcement.ipBlocked({
+        ip: event.ip,
+        sid,
+        score,
+        policyVersion: policy.version,
+        expiresAt: expiresAt(policy.thresholds.ipBlockSeconds),
+      });
     }
   }
 }
