@@ -11,7 +11,7 @@ describe('validateOptions', () => {
     expect(o.mode).toBe('observe');
     expect(o.onEngineDown).toBe('fail-closed-sensitive');
     expect(o.dpop).toEqual({ iatToleranceSeconds: 60, jtiTtlSeconds: 150, algorithms: ['ES256'] });
-    expect(o.rate).toEqual({ limit: 100, windowSeconds: 60 });
+    expect(o.rate).toEqual({ limit: 100, windowSeconds: 60, ipLimit: 1000 });
     expect(o.redis.keyPrefix).toBe('');
   });
 

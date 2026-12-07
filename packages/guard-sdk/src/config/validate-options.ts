@@ -43,9 +43,11 @@ export function validateOptions(options: ZeroTrustOptions): ResolvedOptions {
     fail('dpop.jtiTtlSeconds must cover the whole iat window (at least 2 x iatToleranceSeconds)');
   }
 
+  const limit = positiveInt(options.rate?.limit ?? 100, 'rate.limit');
   const rate = {
-    limit: positiveInt(options.rate?.limit ?? 100, 'rate.limit'),
+    limit,
     windowSeconds: positiveInt(options.rate?.windowSeconds ?? 60, 'rate.windowSeconds'),
+    ipLimit: positiveInt(options.rate?.ipLimit ?? limit * 10, 'rate.ipLimit'),
   };
 
   const publicOrigin = options.publicOrigin === undefined ? undefined : normalizeOrigin(options.publicOrigin);

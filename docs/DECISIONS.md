@@ -17,3 +17,7 @@
 - **Modes are `observe | rate-limit | full`.** The Phase 0 `enforce` mode is gone.
 - **The SDK owns its event types in v0.1**, so the published typings never import the private `contracts` package.
 - **Route sensitivity comes from `@MinTrustScore(n)` with n > 0.** Undecorated authenticated routes are low risk; `@Public()` routes are public. No extra decorator.
+- **`@Public()` skips credentials, not protection.** Public routes still go through the IP pre-limit, blocks and the per-IP rate limit; if Redis is down they fail open and the event is flagged `degraded`. This is how the PRD failure matrix ("public route: allow and log") applies to login-style endpoints.
+- **`observe` and `rate-limit` neither demand nor validate tokens or proofs.** Only the checks the PRD marks "registra" produce `would_reject`: limits, blocks, score (and Redis outages).
+- **In `full`, bound tokens must use the `DPoP` authorization scheme.** `Bearer` with a bound token is rejected as `invalid_token` (no downgrade).
+- **`rate.ipLimit` (default `limit * 10`) configures the in-memory per-IP pre-limit**; it is per process, Redis stays the source of truth.

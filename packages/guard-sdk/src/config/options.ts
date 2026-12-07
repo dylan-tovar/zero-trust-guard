@@ -46,7 +46,13 @@ export interface ZeroTrustOptions {
     /** Defaults to the same list as `dpop.algorithms`. */
     readonly algorithms?: readonly string[];
   };
-  readonly rate?: { readonly limit?: number; readonly windowSeconds?: number };
+  readonly rate?: {
+    /** Requests per session (or per IP without a session) in each window. Default 100. */
+    readonly limit?: number;
+    readonly windowSeconds?: number;
+    /** In-memory pre-limit per IP, applied before any signature work. Default `limit * 10`. */
+    readonly ipLimit?: number;
+  };
   readonly dpop?: {
     readonly iatToleranceSeconds?: number;
     readonly jtiTtlSeconds?: number;
@@ -63,7 +69,7 @@ export interface ResolvedOptions {
   readonly sessionId?: (req: ZeroTrustRequest) => string | undefined;
   readonly onEngineDown: EngineDownPolicy;
   readonly accessToken?: NonNullable<ZeroTrustOptions['accessToken']>;
-  readonly rate: { readonly limit: number; readonly windowSeconds: number };
+  readonly rate: { readonly limit: number; readonly windowSeconds: number; readonly ipLimit: number };
   readonly dpop: {
     readonly iatToleranceSeconds: number;
     readonly jtiTtlSeconds: number;
