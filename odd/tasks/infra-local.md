@@ -1,5 +1,5 @@
 Objective: PRD 6 part 1: the whole stack with one local command, a staged CI with scans, and npm publishing prepared. No AWS.
-Branch: feat/infra-local (from main) · Delivery: one commit per block; push, merge, tags and publishing are the user's decision · Test runner: vitest · Status: VERIFIED LOCALLY, CI not yet run on GitHub (authorized 2026-12-07)
+Branch: feat/infra-local (from main) · Delivery: one commit per block; push, merge, tags and publishing are the user's decision · Test runner: vitest · Status: VERIFIED, CI green on GitHub (authorized 2026-12-07)
 Plan: polymorphic-tumbling-bumblebee (Claude plan, approved 2026-12-07)
 
 ## Specs
@@ -26,4 +26,5 @@ Plan: polymorphic-tumbling-bumblebee (Claude plan, approved 2026-12-07)
 - L4: no separate seed service: `up --wait` handles one-shot containers badly, so demo-api seeds with `--if-empty` on start. RED then GREEN for that and for the smoke gate.
 - L5: observed locally: isolated stack healthy and seeded (31 users), second up keeps data; bench in Docker passes, and exits 1 with a non-blocking policy; images clean of HIGH/CRITICAL after removing package managers; build, lint, package check and external CLI check pass. Under load average 35-40 some database tests timed out at 5 s (demo-api timeouts raised; risk-engine passed alone on rerun).
 - L6: independent verifier: S2-S4 pass, S1 blocker (bench report not writable on Linux) fixed in 4926630, not run on a Linux host.
-- Next: native review, push the branch to see CI, then the manual steps in docs/RELEASING.md.
+- L7 (2026-12-07): native review approved; "si, arregla esos dos y haz push": env files kept out of images, ports on loopback. CI run 47945902551 green (lint, security, test, bench, images).
+- Next: merge to main (user decision), then the manual steps in docs/RELEASING.md. Open advisory: no test for the seed argument guard.
