@@ -6,6 +6,7 @@ import { CorrelationIdMiddleware } from './core/logging/correlation-id.middlewar
 import { winstonOptions } from './core/logging/winston.config.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { IngestModule } from './ingest/ingest.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { RedisModule } from './redis/redis.module.js';
     }),
     DatabaseModule,
     RedisModule,
+    IngestModule,
   ],
   controllers: [HealthController],
 })

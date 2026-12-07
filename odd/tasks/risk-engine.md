@@ -16,7 +16,7 @@ Branch: feat/risk-engine (from main) · Delivery: ask-on-risk (slices <= ~400 li
 
 - [x] T1 [S8] scaffold apps/risk-engine: Nest, typed config, /health, Dockerfile, compose `full` profile, Redis + Postgres connections, migrations runner — route TBD — inline — done
 - [x] T2 [S2,S4,S5] migrations: policies, sessions, incidents, audit_log + initial versioned policy — inline — done
-- [ ] T3 [S1] ingest: POST /v1/events NDJSON, engine-key auth (constant time), per-line validation, invalid/lost counters, eventId dedupe (SET NX + TTL), 202 + background processing
+- [x] T3 [S1] ingest: POST /v1/events NDJSON, engine-key auth (constant time), per-line validation, invalid/lost counters, eventId dedupe (SET NX + TTL), 202 + background processing — inline — done
 - [ ] T4 [S2,S3] rules + score: pure domain (replay, enumeration, repeated failures, network change), Lua windows in Redis, reason log per rule, gradual recovery
 - [ ] T5 [S3,S4] enforcement: write score/block keys, revoke session in Postgres (irreversible), heartbeat
 - [ ] T6 [S5] audit chain: single writer (advisory lock), genesis, canonical serialization, anchor port + file adapter, verify command
@@ -36,3 +36,4 @@ Branch: feat/risk-engine (from main) · Delivery: ask-on-risk (slices <= ~400 li
 - L3 (2026-12-07): "si arranca vamos a implementar todo". Route: all tasks inline (no parallel independent units; each slice builds on the previous one).
 - T1+T2 share one commit: the image cannot boot without at least one migration file, so the compose service would be broken in a T1-only commit.
 - Local note: `docker compose --profile full` failed Postgres auth with the developer's own `.env` (password differs from the volume); it boots with the compose defaults, which CI uses.
+- T3 decisions: queue is bounded, in memory, sharded by session (ordering per session) and all-or-nothing per batch (503 + `dropped` counter when full); not durable by design since the SDK emitter is best effort. Event ids and session ids are restricted to `[A-Za-z0-9_.-]` so they cannot forge Redis keys.

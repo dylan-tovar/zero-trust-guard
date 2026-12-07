@@ -1,0 +1,63 @@
+import { parseEventLine } from './event.js';
+
+const valid = {
+  eventId: 'e_7f3a',
+  ts: '2026-12-05T15:00:01Z',
+  sid: 's_81',
+  ip: '203.0.113.7',
+  method: 'GET',
+  route: '/orders/:id',
+  path: '/orders/42',
+  status: 403,
+  reason: 'not_owner',
+  latencyMs: 12,
+};
+const line = (o: object) => JSON.stringify(o);
+
+describe('parseEventLine', () => {
+  it('accepts the PRD example', () => {
+    expect(parseEventLine(line(valid))).toEqual({ ok: true, event: valid });
+  });
+
+  it('accepts an event without session, the way unauthenticated requests arrive', () => {
+    const { sid: _sid, ...anonymous } = valid;
+    const parsed = parseEventLine(line(anonymous));
+    expect(parsed.ok && parsed.event.sid).toBeUndefined();
+  });
+
+  it.each([
+    ['eventId', { ...valid, eventId: undefined }, 'eventId is required'],
+    ['eventId charset', { ...valid, eventId: 'a b' }, 'eventId is invalid'],
+    ['ts', { ...valid, ts: 'yesterday' }, 'ts is invalid'],
+    ['ip', { ...valid, ip: '999.1.1.1' }, 'ip is invalid'],
+    ['method', { ...valid, method: 'get' }, 'method is invalid'],
+    ['path', { ...valid, path: 'orders' }, 'path is invalid'],
+    ['status type', { ...valid, status: '403' }, 'status is invalid'],
+    ['status range', { ...valid, status: 99 }, 'status is invalid'],
+    ['latency', { ...valid, latencyMs: -1 }, 'latencyMs is invalid'],
+    ['mode', { ...valid, mode: 'turbo' }, 'mode is invalid'],
+    ['sid type', { ...valid, sid: 42 }, 'sid is invalid'],
+  ])('rejects a bad %s and names the field only', (_name, event, error) => {
+    expect(parseEventLine(line(event))).toEqual({ ok: false, error });
+  });
+
+  it('rejects text that is not a JSON object', () => {
+    expect(parseEventLine('{oops')).toEqual({ ok: false, error: 'not valid JSON' });
+    expect(parseEventLine('[1,2]')).toEqual({ ok: false, error: 'not a JSON object' });
+    expect(parseEventLine('"x"')).toEqual({ ok: false, error: 'not a JSON object' });
+  });
+
+  it('rejects an oversized line', () => {
+    expect(parseEventLine(line({ ...valid, userAgent: 'a'.repeat(20_000) }))).toEqual({ ok: false, error: 'line is too long' });
+  });
+
+  it('keeps only known fields, so nothing sensitive can ride along', () => {
+    const parsed = parseEventLine(line({ ...valid, authorization: 'Bearer secret', dpop: 'proof', password: 'x' }));
+    expect(parsed.ok && Object.keys(parsed.event).sort()).toEqual(Object.keys(valid).sort());
+  });
+
+  it('truncates a long user agent instead of rejecting the event', () => {
+    const parsed = parseEventLine(line({ ...valid, userAgent: 'a'.repeat(1000) }));
+    expect(parsed.ok && parsed.event.userAgent).toHaveLength(512);
+  });
+});

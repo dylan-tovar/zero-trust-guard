@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi } from 'vitest';
 import { Redis } from 'ioredis';
 import { createTestDatabase, type TestDatabase } from './test-database.js';
 
@@ -38,6 +39,8 @@ export async function bootTestEngine(env: Record<string, string> = {}): Promise<
   // The config module reads the environment when the app boots.
   const previous = Object.fromEntries(Object.keys(settings).map((k) => [k, process.env[k]]));
   Object.assign(process.env, settings);
+  // `ConfigModule.forRoot()` reads the environment when `app.module` is evaluated, so each engine needs a fresh copy.
+  vi.resetModules();
   const { AppModule } = await import('../../src/app.module.js');
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
