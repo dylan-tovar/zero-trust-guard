@@ -4,14 +4,15 @@ The analyst behind `@dylantovar/zero-trust-guard`. It works in the background, n
 
 ## How it scores
 
-Every session starts at 100 and loses points through four rules. Each rule fires at most once per window, so one burst costs its points once. The values below are the starting policy; they live in PostgreSQL (`engine.policies`, append-only, versioned) and are meant to be calibrated with `purple-bench`.
+Every session starts at 100 and loses points through five rules. Each rule fires at most once per window, so one burst costs its points once. The values below are the default policy, calibrated with `purple-bench` ([results](../../docs/bench/README.md)); they live in PostgreSQL (`engine.policies`, append-only, versioned). Defaults apply to a new database: a policy already stored keeps its values, and loads a newer rule switched off until an operator publishes it.
 
 | Rule | Signal | Points | Fires when (per window) |
 | --- | --- | --- | --- |
 | `replay` | The SDK rejected a reused proof (`reason: replay`) | −50 | 1 event, 60 s |
-| `enumeration` | 403 or 404 on different resources | −30 | 10 distinct paths, 60 s |
-| `repeatedFailures` | A run of 4xx answers with no success in between | −20 | 10 in a row, 60 s |
+| `enumeration` | 403 or 404 on different resources | −60 | 8 distinct paths, 60 s |
+| `repeatedFailures` | A run of 4xx answers with no success in between | −25 | 8 in a row, 60 s |
 | `networkChange` | The session's IP or user agent changed | −10 | 1 change, 300 s |
+| `rateAbuse` | The SDK keeps answering 429 to the session | −65 | 10 answers, 60 s |
 
 - **Score for the SDK.** The engine writes `score:sid:{sid}` (TTL renewed while the session is active). A session with no key is at 100, as long as `engine:heartbeat` is alive. Each route asks for its own minimum, so a session at 50 can read but not transfer.
 - **Block.** Below `blockBelow` (20) the engine writes `block:sid:{sid}` (lasting the refresh token's lifetime) and marks the session revoked in PostgreSQL. The SDK sees it on the next request. A revoked session never recovers, not even by a direct database update.

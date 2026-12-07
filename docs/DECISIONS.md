@@ -82,3 +82,14 @@
 - **The image runs in production mode** (Secure cookie, 32+ character key). The dev key in compose is now 32+ characters, for the engine as well, so both agree.
 - **Behind a reverse proxy the login lock uses `X-Forwarded-For`.** The console is not meant to be reachable any other way; if it were, a client could choose its own address and dodge the per-address limit (the per-username limit still holds).
 
+
+## 2026-12-07 — purple-bench (PRD 5)
+
+- **Own TypeScript scenarios, k6 only for latency.** Scenarios use the SDK's own `DpopClient`, so they exercise what a consumer runs; k6 gives the p95 a standard tool and needs its own small proof signer. Without k6 the metric is "not measured", never met.
+- **The bench owns its processes.** It starts the engine and the demo from `dist` over a temporary database, with a new Redis prefix per run, so no IP block or counter leaks between runs. Every simulated user shares one IP; cross-session IP blocking is therefore not measured.
+- **Targets are an allowlist of whole origins**, checked on every request, with redirects not followed.
+- **Reserved scenarios are never tuned against.** `scenarios/reserved.ts` runs once per version.
+- **New `rateAbuse` rule.** A burst only fed `repeatedFailures`, so no weight could block it without punishing every run of errors.
+- **Calibrated defaults block on two signals** (enumeration or rate abuse, plus repeated failures). The cost: a legitimate client that retries blindly into the rate limit gets its session blocked.
+- **A stored policy loads a newer rule switched off.** Upgrading neither stops the engine nor starts scoring with something no operator chose.
+- **Known gap:** every error renews the repeated-failures window, so errors spaced under 60 s add up without limit. Left as is; worth revisiting.

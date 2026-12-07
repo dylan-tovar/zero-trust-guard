@@ -68,6 +68,7 @@ The app refuses to start when the environment is invalid. `DATABASE_URL` is the 
 | `ENGINE_URL` / `ENGINE_KEY` | empty | The risk engine's address and key. Set, the SDK sends its events there (`apps/risk-engine`). Empty: the SDK only logs. |
 | `ZERO_TRUST_ON_ENGINE_DOWN` | `fail-open` | Use `fail-closed-sensitive` with the engine running (the compose `full` profile does). See below. |
 | `RATE_LIMIT_PER_MINUTE` | `100` | Per session, before the SDK answers `429`. |
+| `ZERO_TRUST_DISABLED` | `false` | Boots without the guard, only for `purple-bench`'s latency baseline. Read from the process environment; refused in production. |
 | `ACCESS_TOKEN_ISSUER` / `ACCESS_TOKEN_AUDIENCE` | `zero-trust-guard-demo` / `demo-api` | Claims the SDK checks. |
 | `ACCESS_TOKEN_TTL_SECONDS` | `300` | Access tokens are short. |
 | `REFRESH_TOKEN_TTL_SECONDS` | `604800` | 7 days. |

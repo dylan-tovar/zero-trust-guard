@@ -19,7 +19,10 @@ export const RESERVED: readonly AbuseSpec[] = [
   { kind: 'enumeration', id: 'enumeration-reserved-mixed', runs: 10, requests: 60, intervalMs: 250, order: 'random', validEvery: 4 },
 ];
 
-/** Stays under every threshold on purpose: expected to escape, and reported as such. */
+/**
+ * Stays under every threshold on purpose: expected to escape, and reported as such. At 10 s apart no minute holds
+ * 8 resources, and the valid read every 6th request breaks the run of errors (whose window every error renews).
+ */
 export const KNOWN_FALSE_NEGATIVES: readonly AbuseSpec[] = [
-  { kind: 'enumeration', id: 'enumeration-slow', runs: 1, requests: 12, intervalMs: 7_000, order: 'sequential', validEvery: 0 },
+  { kind: 'enumeration', id: 'enumeration-slow', runs: 1, requests: 18, intervalMs: 10_000, order: 'sequential', validEvery: 6 },
 ];

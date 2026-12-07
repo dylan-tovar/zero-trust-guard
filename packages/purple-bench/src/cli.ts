@@ -16,7 +16,7 @@ import { KNOWN_FALSE_NEGATIVES, RESERVED } from './scenarios/reserved.js';
 import { TUNING } from './scenarios/tuning.js';
 
 const USAGE = `Usage: pnpm bench run [options]
-  --suite <tuning|reserved|all>  abuse scenarios to run (default: all)
+  --suite <name>                 tuning, reserved, known (false negatives only) or all (default)
   --seed <n>                     schedule and choices (default: 20261207)
   --policy <file.json>           publish this policy before each run: { rules, thresholds, allowlist }
   --baseline <report.json>       add a before and after table against an earlier report
@@ -46,7 +46,7 @@ async function main(): Promise<void> {
     return;
   }
   const suite = values.suite;
-  if (suite !== 'tuning' && suite !== 'reserved' && suite !== 'all') throw new Error(`unknown suite: ${suite}`);
+  if (suite !== 'tuning' && suite !== 'reserved' && suite !== 'known' && suite !== 'all') throw new Error(`unknown suite: ${suite}`);
   const seed = values.seed === undefined ? undefined : Number(values.seed);
   if (seed !== undefined && !Number.isSafeInteger(seed)) throw new Error('--seed must be an integer');
 
@@ -61,9 +61,12 @@ async function main(): Promise<void> {
   const harness = new Harness(config);
   const log = (message: string) => process.stdout.write(`${message}\n`);
 
-  const abuse: [Group, AbuseSpec][] = [
-    ...(suite === 'reserved' ? [] : TUNING.map((s): [Group, AbuseSpec] => ['tuning', s])),
-    ...(suite === 'tuning' ? [] : [...RESERVED.map((s): [Group, AbuseSpec] => ['reserved', s]), ...KNOWN_FALSE_NEGATIVES.map((s): [Group, AbuseSpec] => ['known-false-negative', s])]),
+  const grouped = (group: Group, specs: readonly AbuseSpec[], ...suites: string[]): [Group, AbuseSpec][] =>
+    suite === 'all' || suites.includes(suite) ? specs.map((spec) => [group, spec]) : [];
+  const abuse = [
+    ...grouped('tuning', TUNING, 'tuning'),
+    ...grouped('reserved', RESERVED, 'reserved'),
+    ...grouped('known-false-negative', KNOWN_FALSE_NEGATIVES, 'reserved', 'known'),
   ];
 
   const engineStats: Record<string, number> = {};

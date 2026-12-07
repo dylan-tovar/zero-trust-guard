@@ -1,5 +1,5 @@
 Objective: purple-bench (PRD 5): measure detection, false positives and latency against this project's own demo API, and report them as JSON and Markdown.
-Branch: feat/purple-bench (from main) · Delivery: reviewable work-unit commits; push and merge are the user's decision · Test runner: vitest · Status: IMPLEMENTING (authorized 2026-12-07)
+Branch: feat/purple-bench (from main) · Delivery: reviewable work-unit commits; push and merge are the user's decision · Test runner: vitest · Status: VERIFYING (authorized 2026-12-07)
 Plan: /Users/dylantovar/.claude/plans/polymorphic-tumbling-bumblebee-of-7bfade0a-be97-4aa2-b7fd-93f21a1b9715.md
 
 ## Specs
@@ -14,15 +14,15 @@ Plan: /Users/dylantovar/.claude/plans/polymorphic-tumbling-bumblebee-of-7bfade0a
 
 ## Tasks
 
-- [ ] T1 [S3] package skeleton, run configuration, target allowlist — inline
-- [ ] T2 [S1,S2] metrics, percentiles, seeded random — inline
-- [ ] T3 [S1] process harness, guarded HTTP client, engine client, legit traffic — inline
-- [ ] T4 [S1] stolen token, replay, tamper — inline
-- [ ] T5 [S1,S4] burst and enumeration, tuning and reserved, time to block — inline
-- [ ] T6 [S5,S7] k6 latency and the demo switch (Risk item 2; own commit) — inline
-- [ ] T7 [S2] JSON and Markdown report, CLI — inline
-- [ ] T8 [S4] baseline run with the current policy — inline
-- [ ] T9 [S6] `rateAbuse`, `eventTs`, console (Risk item 3; own commit) — inline
+- [x] T1 [S3] package skeleton, run configuration, target allowlist — inline
+- [x] T2 [S1,S2] metrics, percentiles, seeded random — inline
+- [x] T3 [S1] process harness, guarded HTTP client, engine client, legit traffic — inline
+- [x] T4 [S1] stolen token, replay, tamper — inline
+- [x] T5 [S1,S4] burst and enumeration, tuning and reserved, time to block — inline
+- [x] T6 [S5,S7] k6 latency and the demo switch (Risk item 2; own commit) — inline
+- [x] T7 [S2] JSON and Markdown report, CLI — inline
+- [x] T8 [S4] baseline run with the current policy — inline
+- [x] T9 [S6] `rateAbuse`, `eventTs`, console (Risk item 3; own commit) — inline
 - [ ] T10 [S2,S4] calibrate, reserved once, before/after, defaults and docs; independent verification — inline
 
 ## Log
@@ -30,3 +30,7 @@ Plan: /Users/dylantovar/.claude/plans/polymorphic-tumbling-bumblebee-of-7bfade0a
 - L1 (2026-12-07): "ok vamos a hacer un plan para implementar el @docs/prds/PRD 5 purple-bench.md con las mejores practicas profesionales, si tienes alguna duda o pregunta lo conversamos"
 - L2 (2026-12-07): user chose "Política + regla de ritmo" for tuning the engine.
 - L3 (2026-12-07): "ok vamos con el hibrido" (k6 only for latency); plan approved.
+- Evidence: T1 6d33715, T2 0348b9c, T3-T5 638ce0a, T6 14dd1d2 + a792fd2, T7 a792fd2, T8 d53da76, T9 and calibration in the two `feat(engine)` commits. RED observed for allowlist, metrics, report, demo switch, rateAbuse and stored-policy loading.
+- Results: rejection 100 %, reserved detection 100 % (20/20), false positives 0/30, SDK latency +2.05 ms, time to block p95 5011 ms (MISSED, from enumeration-reserved-mixed; not tuned).
+- Deviation: the slow enumeration was caught at 7 s; corrected to 10 s with valid reads and run alone (reserved scenarios not rerun).
+- Note: `pnpm test` showed hook failures in demo-api and console once with every package in parallel; each suite alone and a forced full rerun passed.

@@ -1,0 +1,15 @@
+# purple-bench results
+
+Local test environment, not production. Runs of 2026-12-07 with seed 20261207.
+
+| File | What it is |
+| --- | --- |
+| [baseline.md](baseline.md) | Before tuning: the starting policy, tuning scenarios only. |
+| [tuned.md](tuned.md) | After tuning, reserved scenarios included, run once. Holds the before and after table. |
+| [known-false-negative.md](known-false-negative.md) | The slow enumeration, run alone. |
+| [policy-tuned.json](policy-tuned.json) | The policy tried on the tuning scenarios, now the engine's default. |
+
+## Read this with the results
+
+- **One goal is missed.** Time to block is 5011 ms at p95 (goal: under 2000 ms), from `enumeration-reserved-mixed`: a slower pace with valid reads mixed in takes longer to cross the thresholds. The tuning scenarios blocked in about 1 s. It was not tuned further, because that would turn a reserved scenario into a tuning one.
+- **`enumeration-slow` was caught in `tuned.md`.** Its pace (7 s) had been chosen for the old thresholds. It now runs 10 s apart with valid reads and escapes, as `known-false-negative.md` shows.

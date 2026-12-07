@@ -7,7 +7,7 @@ Monorepo for the Zero-Trust Guard NestJS SDK and its supporting apps.
 | `packages/guard-sdk` | The NestJS SDK, published as `@dylantovar/zero-trust-guard` |
 | `packages/guard-cli` | `npx @dylantovar/zero-trust-guard-cli init`: installs and configures the SDK in a NestJS project |
 | `packages/contracts` | Shared types (NDJSON event, internal API) |
-| `packages/purple-bench` | Test bench (v0.4) |
+| `packages/purple-bench` | Test bench: detection, false positives and latency ([results](docs/bench/README.md)) |
 | `apps/demo-api` | Example API protected by the SDK |
 | `apps/risk-engine` | Headless service that scores sessions from the SDK's events, blocks, audits and alerts (v0.2) |
 | `apps/console` | Web console for operators: incidents, blocks, allowlist, policies and the audit chain (v0.3) |
