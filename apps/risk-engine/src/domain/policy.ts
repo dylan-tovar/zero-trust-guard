@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange'] as const;
 export type RuleName = (typeof RULE_NAMES)[number];
 
@@ -42,6 +43,8 @@ export interface PolicyContent {
 export interface Policy extends PolicyContent {
   readonly version: number;
   readonly author: string;
+  /** Why this version was published; empty for the engine's own first one. */
+  readonly reason: string | null;
   readonly createdAt: Date;
 }
 
@@ -112,8 +115,8 @@ export function validatePolicyContent(input: unknown): string[] {
     if (!isInt(thresholds.ipBlockSessions, 1)) problems.push('thresholds.ipBlockSessions must be an integer of at least 1');
   }
 
-  if (!isObject(allowlist) || !Array.isArray(allowlist.ips) || allowlist.ips.some((ip) => typeof ip !== 'string' || ip === '')) {
-    problems.push('allowlist.ips must be a list of non-empty strings');
+  if (!isObject(allowlist) || !Array.isArray(allowlist.ips) || allowlist.ips.some((ip) => typeof ip !== 'string' || isIP(ip) === 0)) {
+    problems.push('allowlist.ips must be a list of IP addresses');
   }
   return problems;
 }

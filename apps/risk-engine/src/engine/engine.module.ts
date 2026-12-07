@@ -62,6 +62,6 @@ import { StatsService } from './stats.service.js';
       },
     },
   ],
-  exports: [EventPipeline, StatsService, PolicyProvider, IncidentRepository, BlockRepository, SessionRepository, ScoreStore],
+  exports: [EventPipeline, StatsService, PolicyProvider, IncidentRepository, BlockRepository, SessionRepository, ScoreStore, PolicyRepository],
 })
 export class EngineModule {}

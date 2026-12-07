@@ -28,6 +28,8 @@ describe('validatePolicyContent', () => {
     const { enumeration: _removed, ...rest } = DEFAULT_POLICY.rules;
     expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: rest })).toEqual(['rules.enumeration is missing']);
     expect(validatePolicyContent({ ...DEFAULT_POLICY, allowlist: { ips: [''] } })).toHaveLength(1);
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, allowlist: { ips: ['office'] } })).toHaveLength(1);
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, allowlist: { ips: ['203.0.113.7', '2001:db8::1'] } })).toEqual([]);
     expect(validatePolicyContent(null)).toEqual(['policy must be an object']);
   });
 });
