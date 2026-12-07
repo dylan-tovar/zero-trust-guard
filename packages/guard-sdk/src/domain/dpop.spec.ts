@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { calculateJwkThumbprint, exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { verifyDpopProof, type DpopContext } from './dpop';
+import { verifyDpopLoginProof, verifyDpopProof, type DpopContext } from './dpop';
 
 const NOW = new Date('2026-12-06T12:00:00Z');
 const nowSec = Math.floor(NOW.getTime() / 1000);
@@ -114,5 +114,32 @@ describe('verifyDpopProof', () => {
     const expectedJkt = await calculateJwkThumbprint(await exportJWK(k.publicKey));
     const res = await verifyDpopProof(p, { ...ctx, algorithms: ['ES256', 'ES384'], expectedJkt });
     expect(res.ok).toBe(true);
+  });
+});
+
+describe('verifyDpopLoginProof', () => {
+  const login = () => ({
+    method: ctx.method,
+    htu: ctx.htu,
+    now: ctx.now,
+    iatToleranceSeconds: ctx.iatToleranceSeconds,
+    algorithms: ctx.algorithms,
+  });
+
+  it('accepts a proof without ath and returns the key to bind the token to', async () => {
+    const p = await proof({ claims: { ath: undefined } });
+    expect(await verifyDpopLoginProof(p, login())).toEqual({ ok: true, jkt, jti: 'jti-1' });
+  });
+
+  it('rejects a proof that carries ath (made for an existing token)', async () => {
+    expect(await verifyDpopLoginProof(await proof(), login())).toEqual(invalid);
+  });
+
+  it.each([
+    ['htm', { htm: 'POST' }],
+    ['htu', { htu: 'https://evil.test/orders/1' }],
+    ['iat', { iat: nowSec - 61 }],
+  ])('still checks %s', async (_n, claims) => {
+    expect(await verifyDpopLoginProof(await proof({ claims: { ath: undefined, ...claims } }), login())).toEqual(invalid);
   });
 });

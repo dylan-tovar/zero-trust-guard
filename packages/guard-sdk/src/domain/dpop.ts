@@ -2,15 +2,19 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { calculateJwkThumbprint, EmbeddedJWK, jwtVerify, type JWSAlgorithm, type JWK } from 'jose';
 import type { DpopAlgorithm } from '../config/options';
 
-export interface DpopContext {
-  /** HTTP method of the request being checked. */
-  readonly method: string;
-  /** Expected `htu`, built with `buildHtu`. */
-  readonly htu: string;
+export interface DpopContext extends DpopLoginContext {
   /** The raw access token the proof must be bound to (`ath`). */
   readonly accessToken: string;
   /** `cnf.jkt` of the access token. */
   readonly expectedJkt: string;
+}
+
+/** What a proof must satisfy before any token exists (login). */
+export interface DpopLoginContext {
+  /** HTTP method of the request being checked. */
+  readonly method: string;
+  /** Expected `htu`, built with `buildHtu`. */
+  readonly htu: string;
   readonly now: Date;
   readonly iatToleranceSeconds: number;
   readonly algorithms: readonly DpopAlgorithm[];
@@ -40,7 +44,25 @@ function safeEqual(a: string, b: string): boolean {
  * matches the token's `cnf.jkt`. Does NOT check `jti` reuse: that needs Redis
  * and must only happen after this passes.
  */
-export async function verifyDpopProof(proof: string, ctx: DpopContext): Promise<DpopResult> {
+export function verifyDpopProof(proof: string, ctx: DpopContext): Promise<DpopResult> {
+  return checkProof(proof, ctx, { accessToken: ctx.accessToken, expectedJkt: ctx.expectedJkt });
+}
+
+/**
+ * Validates a proof presented at login, when there is no access token yet:
+ * everything except `ath` and the `cnf.jkt` match. The returned `jkt` is the
+ * key the new token must be bound to. A login proof carries no `ath`, so a
+ * proof made for an existing token is rejected here.
+ */
+export function verifyDpopLoginProof(proof: string, ctx: DpopLoginContext): Promise<DpopResult> {
+  return checkProof(proof, ctx, undefined);
+}
+
+async function checkProof(
+  proof: string,
+  ctx: DpopLoginContext,
+  binding: { accessToken: string; expectedJkt: string } | undefined,
+): Promise<DpopResult> {
   try {
     const { payload, protectedHeader } = await jwtVerify(proof, EmbeddedJWK, {
       typ: 'dpop+jwt',
@@ -58,10 +80,14 @@ export async function verifyDpopProof(proof: string, ctx: DpopContext): Promise<
     if (htu !== ctx.htu) return INVALID;
     if (typeof iat !== 'number' || !Number.isFinite(iat)) return INVALID;
     if (Math.abs(ctx.now.getTime() / 1000 - iat) > ctx.iatToleranceSeconds) return INVALID;
-    if (typeof ath !== 'string' || !safeEqual(ath, sha256Base64Url(ctx.accessToken))) return INVALID;
+    if (binding) {
+      if (typeof ath !== 'string' || !safeEqual(ath, sha256Base64Url(binding.accessToken))) return INVALID;
+    } else if (ath !== undefined) {
+      return INVALID;
+    }
 
     const jkt = await calculateJwkThumbprint(jwk);
-    if (!safeEqual(jkt, ctx.expectedJkt)) return { ok: false, reason: 'dpop_mismatch' };
+    if (binding && !safeEqual(jkt, binding.expectedJkt)) return { ok: false, reason: 'dpop_mismatch' };
     return { ok: true, jkt, jti };
   } catch {
     return INVALID;

@@ -82,6 +82,34 @@ ZeroTrustModule.forRoot({
 
 A missing score counts as 100 only while the risk engine's heartbeat is alive.
 
+## Optional: token issuer and client
+
+Two optional entry points, so you can use `full` mode without writing the DPoP plumbing. Neither is loaded unless you import it.
+
+**Server: `@dylantovar/zero-trust-guard/tokens`.** Issues short-lived tokens (default 300 s, at most 3600 s) bound to the client's key (`cnf.jkt`). You authenticate the user; the issuer validates the DPoP proof sent with the login request and binds the token to the key inside it.
+
+```ts
+TokenIssuerModule.forRoot({ issuer, audience, key: privateKey }); // next to ZeroTrustModule
+
+@Public() @Post('auth/login')
+async login(@Headers('dpop') proof: string) {
+  // ...check the credentials first...
+  const t = await this.issuer.issueForProof(proof, { method: 'POST', htu: `${origin}/auth/login`, sub: user.id });
+  return { access_token: t.accessToken, token_type: t.tokenType, expires_in: t.expiresIn };
+}
+```
+
+A login proof must not carry `ath`. It is not checked for replay (a replayed login proof only yields a token bound to the original client's key, which the attacker does not hold).
+
+**Client: `@dylantovar/zero-trust-guard/client`.** Holds a non-extractable key pair, signs a fresh proof per request and adds the headers.
+
+```ts
+const client = await DpopClient.create();
+const { access_token } = await (await client.fetch(`${origin}/auth/login`, { method: 'POST' })).json();
+client.setAccessToken(access_token);
+await client.fetch(`${origin}/orders/1`);
+```
+
 ## Responses
 
 ```json
@@ -118,7 +146,7 @@ All keys carry your `keyPrefix`. The SDK writes `jti:{jkt}:{jti}` and `rate:sid:
 
 ## Limits of v0.1
 
-Single Redis instance only (the atomic script touches several keys). Express only. One access-token issuer. Tokens and proofs are never logged.
+Single Redis instance only (the atomic script touches several keys). Express only. One access-token issuer. The token issuer does not rotate or publish keys (JWKS) for you. Tokens and proofs are never logged.
 
 ## Develop
 

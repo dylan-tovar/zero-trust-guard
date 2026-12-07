@@ -18,6 +18,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./tokens": {
+      "types": "./dist/tokens/index.d.ts",
+      "default": "./dist/tokens/index.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "default": "./dist/client/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -53,5 +61,15 @@
   "dependencies": {
     "ioredis": "^6.1.1",
     "jose": "^6.2.19"
+  },
+  "typesVersions": {
+    "*": {
+      "tokens": [
+        "dist/tokens/index.d.ts"
+      ],
+      "client": [
+        "dist/client/index.d.ts"
+      ]
+    }
   }
 }

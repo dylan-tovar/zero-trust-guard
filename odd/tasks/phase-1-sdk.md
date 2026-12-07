@@ -25,7 +25,7 @@ Decisions: ioredis; single issuer with key-set verification; modes `observe|rate
 - [x] T5 [S6,S7] pipeline, modes, failure matrix — inline — done
 - [x] T6 [S1,S6] Nest guard wiring, responses, event sink port — inline — done
 - [x] T7 [S8,S10] demo e2e + packaging — inline — done
-- [ ] T8 [S9] TOK-01 token issuer + client lib (P1) — inline
+- [x] T8 [S9] TOK-01 token issuer + client lib (P1) — inline — done
 
 ## Log
 
