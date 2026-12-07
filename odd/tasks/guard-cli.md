@@ -19,7 +19,7 @@ Branch: feat/guard-cli (from feat/phase-1-sdk) · Delivery: ask-on-risk (slices 
 - [x] T2 [S4] env + gitignore guard — inline — done
 - [x] T3 [S5] compose template — inline — done
 - [x] T4 [S3] AppModule patcher — inline — done
-- [ ] T5 [S2,S6] orchestrator: preview, confirm, apply, install-first, dry-run — inline
+- [x] T5 [S2,S6] orchestrator: preview, confirm, apply, install-first, dry-run — inline — done
 - [ ] T6 [S7] real-project verification script, README, packaging, CI — inline
 
 ## Log

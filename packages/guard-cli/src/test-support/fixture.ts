@@ -30,3 +30,38 @@ export const nestPackageJson = (extra: Record<string, unknown> = {}) => ({
   },
   ...extra,
 });
+
+/** Hash of every file under `root` (paths and contents), to prove a run changed nothing. */
+export async function treeHash(root: string): Promise<string> {
+  const { createHash } = await import('node:crypto');
+  const { readdir, readFile } = await import('node:fs/promises');
+  const hash = createHash('sha256');
+  const walk = async (dir: string): Promise<void> => {
+    for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else hash.update(full.slice(root.length)).update(await readFile(full));
+    }
+  };
+  await walk(root);
+  return hash.digest('hex');
+}
+
+export const STANDARD_APP_MODULE = `import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+
+@Module({
+  imports: [],
+  controllers: [AppController],
+})
+export class AppModule {}
+`;
+
+/** A minimal NestJS project: enough for detection and the module patcher. */
+export const nestProject = (extra: Record<string, string | object> = {}) => ({
+  'package.json': nestPackageJson(),
+  'pnpm-lock.yaml': '',
+  '.gitignore': 'node_modules\n.env\n',
+  'src/app.module.ts': STANDARD_APP_MODULE,
+  ...extra,
+});
