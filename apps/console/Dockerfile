@@ -5,6 +5,13 @@ WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile \
  && pnpm --filter console build
+# The server bundle reaches `pg` through the trimmed dependency store, but the operator command is a plain
+# Node script that resolves it from the app folder, so link it there.
+RUN STORE=apps/console/.next/standalone/node_modules/.pnpm \
+ && PG_DIR=$(find "$STORE" -maxdepth 4 -type d -path '*/pg@*/node_modules/pg' | head -n 1) \
+ && test -n "$PG_DIR" \
+ && mkdir -p apps/console/.next/standalone/apps/console/node_modules \
+ && ln -s "/app/${PG_DIR#apps/console/.next/standalone/}" apps/console/.next/standalone/apps/console/node_modules/pg
 
 FROM node:24-alpine
 ENV NODE_ENV=production

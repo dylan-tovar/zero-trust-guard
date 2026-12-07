@@ -16,7 +16,7 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 ## Tasks
 
 - [x] T1 [S8] skeleton: app, env validation, `console` schema + migrator, shell with the five routes, /api/health, Dockerfile, compose, CI — inline — done
-- [ ] T2 [S1] authentication (Risk item 2; own commit) — inline
+- [x] T2 [S1] authentication (Risk item 2; own commit) — inline — done
 - [ ] T3 [S2,S3,S4,S5,S6,S7] engine client and read screens — inline
 - [ ] T4 [S1,S3,S4,S5,S6,S7] actions with confirmation, reason, CSRF (Risk item 2; own commit) — inline
 - [ ] T5 [all] end-to-end smoke, browser check, docs, independent verification — inline
@@ -27,3 +27,5 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 - L2 (2026-12-07): "la 1, usuarios propios" (own operators in the console's own table; several operators).
 - T1 decisions: Next 16.5 / React 19.3 / Tailwind 4.3, `output: standalone` with the trace rooted at the repository. Migrations run when the server starts (`instrumentation.ts`), so the standalone image needs no separate step, and a bad environment or database stops the boot. Server code that the command line also uses (`src/server/*`) imports with explicit `.ts` extensions and avoids non-erasable syntax, so Node 24 runs it directly (`node scripts/create-operator.ts`) without a build. The compose `console` service runs in production mode, so the dev console key is now 32+ characters (the engine's default changed to match). Health answers on the console's own database only: the engine being down must not make the console look dead.
 - T1 verification: 10 unit + 4 integration tests, lint and build clean; the image boots healthy, created `console.*` tables, answers 307 `/` -> `/incidents`, security headers present.
+- T2 decisions: scrypt (N=2^15) with parameters inside the stored hash and a cap when verifying; sessions are server-side, only the SHA-256 of the token is stored; idle 30 min / absolute 8 h; login lock = 5 failures per username or 20 per IP in 15 min, counted since the last success; a wrong username costs the same as a wrong password (dummy hash). Cookie `__Host-ztg_console` in production. `proxy.ts` only redirects when no cookie and sets the CSP nonce; `verifySession()` (database) guards every page and `authorizeAction()` also checks the per-session CSRF token. Operators come from `operator:create` (password from prompt/stdin, `--reset` ends their sessions).
+- T2 verification: 23 unit + 21 integration tests, lint/tsc/build clean; against the real image: bad password 200+error, foreign Origin 500 (refused), good login 303 + cookie `HttpOnly; Secure; SameSite=Strict`, forged cookie redirected to /login, CSP nonce present.

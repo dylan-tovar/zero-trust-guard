@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from '@/components/nav-link';
+import { logoutAction } from '@/app/login/actions';
+import { verifySession } from '@/server/auth/dal';
 
 const SECTIONS = [
   { href: '/incidents', label: 'Incidents' },
@@ -9,7 +11,8 @@ const SECTIONS = [
   { href: '/audit', label: 'Audit' },
 ] as const;
 
-export default function ConsoleLayout({ children }: { children: ReactNode }) {
+export default async function ConsoleLayout({ children }: { children: ReactNode }) {
+  const session = await verifySession();
   return (
     <div className="flex min-h-svh flex-col">
       <header className="bg-bar text-bar-ink">
@@ -23,6 +26,13 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
               </NavLink>
             ))}
           </nav>
+          <form action={logoutAction} className="flex items-center gap-2 py-1 text-sm sm:ml-auto">
+            <input type="hidden" name="csrf" value={session.csrfToken} />
+            <span className="truncate text-bar-ink/70">{session.username}</span>
+            <button type="submit" className="min-h-11 rounded-md px-3 font-medium text-bar-ink/80 transition-colors hover:bg-white/10 hover:text-bar-ink">
+              Sign out
+            </button>
+          </form>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-[length:var(--spacing-section-y)] sm:px-6">{children}</main>
