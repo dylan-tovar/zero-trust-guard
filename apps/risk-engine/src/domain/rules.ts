@@ -43,7 +43,7 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
   const fire = async (rule: RuleName, detail: Record<string, unknown>): Promise<void> => {
     const settings = rules[rule];
     if (await signals.claim(rule, sid, settings.windowSeconds)) {
-      fired.push({ rule, points: settings.points, at: now.toISOString(), detail: { eventId: event.eventId, ...detail } });
+      fired.push({ rule, points: settings.points, at: now.toISOString(), detail: { eventId: event.eventId, eventTs: event.ts, ...detail } });
     }
   };
 
@@ -63,6 +63,12 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
   if (rules.repeatedFailures.enabled && (isClientError(event.status) || event.status < 400)) {
     const run = await signals.streak(sid, isClientError(event.status), rules.repeatedFailures.windowSeconds);
     if (run >= rules.repeatedFailures.threshold) await fire('repeatedFailures', { consecutiveErrors: run });
+  }
+
+  // Keeps hitting the SDK's rate limit: one 429 can be a burst of clicks, many are not.
+  if (rules.rateAbuse.enabled && event.reason === 'rate_limited') {
+    const limited = await signals.count('rateAbuse', sid, rules.rateAbuse.windowSeconds);
+    if (limited >= rules.rateAbuse.threshold) await fire('rateAbuse', { limited });
   }
 
   // The same session suddenly coming from somewhere else.

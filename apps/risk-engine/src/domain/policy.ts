@@ -1,5 +1,5 @@
 import { isIP } from 'node:net';
-export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange'] as const;
+export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange', 'rateAbuse'] as const;
 export type RuleName = (typeof RULE_NAMES)[number];
 
 export interface RuleSettings {
@@ -58,6 +58,7 @@ export const DEFAULT_POLICY: PolicyContent = {
     enumeration: { enabled: true, points: 30, threshold: 10, windowSeconds: 60 },
     repeatedFailures: { enabled: true, points: 20, threshold: 10, windowSeconds: 60 },
     networkChange: { enabled: true, points: 10, threshold: 1, windowSeconds: 300 },
+    rateAbuse: { enabled: true, points: 30, threshold: 10, windowSeconds: 60 },
   },
   thresholds: {
     blockBelow: 20,
@@ -76,6 +77,20 @@ export const DEFAULT_POLICY: PolicyContent = {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+
+/** Rules added after the first release. A stored policy may predate them. */
+const ADDED_RULES = ['rateAbuse'] as const satisfies readonly RuleName[];
+
+/**
+ * Fills a rule a stored policy predates, switched off: an upgrade must neither stop the engine nor start
+ * scoring with something no operator chose. Only for reading; publishing still requires every rule.
+ */
+export function completeStoredRules(rules: unknown): unknown {
+  if (!isObject(rules)) return rules;
+  const complete: Record<string, unknown> = { ...rules };
+  for (const name of ADDED_RULES) complete[name] ??= { ...DEFAULT_POLICY.rules[name], enabled: false };
+  return complete;
+}
 
 /** Checks a policy before it is stored or used. Returns every problem found; empty means valid. */
 export function validatePolicyContent(input: unknown): string[] {

@@ -134,4 +134,25 @@ describe('evaluateRules', () => {
     await run(event({ status: 400 }), p);
     expect(await run(event({ status: 400 }), p)).toMatchObject([{ rule: 'repeatedFailures', points: 7 }]);
   });
+
+  describe('rateAbuse', () => {
+    const limited = () => run(event({ path: '/products', status: 429, reason: 'rate_limited' }));
+    const firing = async () => (await limited()).find((f) => f.rule === 'rateAbuse');
+
+    it('fires when the SDK has rate-limited the session `threshold` times in the window', async () => {
+      for (let i = 1; i < policy.rules.rateAbuse.threshold; i += 1) expect(await firing()).toBeUndefined();
+      expect(await firing()).toMatchObject({ points: policy.rules.rateAbuse.points, detail: { limited: policy.rules.rateAbuse.threshold } });
+    });
+
+    it('ignores a 429 the SDK did not give a rate reason, and a disabled rule', async () => {
+      for (let i = 0; i < 30; i += 1) expect((await run(event({ status: 429 }))).map((f) => f.rule)).not.toContain('rateAbuse');
+      const off: Policy = { ...policy, rules: { ...policy.rules, rateAbuse: { ...policy.rules.rateAbuse, enabled: false, threshold: 1 } } };
+      expect((await run(event({ status: 429, reason: 'rate_limited' }), off)).map((f) => f.rule)).not.toContain('rateAbuse');
+    });
+  });
+
+  it('records when the SDK saw the event, so a report can time each stage', async () => {
+    const [f] = await run(event({ status: 401, reason: 'replay' }));
+    expect(f!.detail.eventTs).toBe('2026-12-05T15:00:01Z');
+  });
 });

@@ -5,6 +5,7 @@ export const RULE_LABELS: Record<RuleName, string> = {
   enumeration: 'Enumeration',
   repeatedFailures: 'Repeated failures',
   networkChange: 'Network change',
+  rateAbuse: 'Rate-limit abuse',
 };
 
 export const ACTION_LABELS: Record<IncidentAction, string> = {

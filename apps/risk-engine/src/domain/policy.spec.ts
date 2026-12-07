@@ -1,4 +1,4 @@
-import { DEFAULT_POLICY, validatePolicyContent } from './policy.js';
+import { DEFAULT_POLICY, completeStoredRules, validatePolicyContent } from './policy.js';
 
 describe('validatePolicyContent', () => {
   it('accepts the default policy', () => {
@@ -42,5 +42,24 @@ describe('validatePolicyContent', () => {
     expect(validatePolicyContent({ ...DEFAULT_POLICY, allowlist: { ips: ['office'] } })).toHaveLength(1);
     expect(validatePolicyContent({ ...DEFAULT_POLICY, allowlist: { ips: ['203.0.113.7', '2001:db8::1'] } })).toEqual([]);
     expect(validatePolicyContent(null)).toEqual(['policy must be an object']);
+  });
+});
+
+describe('completeStoredRules', () => {
+  const { rateAbuse: _, ...older } = DEFAULT_POLICY.rules;
+
+  it('loads a policy stored before a rule existed with that rule switched off', () => {
+    const rules = completeStoredRules(older);
+    expect(rules).toMatchObject({ ...older, rateAbuse: { enabled: false } });
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, rules })).toEqual([]);
+  });
+
+  it('leaves a missing original rule missing, so the policy is still refused', () => {
+    const { replay: __, ...broken } = older;
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: completeStoredRules(broken) })).toEqual(['rules.replay is missing']);
+  });
+
+  it('does not let a new policy omit the rule', () => {
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: older })).toEqual(['rules.rateAbuse is missing']);
   });
 });
