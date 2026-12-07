@@ -1,0 +1,117 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { EngineError } from '@/server/engine/client';
+import { shorten } from '@/lib/format';
+
+const TONES = {
+  neutral: 'bg-line/60 text-ink',
+  danger: 'bg-danger-soft text-danger',
+  warn: 'bg-warn-soft text-warn',
+  ok: 'bg-ok-soft text-ok',
+} as const;
+
+export function Badge({ tone = 'neutral', children }: { tone?: keyof typeof TONES; children: ReactNode }) {
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}>{children}</span>;
+}
+
+/**
+ * Text that came from outside: a path, an address, a user agent. React escapes it; this also cuts it,
+ * lets it wrap anywhere, and keeps it in monospace so it cannot pass for the console's own words.
+ */
+export function Untrusted({ children, max = 120 }: { children: string; max?: number }) {
+  return (
+    <code className="min-w-0 break-all font-mono text-[0.8125rem]" title={children.length > max ? shorten(children, 400) : undefined}>
+      {shorten(children, max)}
+    </code>
+  );
+}
+
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <div className="rounded-lg border border-dashed border-line-strong bg-surface p-6 text-sm text-muted">{children}</div>;
+}
+
+export function ErrorState({ error }: { error: unknown }) {
+  const message = error instanceof EngineError ? error.message : 'Something went wrong while reading from the engine.';
+  return (
+    <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+      {message}
+    </div>
+  );
+}
+
+/** Runs a read from the engine and shows its error in place instead of breaking the whole page. */
+export async function Loaded<T>({ load, children }: { load: () => Promise<T>; children: (data: T) => ReactNode }) {
+  let data: T;
+  try {
+    data = await load();
+  } catch (error) {
+    return <ErrorState error={error} />;
+  }
+  return <>{children(data)}</>;
+}
+
+export function Pager({ older, newest }: { older?: string; newest?: string }) {
+  if (!older && !newest) return null;
+  const link = 'inline-flex min-h-11 items-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium hover:bg-canvas';
+  return (
+    <nav aria-label="Pages" className="mt-4 flex flex-wrap gap-2">
+      {newest ? (
+        <Link href={newest} className={link}>
+          Back to the newest
+        </Link>
+      ) : null}
+      {older ? (
+        <Link href={older} className={link}>
+          Older
+        </Link>
+      ) : null}
+    </nav>
+  );
+}
+
+const FIELD = 'mt-1 block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink';
+
+export function Field({ label, name, defaultValue, placeholder, type = 'text' }: { label: string; name: string; defaultValue?: string | undefined; placeholder?: string; type?: string }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={name} className="text-xs font-medium text-muted">
+        {label}
+      </label>
+      <input id={name} name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} maxLength={200} className={FIELD} />
+    </div>
+  );
+}
+
+export function SelectField({ label, name, value, options }: { label: string; name: string; value?: string | undefined; options: readonly (readonly [string, string])[] }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={name} className="text-xs font-medium text-muted">
+        {label}
+      </label>
+      <select id={name} name={name} defaultValue={value ?? ''} className={FIELD}>
+        {options.map(([v, text]) => (
+          <option key={v} value={v}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** A filter form that reloads the page with the filters in the address, so a view can be shared and bookmarked. */
+export function FilterForm({ children, clear }: { children: ReactNode; clear: string }) {
+  return (
+    <form method="get" className="mb-5 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+      {children}
+      <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
+        <button type="submit" className="min-h-11 rounded-md bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-strong">
+          Filter
+        </button>
+        <Link href={clear} className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted hover:text-ink">
+          Clear
+        </Link>
+      </div>
+    </form>
+  );
+}

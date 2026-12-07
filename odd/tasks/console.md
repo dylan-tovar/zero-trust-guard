@@ -17,7 +17,7 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 
 - [x] T1 [S8] skeleton: app, env validation, `console` schema + migrator, shell with the five routes, /api/health, Dockerfile, compose, CI — inline — done
 - [x] T2 [S1] authentication (Risk item 2; own commit) — inline — done
-- [ ] T3 [S2,S3,S4,S5,S6,S7] engine client and read screens — inline
+- [x] T3 [S2,S3,S4,S5,S6,S7] engine client and read screens — inline — done
 - [ ] T4 [S1,S3,S4,S5,S6,S7] actions with confirmation, reason, CSRF (Risk item 2; own commit) — inline
 - [ ] T5 [all] end-to-end smoke, browser check, docs, independent verification — inline
 
@@ -29,3 +29,5 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 - T1 verification: 10 unit + 4 integration tests, lint and build clean; the image boots healthy, created `console.*` tables, answers 307 `/` -> `/incidents`, security headers present.
 - T2 decisions: scrypt (N=2^15) with parameters inside the stored hash and a cap when verifying; sessions are server-side, only the SHA-256 of the token is stored; idle 30 min / absolute 8 h; login lock = 5 failures per username or 20 per IP in 15 min, counted since the last success; a wrong username costs the same as a wrong password (dummy hash). Cookie `__Host-ztg_console` in production. `proxy.ts` only redirects when no cookie and sets the CSP nonce; `verifySession()` (database) guards every page and `authorizeAction()` also checks the per-session CSRF token. Operators come from `operator:create` (password from prompt/stdin, `--reset` ends their sessions).
 - T2 verification: 23 unit + 21 integration tests, lint/tsc/build clean; against the real image: bad password 200+error, foreign Origin 500 (refused), good login 303 + cookie `HttpOnly; Secure; SameSite=Strict`, forged cookie redirected to /login, CSP nonce present.
+- T3 decisions: `engine/client.ts` is `server-only`, sends the key as a Bearer token, times out (8 s; 60 s for the chain check), refuses redirects, and builds its own error messages: the engine's body or the network error is never shown, only a short plain-text explanation on 409/400. Paths are URL-encoded. Attacker data goes through one `Untrusted` component (escaped, cut, monospace, wraps anywhere). Time is always UTC. Filters live in the address (GET forms), pagination by `before` cursor.
+- T3 verification: 46 unit tests + a source test (no raw HTML, the key only in `env.ts` and `engine/client.ts`, client components import no server code); real stack: all five screens 200 with data, a seeded incident with `<script>`/`<img onerror>`/`<svg onload>` in its session and rule detail shows as escaped text, key absent from pages and from `.next`, 404 for a missing incident.
