@@ -62,6 +62,14 @@ describe('engine client', () => {
     expect(seen[1]!.url).toBe('/internal/blocks/session/..%2F..%2Faudit');
   });
 
+  it('refuses a dot segment in a path instead of letting the URL collapse it into another route', async () => {
+    for (const value of ['.', '..']) {
+      await expect(async () => engine.disallow(value, { operator: 'ana', reason: 'x' })).rejects.toMatchObject({ kind: 'invalid' });
+      await expect(async () => engine.unblock({ kind: 'ip', value }, { operator: 'ana', reason: 'x' })).rejects.toMatchObject({ kind: 'invalid' });
+    }
+    expect(seen).toEqual([]);
+  });
+
   it.each([
     [401, 'unauthorized'],
     [403, 'unauthorized'],

@@ -42,7 +42,7 @@ export function parseTarget(form: FormData): { kind: BlockKind; value: string } 
 export function parseIp(form: FormData, name = 'ip'): string {
   const ip = field(form, name).trim();
   if (ip.length === 0) throw new InputError('Write the address.');
-  if (ip.length > 45 || !/^[0-9a-fA-F:.]+$/.test(ip)) throw new InputError('That does not look like an IP address.');
+  if (ip.length > 45 || !/^[0-9a-fA-F:.]+$/.test(ip) || !/[0-9a-fA-F:]/.test(ip)) throw new InputError('That does not look like an IP address.');
   return ip;
 }
 

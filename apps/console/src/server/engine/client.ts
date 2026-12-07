@@ -95,7 +95,11 @@ export interface Actor {
   reason: string;
 }
 
-const enc = encodeURIComponent;
+/** One URL path segment from user input. `encodeURIComponent` leaves `.` and `..`, which a URL would collapse into another route. */
+function enc(segment: string): string {
+  if (segment === '.' || segment === '..') throw new EngineError('invalid', 400, MESSAGES.invalid);
+  return encodeURIComponent(segment);
+}
 
 export const engine = {
   incidents: (filter: { sid?: string; ip?: string; action?: IncidentAction; from?: string; to?: string; before?: number; limit?: number } = {}) =>

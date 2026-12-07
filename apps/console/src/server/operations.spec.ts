@@ -31,7 +31,7 @@ describe('parseTarget', () => {
 describe('parseIp', () => {
   it('accepts v4 and v6 text and refuses anything else', () => {
     for (const ok of ['10.0.0.1', '2001:db8::1', '::1']) expect(parseIp(form({ ip: ok }))).toBe(ok);
-    for (const bad of ['', 'localhost', '10.0.0.1/24', '<script>', 'x'.repeat(46), '10.0.0.1 ; drop']) expect(() => parseIp(form({ ip: bad }))).toThrow(InputError);
+    for (const bad of ['', 'localhost', '10.0.0.1/24', '<script>', 'x'.repeat(46), '10.0.0.1 ; drop', '.', '..']) expect(() => parseIp(form({ ip: bad }))).toThrow(InputError);
   });
 });
 
