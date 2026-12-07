@@ -53,4 +53,14 @@ describe('seed against real Postgres (API-04)', () => {
     await seeder.run(await buildSeedData(hasher));
     expect((await db.pool.query('SELECT 1 FROM demo.refresh_tokens')).rowCount).toBe(0);
   });
+
+  it('--if-empty leaves existing data alone and fills an empty database', async () => {
+    await db.pool.query("UPDATE demo.users SET display_name = 'kept' WHERE email = 'user01@demo.test'");
+    expect(await seeder.runIfEmpty(await buildSeedData(hasher))).toBe(false);
+    expect((await db.pool.query("SELECT 1 FROM demo.users WHERE display_name = 'kept'")).rowCount).toBe(1);
+
+    await db.pool.query('TRUNCATE demo.transfers, demo.refresh_tokens, demo.orders, demo.accounts, demo.products, demo.users');
+    expect(await seeder.runIfEmpty(await buildSeedData(hasher))).toBe(true);
+    expect((await db.pool.query('SELECT 1 FROM demo.users')).rowCount).toBe(31);
+  });
 });

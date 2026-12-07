@@ -36,6 +36,13 @@ export class Seeder {
     });
   }
 
+  /** Seeds only a database without users, so a restart keeps what was done in the demo. Returns whether it did. */
+  async runIfEmpty(data: SeedData): Promise<boolean> {
+    const empty = await this.db.transaction(async (tx) => (await tx.query('SELECT 1 FROM demo.users LIMIT 1')).rows.length === 0);
+    if (empty) await this.run(data);
+    return empty;
+  }
+
   private insertUsers(tx: Queryable, data: SeedData) {
     return tx.query(
       `INSERT INTO demo.users (id, email, display_name, password_hash, is_attacker, created_at)

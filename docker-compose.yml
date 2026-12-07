@@ -1,5 +1,6 @@
+# Full demo:   `docker compose up -d --build --wait` (the demo data is seeded on the first start).
 # Development: `pnpm up` starts only redis and postgres; apps run with `pnpm dev`.
-# Full demo:   `docker compose --profile full up -d --build`.
+# Test bench:  `docker compose run --rm --build bench` (report under ./bench-results).
 services:
   redis:
     image: redis:7-alpine
@@ -30,7 +31,6 @@ services:
       retries: 10
 
   demo-api:
-    profiles: ['full']
     build:
       context: .
       dockerfile: apps/demo-api/Dockerfile
@@ -48,8 +48,8 @@ services:
       ENGINE_URL: http://risk-engine:4000
       ENGINE_KEY: ${ENGINE_KEY:-ztg-dev-engine-key}
       ZERO_TRUST_ON_ENGINE_DOWN: fail-closed-sensitive
-    # Migrations are applied before the app starts accepting traffic.
-    command: ['sh', '-c', 'node dist/database/migrate.js && node dist/main.js']
+    # Migrations are applied, and an empty database seeded, before the app starts accepting traffic.
+    command: ['sh', '-c', 'node dist/database/migrate.js && node dist/seed/seed.js --if-empty && node dist/main.js']
     ports:
       - '3000:3000'
     healthcheck:
@@ -68,7 +68,6 @@ services:
         condition: service_healthy
 
   risk-engine:
-    profiles: ['full']
     build:
       context: .
       dockerfile: apps/risk-engine/Dockerfile
@@ -104,7 +103,6 @@ services:
         condition: service_healthy
 
   console:
-    profiles: ['full']
     build:
       context: .
       dockerfile: apps/console/Dockerfile
@@ -133,6 +131,23 @@ services:
       postgres:
         condition: service_healthy
       risk-engine:
+        condition: service_healthy
+
+  # Starts its own demo API and engine inside the container, over a temporary database of this PostgreSQL.
+  bench:
+    profiles: ['bench']
+    build:
+      context: .
+      dockerfile: packages/purple-bench/Dockerfile
+    environment:
+      BENCH_DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
+      BENCH_REDIS_URL: redis://redis:6379
+    volumes:
+      - ./bench-results:/repo/bench-results
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
 
 volumes:

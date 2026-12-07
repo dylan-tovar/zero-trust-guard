@@ -1,4 +1,5 @@
 // Command: resets the demo data to the fixed baseline. Run it after `pnpm build` and `pnpm migrate`.
+// With `--if-empty` it only fills a database that has no users yet (what compose runs on every start).
 import { Pool } from 'pg';
 import { validateEnv } from '../core/config/env.validation.js';
 import { PasswordHasher } from '../core/security/password-hasher.js';
@@ -13,9 +14,14 @@ if (env.NODE_ENV === 'production') {
 const pool = new Pool({ connectionString: env.DATABASE_URL });
 try {
   const data = await buildSeedData(new PasswordHasher());
-  await new Seeder(new DatabaseService(pool)).run(data);
+  const seeder = new Seeder(new DatabaseService(pool));
+  const applied = process.argv.includes('--if-empty') ? await seeder.runIfEmpty(data) : await seeder.run(data).then(() => true);
   process.stdout.write(
-    `${JSON.stringify({ message: 'seed applied', users: data.users.length, orders: data.orders.length, products: data.products.length })}\n`,
+    `${JSON.stringify(
+      applied
+        ? { message: 'seed applied', users: data.users.length, orders: data.orders.length, products: data.products.length }
+        : { message: 'seed skipped: the database already has users' },
+    )}\n`,
   );
 } finally {
   await pool.end();
