@@ -5,6 +5,7 @@ import { AuditModule } from './audit/audit.module.js';
 import { Env, validateEnv } from './core/config/env.validation.js';
 import { CorrelationIdMiddleware } from './core/logging/correlation-id.middleware.js';
 import { winstonOptions } from './core/logging/winston.config.js';
+import { EngineModule } from './engine/engine.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { IngestModule } from './ingest/ingest.module.js';
@@ -22,6 +23,7 @@ import { RedisModule } from './redis/redis.module.js';
     DatabaseModule,
     RedisModule,
     AuditModule,
+    EngineModule,
     IngestModule,
   ],
   controllers: [HealthController],

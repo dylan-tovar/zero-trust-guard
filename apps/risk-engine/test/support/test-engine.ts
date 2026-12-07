@@ -21,7 +21,8 @@ export interface TestEngine {
   readonly redisPrefix: string;
   readonly baseUrl: string;
   readonly anchorFile: string;
-  close(): Promise<void>;
+  /** Pass `appClosed` when the test already closed the app to look at what a shutdown leaves behind. */
+  close(options?: { appClosed?: boolean }): Promise<void>;
 }
 
 /** The real engine on a random port, over a throwaway database and a unique Redis prefix. Needs compose Redis and Postgres. */
@@ -57,8 +58,8 @@ export async function bootTestEngine(env: Record<string, string> = {}): Promise<
     redisPrefix,
     anchorFile,
     baseUrl: `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`,
-    async close() {
-      await app.close();
+    async close(options = {}) {
+      if (!options.appClosed) await app.close();
       const keys = await redis.keys(`${redisPrefix}*`);
       if (keys.length > 0) await redis.del(...keys);
       redis.disconnect();

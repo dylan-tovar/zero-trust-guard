@@ -1,0 +1,177 @@
+import { Inject, Injectable, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
+import type { LoggerService } from '@nestjs/common';
+import type { Redis } from 'ioredis';
+import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { IncidentRepository, type RuleHit } from '../adapters/postgres/incident.repository.js';
+import { SessionRepository } from '../adapters/postgres/session.repository.js';
+import { AuditTrail } from '../audit/audit-trail.js';
+import { DatabaseService } from '../database/database.service.js';
+import { Keys } from '../redis/keys.js';
+import { KEYS, REDIS } from '../redis/redis.module.js';
+import { BLOCK_NOTIFIER, type BlockNotifier } from './block-notifier.js';
+
+export const REVOKE_REASON = 'score_below_threshold';
+const RECONCILE_MS = 30_000;
+
+export interface PenaltyRecord {
+  readonly sid: string;
+  readonly ip?: string;
+  readonly score: number;
+  readonly hits: readonly RuleHit[];
+  readonly policyVersion: number;
+}
+
+/** A session block that Redis already enforces and PostgreSQL must now remember. */
+export interface BlockRecord extends PenaltyRecord {
+  /** ISO time of the block. */
+  readonly at: string;
+}
+
+export interface IpBlockRecord {
+  readonly ip: string;
+  readonly sid: string;
+  readonly score: number;
+  readonly policyVersion: number;
+}
+
+/**
+ * Writes to PostgreSQL what the engine already did in Redis: sessions,
+ * incidents and audit records, in one transaction each. Redis acts first, so
+ * the block protects the API without waiting for the database; a block that
+ * could not be recorded is kept in a pending list and retried until it is.
+ */
+@Injectable()
+export class EnforcementService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private timer?: NodeJS.Timeout;
+  private reconciling = false;
+
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly sessions: SessionRepository,
+    private readonly incidents: IncidentRepository,
+    private readonly audit: AuditTrail,
+    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEYS) private readonly keys: Keys,
+    @Inject(BLOCK_NOTIFIER) private readonly notifier: BlockNotifier,
+    @Inject(WINSTON_MODULE_NEST_PROVIDER) private readonly logger: LoggerService,
+  ) {}
+
+  async onApplicationBootstrap(): Promise<void> {
+    await this.reconcile();
+    this.timer = setInterval(() => void this.reconcile(), RECONCILE_MS);
+    this.timer.unref();
+  }
+
+  onApplicationShutdown(): void {
+    clearInterval(this.timer);
+  }
+
+  /** A penalty that did not reach the threshold. */
+  async penalized(p: PenaltyRecord): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await this.sessions.ensure(p.sid, tx);
+      const incident = await this.incidents.insert(
+        { sid: p.sid, ...(p.ip && { ip: p.ip }), score: p.score, rules: p.hits, action: 'penalize', policyVersion: p.policyVersion },
+        tx,
+      );
+      await this.audit.record(tx, {
+        actor: 'engine',
+        action: 'penalize',
+        content: { incidentId: incident.id, sid: p.sid, ip: p.ip, score: p.score, rules: p.hits, policyVersion: p.policyVersion },
+      });
+    });
+  }
+
+  /** The session fell below the threshold and Redis already blocks it. Never throws: a failure is retried. */
+  async blocked(b: BlockRecord): Promise<void> {
+    // Written before the database, so a crash right here still leaves a trace to finish later.
+    await this.redis.hset(this.keys.pendingBlocks, b.sid, JSON.stringify(b)).catch(() => undefined);
+    await this.persistBlock(b);
+  }
+
+  async ipBlocked(b: IpBlockRecord): Promise<void> {
+    try {
+      const at = new Date();
+      const incident = await this.db.transaction(async (tx) => {
+        const row = await this.incidents.insert(
+          { sid: b.sid, ip: b.ip, score: b.score, rules: [], action: 'block_ip', policyVersion: b.policyVersion },
+          tx,
+        );
+        await this.audit.record(tx, {
+          actor: 'engine',
+          action: 'block_ip',
+          content: { incidentId: row.id, ip: b.ip, triggeredBy: b.sid, policyVersion: b.policyVersion },
+        });
+        return row;
+      });
+      await this.notifier.notify({
+        incidentId: incident.id,
+        action: 'block_ip',
+        sid: b.sid,
+        ip: b.ip,
+        score: b.score,
+        rules: [],
+        policyVersion: b.policyVersion,
+        at: at.toISOString(),
+      });
+    } catch (error) {
+      this.logger.error({ message: 'could not record an ip block', ip: b.ip, error: (error as Error).message });
+    }
+  }
+
+  /** Records every block that is still pending. Safe to repeat and to run from several engines. */
+  async reconcile(): Promise<number> {
+    if (this.reconciling) return 0;
+    this.reconciling = true;
+    try {
+      const pending = await this.redis.hgetall(this.keys.pendingBlocks).catch(() => ({}) as Record<string, string>);
+      let done = 0;
+      for (const raw of Object.values(pending)) {
+        try {
+          await this.persistBlock(JSON.parse(raw) as BlockRecord);
+          done += 1;
+        } catch (error) {
+          this.logger.error({ message: 'pending block could not be read', error: (error as Error).message });
+        }
+      }
+      return done;
+    } finally {
+      this.reconciling = false;
+    }
+  }
+
+  private async persistBlock(b: BlockRecord): Promise<void> {
+    try {
+      const incident = await this.db.transaction(async (tx) => {
+        // Already revoked means an earlier attempt committed: nothing to write twice.
+        if (!(await this.sessions.revoke(b.sid, REVOKE_REASON, new Date(b.at), tx))) return null;
+        const row = await this.incidents.insert(
+          { sid: b.sid, ...(b.ip && { ip: b.ip }), score: b.score, rules: b.hits, action: 'block_session', policyVersion: b.policyVersion },
+          tx,
+        );
+        await this.audit.record(tx, {
+          actor: 'engine',
+          action: 'block_session',
+          content: { incidentId: row.id, sid: b.sid, ip: b.ip, score: b.score, rules: b.hits, policyVersion: b.policyVersion, blockedAt: b.at },
+        });
+        return row;
+      });
+      await this.redis.hdel(this.keys.pendingBlocks, b.sid).catch(() => undefined);
+      if (incident) {
+        await this.notifier.notify({
+          incidentId: incident.id,
+          action: 'block_session',
+          sid: b.sid,
+          ...(b.ip && { ip: b.ip }),
+          score: b.score,
+          rules: b.hits,
+          policyVersion: b.policyVersion,
+          at: b.at,
+        });
+      }
+    } catch (error) {
+      // Left in the pending list: the next reconcile tries again.
+      this.logger.error({ message: 'block not recorded yet, will retry', sid: b.sid, error: (error as Error).message });
+    }
+  }
+}

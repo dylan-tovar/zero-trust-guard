@@ -1,0 +1,53 @@
+import { Injectable } from '@nestjs/common';
+import { IncidentRepository } from '../adapters/postgres/incident.repository.js';
+import { RedisRuleSignals } from '../adapters/redis/rule-signals.js';
+import { ScoreStore } from '../adapters/redis/score-store.js';
+import type { GuardEvent } from '../domain/event.js';
+import type { Policy } from '../domain/policy.js';
+import { evaluateRules } from '../domain/rules.js';
+import { EnforcementService } from './enforcement.service.js';
+import type { EventScorer } from './event-pipeline.js';
+
+/** Turns an event into points, and points into blocks. */
+@Injectable()
+export class RuleScorer implements EventScorer {
+  constructor(
+    private readonly signals: RedisRuleSignals,
+    private readonly scores: ScoreStore,
+    private readonly incidents: IncidentRepository,
+    private readonly enforcement: EnforcementService,
+  ) {}
+
+  async score(event: GuardEvent, policy: Policy): Promise<void> {
+    const sid = event.sid;
+    // Without a session there is no score to lower; the event was still counted at ingest.
+    if (!sid) return;
+    // A trusted address (an office, a load tester) is observed but never punished.
+    if (event.ip && policy.allowlist.ips.includes(event.ip)) return;
+    // Nothing can change for a revoked session, so do not spend work on it.
+    if (await this.scores.isRevoked(sid)) return;
+
+    await this.scores.touch(sid, policy.thresholds.scoreTtlSeconds);
+    const now = new Date();
+    const firings = await evaluateRules(event, sid, policy, this.signals, now);
+    if (firings.length === 0) return;
+
+    const points = firings.reduce((sum, f) => sum + f.points, 0);
+    const { outcome, score } = await this.scores.penalize(sid, points, policy, now.getTime());
+    if (outcome === 'ignored') return;
+
+    const hits = firings.map((f) => ({ rule: f.rule, points: f.points, at: f.at, detail: f.detail as Record<string, unknown> }));
+    const common = { sid, ...(event.ip && { ip: event.ip }), score, policyVersion: policy.version };
+    if (outcome === 'penalized') {
+      await this.enforcement.penalized({ ...common, hits });
+      return;
+    }
+
+    // Blocked: the record keeps every rule that ever took points, not only this event's.
+    const history = await this.incidents.hitsFor(sid).catch(() => []);
+    await this.enforcement.blocked({ ...common, hits: [...history, ...hits], at: now.toISOString() });
+    if (event.ip && (await this.scores.registerBlockedSession(event.ip, sid, policy, now.getTime()))) {
+      await this.enforcement.ipBlocked({ ip: event.ip, sid, score, policyVersion: policy.version });
+    }
+  }
+}

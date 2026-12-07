@@ -62,6 +62,15 @@ export class IncidentRepository {
     return toIncident(rows[0]!);
   }
 
+  /** Every rule hit that took points from the session so far, oldest first, capped to the latest `limit`. */
+  async hitsFor(sid: string, limit = 50, q: Queryable = this.db): Promise<RuleHit[]> {
+    const { rows } = await q.query<{ rules: RuleHit[] }>(
+      `SELECT rules FROM engine.incidents WHERE sid = $1 AND action = 'penalize' ORDER BY id`,
+      [sid],
+    );
+    return rows.flatMap((r) => r.rules).slice(-limit);
+  }
+
   async forSession(sid: string, q: Queryable = this.db): Promise<Incident[]> {
     const { rows } = await q.query<IncidentRow>('SELECT * FROM engine.incidents WHERE sid = $1 ORDER BY id', [sid]);
     return rows.map(toIncident);

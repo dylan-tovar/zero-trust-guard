@@ -55,6 +55,10 @@ export class Keys {
   ipBlockedSessions(ip: string): string {
     return `${this.prefix}engine:ipsess:${ip}`;
   }
+  /** Blocks applied in Redis whose incident and audit record are not yet in PostgreSQL (sid -> JSON). */
+  get pendingBlocks(): string {
+    return `${this.prefix}engine:pending:blocks`;
+  }
   get stats(): string {
     return `${this.prefix}engine:stats`;
   }
