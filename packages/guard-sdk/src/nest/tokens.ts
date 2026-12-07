@@ -1,0 +1,3 @@
+export const ZERO_TRUST_REDIS = Symbol('ZERO_TRUST_REDIS');
+export const ZERO_TRUST_PIPELINE = Symbol('ZERO_TRUST_PIPELINE');
+export const ZERO_TRUST_EVENT_SINK = Symbol('ZERO_TRUST_EVENT_SINK');
