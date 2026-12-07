@@ -13,7 +13,7 @@ Branch: feat/demo-api (from main) · Delivery: ask-on-risk (slices <= ~400 lines
 ## Tasks
 
 - [x] T1 [S6] core config/filter/logging + pg pool + migrations — inline — done
-- [ ] T2 [S4] deterministic seed — inline
+- [x] T2 [S4] deterministic seed — inline — done
 - [ ] T3 [S1] login — inline
 - [ ] T4 [S3] refresh rotation + reuse detection — inline
 - [ ] T5 [S2] products + orders ownership — inline
@@ -25,3 +25,4 @@ Branch: feat/demo-api (from main) · Delivery: ask-on-risk (slices <= ~400 lines
 - L1 (2026-12-06): "ok vamos a implementar el @docs/prds/PRD 2 API demo.md . hagamos un plan con las mejores practicas profesionales . esta api demo es para probar el cli que hicimos, correcto? revisa @"docs/PRD global Zero-Trust Guard.md"  tambien"
 - L2: user asked which data layer is the best professional practice for their portfolio; recommended `pg` + SQL, plan approved.
 - L3: all tasks inline (sequential and dependent; no Writer trigger).
+- L4: password hashing is `scrypt` (node:crypto), not bcrypt: pnpm blocks bcrypt's native build. Recorded in docs/DECISIONS.md.
