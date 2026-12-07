@@ -2,6 +2,38 @@
 
 The analyst behind `@dylantovar/zero-trust-guard`. It works in the background, never on the request path: it ingests the SDK's events, scores each session from 0 to 100, blocks and revokes the critical ones, keeps an audit trail that cannot be rewritten silently, and sends a signed webhook when it blocks.
 
+## How it scores
+
+Every session starts at 100 and loses points through four rules. Each rule fires at most once per window, so one burst costs its points once. The values below are the starting policy; they live in PostgreSQL (`engine.policies`, append-only, versioned) and are meant to be calibrated with `purple-bench`.
+
+| Rule | Signal | Points | Fires when (per window) |
+| --- | --- | --- | --- |
+| `replay` | The SDK rejected a reused proof (`reason: replay`) | −50 | 1 event, 60 s |
+| `enumeration` | 403 or 404 on different resources | −30 | 10 distinct paths, 60 s |
+| `repeatedFailures` | A run of 4xx answers with no success in between | −20 | 10 in a row, 60 s |
+| `networkChange` | The session's IP or user agent changed | −10 | 1 change, 300 s |
+
+- **Score for the SDK.** The engine writes `score:sid:{sid}` (TTL renewed while the session is active). A session with no key is at 100, as long as `engine:heartbeat` is alive. Each route asks for its own minimum, so a session at 50 can read but not transfer.
+- **Block.** Below `blockBelow` (20) the engine writes `block:sid:{sid}` (lasting the refresh token's lifetime) and marks the session revoked in PostgreSQL. The SDK sees it on the next request. A revoked session never recovers, not even by a direct database update.
+- **IP block.** Only when several different sessions from one address were blocked within an hour (3 by default), so one user cannot take down everyone behind the same NAT.
+- **Recovery.** Without new signals a session gets back 5 points every minute, up to 100.
+- **Allowlist.** Events from `allowlist.ips` are counted, never scored.
+- **Events without a session** are counted at ingest and never scored.
+
+Events are validated line by line, repeated `eventId`s are dropped, and events wait in a bounded in-memory queue (sharded by session, so one session's events stay in order). If the queue is full the whole batch is refused with `503` and counted as `dropped`. The queue is deliberately not durable: the SDK's emitter is best effort and counts what it loses.
+
+## API
+
+All endpoints except `/health` need `Authorization: Bearer <ENGINE_KEY>`.
+
+| Endpoint | |
+| --- | --- |
+| `POST /v1/events` | NDJSON batch (`application/x-ndjson`), one event per line. `202` with `{ received, accepted, invalid, errors }`; `413` over `INGEST_MAX_BODY_BYTES`; `415` for another content type; `503` when overloaded. |
+| `GET /v1/stats` | Cumulative counters: `received`, `invalid`, `duplicates`, `dropped`, `processed`, `failed`. |
+| `GET /health` | `200` only while Redis and PostgreSQL answer. No key needed. |
+
+The internal API for the console is v0.3 (PRD 4).
+
 ## Run it
 
 ```bash

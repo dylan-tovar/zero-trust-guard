@@ -1,5 +1,5 @@
 Objective: implement PRD 3 (risk engine v0.2) in `apps/risk-engine`, plus the SDK NDJSON emitter (TEL-01) so the engine can be exercised end to end with the demo.
-Branch: feat/risk-engine (from main) · Delivery: ask-on-risk (slices <= ~400 lines) · Test runner: vitest · Status: IMPLEMENTING (authorized 2026-12-07)
+Branch: feat/risk-engine (from main) · Delivery: ask-on-risk (slices <= ~400 lines) · Test runner: vitest · Status: IMPLEMENTED (2026-12-07); review/verification of the SDK change pending
 
 ## Specs
 
@@ -21,7 +21,7 @@ Branch: feat/risk-engine (from main) · Delivery: ask-on-risk (slices <= ~400 li
 - [x] T5 [S3,S4] enforcement: write score/block keys, revoke session in Postgres (irreversible), heartbeat — inline — done
 - [x] T6 [S5] audit chain: single writer (advisory lock), genesis, canonical serialization, anchor port + file adapter, verify command — inline — done
 - [x] T7 [S6] webhook: HMAC signature, bounded retries; e2e of engine against real Redis + Postgres — inline — done
-- [ ] T8 [S7] SDK emitter (TEL-01): extend event (eventId, status, route template, latencyMs, jkt, userAgent), NDJSON batcher with bounded buffer and loss counter, additive options; wire demo-api; e2e demo -> engine -> block seen by SDK
+- [x] T8 [S7] SDK emitter (TEL-01): extend event (eventId, status, route template, latencyMs, jkt, userAgent), NDJSON batcher with bounded buffer and loss counter, additive options; wire demo-api; e2e demo -> engine -> block seen by SDK — inline — done
 
 ## Open items (from the PRD, resolved as proposals in S8)
 
@@ -42,3 +42,6 @@ Branch: feat/risk-engine (from main) · Delivery: ask-on-risk (slices <= ~400 li
 - T6 decisions: `append` takes a transaction-scoped advisory lock and writes inside the caller's transaction, so a record exists iff the audited change committed. Hashed content is normalized to what jsonb returns. The anchor is an append-only file (fsynced, mode 600) behind an `AuditAnchor` port; the verifier detects altered/deleted/reordered records and, through the anchor, a chain recomputed in full and records cut from the end. Records written after the last anchor are not covered (threat model: someone with database access but not the anchor volume). `pnpm audit:verify` exits 1 on failure.
 - T5 decisions: Redis acts first (score + block in one Lua step), PostgreSQL follows (session revoked + incident + audit in one transaction). A block that could not be recorded stays in `engine:pending:blocks` and is retried at boot and every 30 s, idempotently. When a session is blocked, its incident lists every rule that ever took points. The heartbeat starts only after policy load and genesis, and is deleted on a clean stop. Allowlisted IPs and sessions without `sid` are never scored. Block notifications go through a `BlockNotifier` port (no-op until T7).
 - T7 decisions: the alert is signed over `<timestamp>.<body>` (HMAC-SHA256) and carries one delivery id across retries; delivery is background (a slow receiver never slows scoring) with limited retries (network/timeout/408/429/5xx), redirects are not followed, a final failure goes to the audit log. `AppModule` is now built by `buildAppModule()` so tests can boot several engines (ConfigModule validates the environment when it is called).
+- T8 decisions: events are emitted as the response closes (Express) so they carry the status the client received and the latency; the SDK itself never answers 404, so the enumeration rule depends on this. Additive change: optional fields on `GuardEventRecord`, optional `close()` on `EventSink`, a custom `eventSink` still replaces everything, `riskEngine` with empty values (what the CLI template writes when env vars are unset) means no engine. Buffer 1000, oldest dropped and counted, backoff up to 30 s, 401/413/415 are refused-for-good, 503/429/408/network are retried.
+- Evidence (real stack, `docker compose --profile full`): attacker login with DPoP, 40 requests to other users' orders (404) -> score 50 (enumeration + repeatedFailures), `POST /transfers` (min 70) answered 403 `low_score`, `GET /products` (min 30) still 200; incident and audit rows written; heartbeat alive.
+- Risk: item 3 (the guard's event emission is shared by every sink consumer: timing moved to response close on Node servers, optional fields added). Per-commit native assessment was not run for T1-T7 as they landed; see Review below.

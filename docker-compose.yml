@@ -44,6 +44,10 @@ services:
       NODE_ENV: development
       REDIS_URL: redis://redis:6379
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
+      # The SDK sends its events to the engine and reads its heartbeat, so a sensitive route fails closed if the engine dies.
+      ENGINE_URL: http://risk-engine:4000
+      ENGINE_KEY: ${ENGINE_KEY:-ztg-dev-engine-key}
+      ZERO_TRUST_ON_ENGINE_DOWN: fail-closed-sensitive
     # Migrations are applied before the app starts accepting traffic.
     command: ['sh', '-c', 'node dist/database/migrate.js && node dist/main.js']
     ports:
@@ -59,6 +63,8 @@ services:
       redis:
         condition: service_healthy
       postgres:
+        condition: service_healthy
+      risk-engine:
         condition: service_healthy
 
   risk-engine:

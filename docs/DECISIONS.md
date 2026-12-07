@@ -46,3 +46,17 @@
 - **`REDIS_KEY_PREFIX` is configurable**, as the PRD already says for shared Redis. Tests use a unique prefix per app: without it, per-IP counters leaked between test files and produced 429s.
 - **The compose `demo-api` service runs with `NODE_ENV=development`.** The image sets production, where the app requires `ACCESS_TOKEN_PRIVATE_JWK` and the seed refuses to run, so the documented `docker compose --profile full` flow could not work. Compose is the local demo, not a deployment; a real deployment keeps production and sets the key.
 - **Runtime imports must live in `dependencies`.** `jose` sat in `devDependencies` and the production image failed at boot while every test passed. Only running the built image catches this class of bug.
+
+## 2026-12-07 — risk engine (PRD 3)
+
+- **All window state lives in Redis** (counters, distinct sets, streaks, cooldowns), so the engine keeps no state of its own, survives a restart and can run several instances. Score changes are one Lua step per session.
+- **Redis acts first, PostgreSQL follows.** The block takes effect without waiting for the database; a block that could not be recorded stays in a pending list and is retried (boot and every 30 s), idempotently.
+- **The engine owns its event schema.** `packages/contracts` keeps a reference copy; the SDK does not import it. Ids (`eventId`, `sid`) are limited to `[A-Za-z0-9_.-]` so they cannot forge Redis keys.
+- **Events reach the engine through a bounded, in-memory, session-sharded queue.** Not durable on purpose: the SDK emitter is best effort (TEL-01) and both sides count what they lose. A full queue refuses the whole batch (`503`).
+- **Each rule fires once per window** (cooldown claim), not once per request. 5xx answers neither count as failures nor break a failure streak: they are not the session's doing.
+- **IP blocks need several blocked sessions from one address**, so a shared NAT is not punished for one user.
+- **Audit chain:** one writer (advisory lock) inside the transaction of the audited change, so a record exists if and only if the change does. The latest hash is copied to an append-only file on its own volume; verification (`pnpm audit:verify`) catches altered, deleted and reordered records, a chain recomputed in full, and records cut from the end. Records after the last copy are covered by the chain only.
+- **Webhook:** HMAC-SHA256 over `<timestamp>.<body>`, one delivery id across retries, background delivery with bounded retries, no redirects; a delivery that never succeeds is audited as `webhook_failed`.
+- **SDK emitter:** events leave as the response closes, so they carry the status the client received (a handler's own 404 included) and the time taken. It is additive: a custom `eventSink` replaces everything, an empty `riskEngine` (as the CLI template can write) means no engine, and a response without `once` still emits at once. The buffer is bounded (1000), the oldest events are dropped and counted, and nothing the emitter does can fail a request.
+- **`engine.sessions.user_id` stays empty** until an event carries the user; today events carry the session only.
+

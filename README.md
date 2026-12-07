@@ -9,6 +9,7 @@ Monorepo for the Zero-Trust Guard NestJS SDK and its supporting apps.
 | `packages/contracts` | Shared types (NDJSON event, internal API) |
 | `packages/purple-bench` | Test bench (v0.4) |
 | `apps/demo-api` | Example API protected by the SDK |
+| `apps/risk-engine` | Headless service that scores sessions from the SDK's events, blocks, audits and alerts (v0.2) |
 | `infra/` | Postgres init script and Terraform (v0.5) |
 | `docs/` | PRDs, threat model and decisions |
 
@@ -27,4 +28,4 @@ pnpm dev                # run the apps in watch mode
 
 The demo reads `.env` from its own folder first and from the repository root second. Variables are documented in `env.example`; see `apps/demo-api/README.md` for what each one does.
 
-Full stack in Docker: `docker compose --profile full up -d --build --wait`, then `docker compose exec demo-api node dist/seed/seed.js`.
+Full stack in Docker (Redis, PostgreSQL, the demo and the risk engine): `docker compose --profile full up -d --build --wait`, then `docker compose exec demo-api node dist/seed/seed.js`. The demo then sends its events to the engine, so a session that enumerates other people's orders loses score and is refused on sensitive routes. See `apps/risk-engine/README.md`.

@@ -65,7 +65,8 @@ The app refuses to start when the environment is invalid. `DATABASE_URL` is the 
 | `PORT` | `3000` | |
 | `PUBLIC_ORIGIN` | `http://localhost:3000` | Origin clients sign into `htu`. Behind a proxy, the public one. |
 | `ZERO_TRUST_MODE` | `full` | `observe`, `rate-limit` or `full`. |
-| `ZERO_TRUST_ON_ENGINE_DOWN` | `fail-open` | Temporary: the risk engine arrives in v0.2. See below. |
+| `ENGINE_URL` / `ENGINE_KEY` | empty | The risk engine's address and key. Set, the SDK sends its events there (`apps/risk-engine`). Empty: the SDK only logs. |
+| `ZERO_TRUST_ON_ENGINE_DOWN` | `fail-open` | Use `fail-closed-sensitive` with the engine running (the compose `full` profile does). See below. |
 | `RATE_LIMIT_PER_MINUTE` | `100` | Per session, before the SDK answers `429`. |
 | `ACCESS_TOKEN_ISSUER` / `ACCESS_TOKEN_AUDIENCE` | `zero-trust-guard-demo` / `demo-api` | Claims the SDK checks. |
 | `ACCESS_TOKEN_TTL_SECONDS` | `300` | Access tokens are short. |
@@ -76,8 +77,8 @@ The app refuses to start when the environment is invalid. `DATABASE_URL` is the 
 ## Things worth knowing
 
 - **Ownership does not depend on the SDK.** The demo verifies the access token itself (signature, issuer, audience, expiry), so the owner checks hold even in `observe`. The SDK adds proof of key possession, replay protection, limits and scores on top.
-- **`ZERO_TRUST_ON_ENGINE_DOWN=fail-open` is temporary.** Without the risk engine there is no heartbeat, and `fail-closed-sensitive` would answer `503` on every route that has a minimum score. Switch it back when the engine ships (v0.2).
-- **Revoking a session does not cancel access tokens already issued.** They expire within 5 minutes; the engine closes that gap in v0.2.
+- **`ZERO_TRUST_ON_ENGINE_DOWN` depends on the engine.** Without the risk engine there is no heartbeat, and `fail-closed-sensitive` would answer `503` on every route that has a minimum score, so a demo started on its own keeps `fail-open`. With the engine (`docker compose --profile full`) it runs `fail-closed-sensitive`: if the engine's heartbeat stops, sensitive routes answer `503 engine_down`.
+- **Revoking a session does not cancel access tokens already issued.** They expire within 5 minutes. The engine blocks the session in Redis, so the SDK refuses its next request, but a token's own lifetime still runs out on its own.
 - **Two simultaneous refreshes with the same token count as reuse** and revoke the session. There is no grace window.
 - **Password hashing is `scrypt`** from `node:crypto`, not `bcrypt`, which needs a native build step.
 - **The seed truncates every demo table** and refuses to run when `NODE_ENV=production`. Seeded password salts are derived from the email so two runs match; real accounts must never do that.

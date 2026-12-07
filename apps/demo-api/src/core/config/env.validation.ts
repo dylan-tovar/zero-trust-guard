@@ -61,9 +61,21 @@ export class Env {
   ZERO_TRUST_MODE: 'observe' | 'rate-limit' | 'full' = 'full';
 
   /**
-   * What the SDK does when Redis or the risk engine cannot be checked. The engine
-   * ships in v0.2, so until then there is no heartbeat and `fail-closed-sensitive`
-   * would answer 503 on every route with a minimum score. Switch it when the engine lands.
+   * Where the SDK sends its events (`<url>/v1/events`) and the key that authenticates them. Both empty means no
+   * engine: the SDK only logs, and `ZERO_TRUST_ON_ENGINE_DOWN` should stay `fail-open`.
+   */
+  @IsOptional()
+  @IsString()
+  ENGINE_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  ENGINE_KEY?: string;
+
+  /**
+   * What the SDK does when Redis or the risk engine cannot be checked. Without an engine there is no
+   * heartbeat, and `fail-closed-sensitive` would answer 503 on every route with a minimum score.
+   * Run it with the engine (`docker compose --profile full`) to see it in action.
    */
   @IsIn(['fail-closed-sensitive', 'fail-open'])
   ZERO_TRUST_ON_ENGINE_DOWN: 'fail-closed-sensitive' | 'fail-open' = 'fail-open';

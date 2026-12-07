@@ -1,1 +1,1 @@
-export type { GuardEvent, GuardDecision, GuardMode } from './guard-event';
+export type { GuardEvent, GuardMode } from './guard-event';
