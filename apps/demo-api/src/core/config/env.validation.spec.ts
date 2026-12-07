@@ -14,3 +14,20 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ PORT: '70000', LOG_LEVEL: 'loud' })).toThrow(/DATABASE_URL.*PORT.*LOG_LEVEL|PORT.*DATABASE_URL/s);
   });
 });
+
+describe('ZERO_TRUST_DISABLED', () => {
+  const base = { DATABASE_URL: 'postgresql://x:y@localhost:5432/z' };
+
+  it('is off by default and accepted outside production', () => {
+    expect(validateEnv(base).ZERO_TRUST_DISABLED).toBe('false');
+    expect(validateEnv({ ...base, ZERO_TRUST_DISABLED: 'true' }).ZERO_TRUST_DISABLED).toBe('true');
+  });
+
+  it('refuses to boot a production app without the guard', () => {
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production', ZERO_TRUST_DISABLED: 'true' })).toThrow(/ZERO_TRUST_DISABLED/);
+  });
+
+  it('refuses a value that is not true or false', () => {
+    expect(() => validateEnv({ ...base, ZERO_TRUST_DISABLED: 'yes' })).toThrow(/ZERO_TRUST_DISABLED/);
+  });
+});

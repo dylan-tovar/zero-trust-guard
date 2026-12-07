@@ -16,6 +16,31 @@ import { OrdersModule } from './modules/orders/orders.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { TransfersModule } from './modules/transfers/transfers.module.js';
 
+// The guard in front of every route. The key that verifies tokens is the public half of the one the demo signs with.
+// ZERO_TRUST_DISABLED exists only for purple-bench's latency baseline; `validateEnv` refuses it in production.
+const zeroTrust =
+  process.env.ZERO_TRUST_DISABLED === 'true'
+    ? []
+    : [
+      ZeroTrustModule.forRootAsync({
+        imports: [AuthModule],
+        inject: [ConfigService, ACCESS_TOKEN_KEYS],
+        useFactory: (config: ConfigService<Env, true>, keys: AccessTokenKeys) => ({
+          mode: config.get('ZERO_TRUST_MODE', { infer: true }),
+          redis: { url: config.get('REDIS_URL', { infer: true }), keyPrefix: config.get('REDIS_KEY_PREFIX', { infer: true }) },
+          riskEngine: { url: config.get('ENGINE_URL', { infer: true }) ?? '', apiKey: config.get('ENGINE_KEY', { infer: true }) ?? '' },
+          publicOrigin: config.get('PUBLIC_ORIGIN', { infer: true }),
+          onEngineDown: config.get('ZERO_TRUST_ON_ENGINE_DOWN', { infer: true }),
+          rate: { limit: config.get('RATE_LIMIT_PER_MINUTE', { infer: true }) },
+          accessToken: {
+            issuer: config.get('ACCESS_TOKEN_ISSUER', { infer: true }),
+            audience: config.get('ACCESS_TOKEN_AUDIENCE', { infer: true }),
+            key: keys.publicKey,
+          },
+        }),
+      }),
+    ];
+
 @Module({
   imports: [
     // The app's own .env wins; the repository root's .env is the fallback, so the root quick start works.
@@ -31,24 +56,7 @@ import { TransfersModule } from './modules/transfers/transfers.module.js';
     ProductsModule,
     OrdersModule,
     TransfersModule,
-    // The guard in front of every route. The key that verifies tokens is the public half of the one the demo signs with.
-    ZeroTrustModule.forRootAsync({
-      imports: [AuthModule],
-      inject: [ConfigService, ACCESS_TOKEN_KEYS],
-      useFactory: (config: ConfigService<Env, true>, keys: AccessTokenKeys) => ({
-        mode: config.get('ZERO_TRUST_MODE', { infer: true }),
-        redis: { url: config.get('REDIS_URL', { infer: true }), keyPrefix: config.get('REDIS_KEY_PREFIX', { infer: true }) },
-        riskEngine: { url: config.get('ENGINE_URL', { infer: true }) ?? '', apiKey: config.get('ENGINE_KEY', { infer: true }) ?? '' },
-        publicOrigin: config.get('PUBLIC_ORIGIN', { infer: true }),
-        onEngineDown: config.get('ZERO_TRUST_ON_ENGINE_DOWN', { infer: true }),
-        rate: { limit: config.get('RATE_LIMIT_PER_MINUTE', { infer: true }) },
-        accessToken: {
-          issuer: config.get('ACCESS_TOKEN_ISSUER', { infer: true }),
-          audience: config.get('ACCESS_TOKEN_AUDIENCE', { infer: true }),
-          key: keys.publicKey,
-        },
-      }),
-    }),
+    ...zeroTrust,
   ],
   controllers: [HealthController],
   providers: [

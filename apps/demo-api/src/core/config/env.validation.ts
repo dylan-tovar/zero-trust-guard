@@ -85,6 +85,13 @@ export class Env {
   @Min(1)
   RATE_LIMIT_PER_MINUTE: number = 100;
 
+  /**
+   * Boots the demo without the guard, only so purple-bench can measure the latency the SDK adds. The module list is
+   * built before `.env` files are read, so it takes effect from the process environment only. Never in production.
+   */
+  @IsIn(['true', 'false'])
+  ZERO_TRUST_DISABLED: 'true' | 'false' = 'false';
+
   /** Folder with the SQL migrations. Defaults to `./migrations` from the working directory. */
   @IsOptional()
   @IsString()
@@ -94,12 +101,10 @@ export class Env {
 /** Fails fast with every problem listed, so a bad setup never reaches the first request. */
 export function validateEnv(raw: Record<string, unknown>): Env {
   const env = plainToInstance(Env, raw, { enableImplicitConversion: true });
-  const errors = validateSync(env);
-  if (errors.length > 0) {
-    const details = errors
-      .map((e) => `${e.property} (${Object.values(e.constraints ?? {}).join(', ')})`)
-      .join('; ');
-    throw new Error(`Invalid environment: ${details}`);
+  const problems = validateSync(env).map((e) => `${e.property} (${Object.values(e.constraints ?? {}).join(', ')})`);
+  if (env.NODE_ENV === 'production' && env.ZERO_TRUST_DISABLED === 'true') {
+    problems.push('ZERO_TRUST_DISABLED (the guard cannot be switched off in production)');
   }
+  if (problems.length > 0) throw new Error(`Invalid environment: ${problems.join('; ')}`);
   return env;
 }
