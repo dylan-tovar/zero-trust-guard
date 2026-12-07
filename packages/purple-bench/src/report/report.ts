@@ -61,7 +61,7 @@ export function buildReport(input: ReportInput): Report {
       detection: { runs: reserved.length, detected: reserved.filter((r) => r.detected).length },
       falsePositives: { users: input.legit.users, affected: input.legit.affected },
       latency: input.latency,
-      timesToBlockMs: abusive.flatMap((r) => (r.timeToBlockMs === null ? [] : [r.timeToBlockMs])),
+      timesToBlockMs: abusive.map((r) => r.timeToBlockMs),
     }),
   };
 }

@@ -42,6 +42,13 @@ describe('buildMetrics', () => {
     expect(Object.values(missed).map((m) => m.status)).toEqual(['missed', 'missed', 'missed', 'missed', 'missed']);
   });
 
+  it('counts a run that never blocked against the time to block', () => {
+    const half = byId({ ...input, timesToBlockMs: [800, null] }).timeToBlock!;
+    expect([half.value, half.status, half.sample]).toEqual([null, 'missed', '1/2 runs blocked']);
+    const rare = byId({ ...input, timesToBlockMs: [...Array<number>(39).fill(900), null] }).timeToBlock!;
+    expect([rare.value, rare.status, rare.sample]).toEqual([900, 'met', '39/40 runs blocked']);
+  });
+
   it('never calls an unmeasured metric met', () => {
     const empty = byId({
       rejections: { attempts: 0, rejected: 0 },

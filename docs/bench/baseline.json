@@ -483,9 +483,9 @@
       "name": "Time to block (p95)",
       "goal": "< 2000 ms",
       "unit": "ms",
-      "sample": "0 blocked runs",
+      "sample": "0/20 runs blocked",
       "value": null,
-      "status": "not measured"
+      "status": "missed"
     }
   ]
 }

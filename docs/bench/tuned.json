@@ -872,7 +872,7 @@
       "name": "Time to block (p95)",
       "goal": "< 2000 ms",
       "unit": "ms",
-      "sample": "40 blocked runs",
+      "sample": "40/40 runs blocked",
       "value": 5011,
       "status": "missed"
     }

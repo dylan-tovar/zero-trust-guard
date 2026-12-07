@@ -12,7 +12,7 @@ Generated 2026-12-07T22:02:47.315Z.
 | Burst and enumeration detection | >= 90 % on reserved scenarios | 100 % | met | 20/20 runs |
 | False positives | < 1 % | 0 % | met | 0/30 users |
 | Latency added by the SDK (p95) | < 15 ms locally | 2.05 ms | met | p95 6.39 ms with, 4.34 ms without |
-| Time to block (p95) | < 2000 ms | 5011 ms | missed | 40 blocked runs |
+| Time to block (p95) | < 2000 ms | 5011 ms | missed | 40/40 runs blocked |
 
 ## Legitimate traffic
 

@@ -1,5 +1,5 @@
 Objective: purple-bench (PRD 5): measure detection, false positives and latency against this project's own demo API, and report them as JSON and Markdown.
-Branch: feat/purple-bench (from main) · Delivery: reviewable work-unit commits; push and merge are the user's decision · Test runner: vitest · Status: VERIFYING (authorized 2026-12-07)
+Branch: feat/purple-bench (from main) · Delivery: reviewable work-unit commits; push and merge are the user's decision · Test runner: vitest · Status: DONE (push and merge pending the user) (authorized 2026-12-07)
 Plan: /Users/dylantovar/.claude/plans/polymorphic-tumbling-bumblebee-of-7bfade0a-be97-4aa2-b7fd-93f21a1b9715.md
 
 ## Specs
@@ -23,7 +23,7 @@ Plan: /Users/dylantovar/.claude/plans/polymorphic-tumbling-bumblebee-of-7bfade0a
 - [x] T7 [S2] JSON and Markdown report, CLI — inline
 - [x] T8 [S4] baseline run with the current policy — inline
 - [x] T9 [S6] `rateAbuse`, `eventTs`, console (Risk item 3; own commit) — inline
-- [ ] T10 [S2,S4] calibrate, reserved once, before/after, defaults and docs; independent verification — inline
+- [x] T10 [S2,S4] calibrate, reserved once, before/after, defaults and docs; independent verification — inline
 
 ## Log
 
@@ -34,3 +34,5 @@ Plan: /Users/dylantovar/.claude/plans/polymorphic-tumbling-bumblebee-of-7bfade0a
 - Results: rejection 100 %, reserved detection 100 % (20/20), false positives 0/30, SDK latency +2.05 ms, time to block p95 5011 ms (MISSED, from enumeration-reserved-mixed; not tuned).
 - Deviation: the slow enumeration was caught at 7 s; corrected to 10 s with valid reads and run alone (reserved scenarios not rerun).
 - Note: `pnpm test` showed hook failures in demo-api and console once with every package in parallel; each suite alone and a forced full rerun passed.
+- Independent verification: one blocker (time to block ignored runs that never blocked), fixed with a RED test; committed reports recomputed from their recorded runs (baseline now "missed", 0/20 blocked). Also fixed: k6 login failures and short samples, a k6 failure losing the report, k6 usage report, port probe on one loopback address, warning when the guard is disabled.
+- Advisories left: "detected" includes a penalty only; `ZERO_TRUST_DISABLED=true` boots when NODE_ENV is unset or development; a new console against an old engine breaks the policies page (upgrade the engine first).

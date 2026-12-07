@@ -20,8 +20,8 @@ export interface MetricInput {
   /** Legitimate users, and how many had a request refused or a session blocked. */
   readonly falsePositives: { users: number; affected: number };
   readonly latency: { withSdkP95Ms: number; withoutSdkP95Ms: number } | undefined;
-  /** One entry per run that reached a block. */
-  readonly timesToBlockMs: readonly number[];
+  /** One entry per abusive run; null when it never blocked. */
+  readonly timesToBlockMs: readonly (number | null)[];
 }
 
 /** Nearest-rank percentile; undefined without samples. */
@@ -41,7 +41,9 @@ export function buildMetrics(input: MetricInput): Metric[] {
   ): Metric => ({ ...base, value, status: value === null ? 'not measured' : meets(value) ? 'met' : 'missed' });
 
   const { rejections, detection, falsePositives, latency, timesToBlockMs } = input;
-  const timeToBlock = percentile(timesToBlockMs, 95);
+  // A run that never blocked took forever, not no time: leaving it out would reward not blocking.
+  const timeToBlock = percentile(timesToBlockMs.map((ms) => ms ?? Infinity), 95);
+  const blocked = timesToBlockMs.filter((ms) => ms !== null).length;
 
   return [
     metric(
@@ -70,10 +72,14 @@ export function buildMetrics(input: MetricInput): Metric[] {
       latency ? round(latency.withSdkP95Ms - latency.withoutSdkP95Ms) : null,
       (v) => v < 15,
     ),
-    metric(
-      { id: 'timeToBlock', name: 'Time to block (p95)', goal: '< 2000 ms', unit: 'ms', sample: `${timesToBlockMs.length} blocked runs` },
-      timeToBlock === undefined ? null : round(timeToBlock),
-      (v) => v < 2000,
-    ),
+    {
+      id: 'timeToBlock',
+      name: 'Time to block (p95)',
+      goal: '< 2000 ms',
+      unit: 'ms',
+      sample: `${blocked}/${timesToBlockMs.length} runs blocked`,
+      value: timeToBlock === undefined || timeToBlock === Infinity ? null : round(timeToBlock),
+      status: timeToBlock === undefined ? 'not measured' : timeToBlock < 2000 ? 'met' : 'missed',
+    },
   ];
 }

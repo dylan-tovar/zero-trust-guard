@@ -93,3 +93,4 @@
 - **Calibrated defaults block on two signals** (enumeration or rate abuse, plus repeated failures). The cost: a legitimate client that retries blindly into the rate limit gets its session blocked.
 - **A stored policy loads a newer rule switched off.** Upgrading neither stops the engine nor starts scoring with something no operator chose.
 - **Known gap:** every error renews the repeated-failures window, so errors spaced under 60 s add up without limit. Left as is; worth revisiting.
+- **Upgrade the engine before the console:** the new console expects every rule in a policy.

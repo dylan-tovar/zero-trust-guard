@@ -113,7 +113,11 @@ async function main(): Promise<void> {
     let latency;
     if (!values['skip-latency'] && k6) {
       log('latency with and without the SDK (k6)');
-      latency = await measureLatency(config, harness);
+      // A failed k6 run must not throw away the scenarios already measured.
+      latency = await measureLatency(config, harness).catch((error: Error) => {
+        log(`latency not measured: ${error.message}`);
+        return undefined;
+      });
     } else if (!k6) {
       log('k6 not found: latency will be reported as not measured');
     }

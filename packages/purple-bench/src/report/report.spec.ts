@@ -33,8 +33,8 @@ describe('buildReport', () => {
     expect(metrics.detection!.sample).toBe('0/1 runs');
   });
 
-  it('takes time to block from every blocked run, never from known false negatives', () => {
-    expect(metrics.timeToBlock!.value).toBe(900);
+  it('takes time to block from every abusive run, blocked or not, never from known false negatives', () => {
+    expect([metrics.timeToBlock!.sample, metrics.timeToBlock!.status]).toEqual(['1/3 runs blocked', 'missed']);
   });
 
   it('leaves detection unmeasured when no reserved scenario ran', () => {

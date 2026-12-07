@@ -46,7 +46,8 @@ async function login() {
     headers: { 'content-type': 'application/json', DPoP: await proof('POST', url) },
     redirects: 0,
   });
-  if (response.status !== 200) {
+  // A check, not only fail(): an aborted iteration alone would not fail the run.
+  if (!check(response, { 'login is 200': (r) => r.status === 200 })) {
     session = undefined;
     fail(`login answered ${response.status}`);
   }

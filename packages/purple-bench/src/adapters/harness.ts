@@ -1,7 +1,7 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createWriteStream, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -28,7 +28,18 @@ export interface StartOptions {
   readonly withEngine?: boolean;
 }
 
-async function assertPortFree(port: number): Promise<void> {
+const answers = (host: string, port: number): Promise<boolean> =>
+  new Promise((resolve) => {
+    const socket = connect({ host, port });
+    socket.once('connect', () => resolve(true)).once('error', () => resolve(false));
+    socket.once('close', () => resolve(false)).once('connect', () => socket.destroy());
+  });
+
+export async function assertPortFree(port: number): Promise<void> {
+  // macOS lets a wildcard listen succeed beside a listener on one loopback address only, so connect too.
+  if ((await answers('127.0.0.1', port)) || (await answers('::1', port))) {
+    throw new Error(`port ${port} is in use: stop what runs there before benchmarking`);
+  }
   await new Promise<void>((resolve, reject) => {
     const probe = createServer();
     // A server already there would receive the bench's traffic under settings nobody recorded.

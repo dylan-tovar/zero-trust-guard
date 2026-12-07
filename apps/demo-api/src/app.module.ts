@@ -18,6 +18,8 @@ import { TransfersModule } from './modules/transfers/transfers.module.js';
 
 // The guard in front of every route. The key that verifies tokens is the public half of the one the demo signs with.
 // ZERO_TRUST_DISABLED exists only for purple-bench's latency baseline; `validateEnv` refuses it in production.
+if (process.env.ZERO_TRUST_DISABLED === 'true') console.warn('ZERO_TRUST_DISABLED=true: the demo is running WITHOUT the guard');
+
 const zeroTrust =
   process.env.ZERO_TRUST_DISABLED === 'true'
     ? []
