@@ -31,3 +31,8 @@ Decisions: ioredis; single issuer with key-set verification; modes `observe|rate
 
 - L1 (2026-12-06): "vamos a hacer un plan con las mejores practicas posibles para implementar el @docs/prds/PRD 1 SDK guard-sdk.md" — plan approved; implementation authorized by plan approval.
 - L2: all tasks routed inline (no Writer trigger: slices are sequential and dependent).
+- L3 (2026-12-06): user: "si tienes alguna pregunta que hacer hazlas, lo necesario para hacer algo sumamente profesional y de calidad" → asked how a route is "sensitive"; answer: by `@MinTrustScore(n>0)` (recorded in docs/DECISIONS.md).
+- L4: found while writing e2e: with a fail-fast Redis client (no offline queue) the first requests after boot got `redis_unavailable`. Fixed with a bounded `waitUntilReady` in the module factory (+ integration test).
+- L5: closing evidence — build, lint OK; unit 131, demo e2e 19, Redis integration 15 all pass; publint and attw clean; packed tarball installed and loaded in an external scratch project with Nest 11.
+- Commits: T1 fcdaa20, T2 36797fd, T3 e515fca, T4 1d66d26, T5 bc9a2a1, T6 7f128d1, T7 07ff715+b9c8007, T8 7748e01.
+- Open: SDK-08 "proyecto NestJS externo" real project (PRD open question); guard-cli (own plan); TEL-01 NDJSON emitter and RSK-04 refinements (v0.2).
