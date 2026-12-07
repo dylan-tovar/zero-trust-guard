@@ -1,0 +1,31 @@
+export interface RunConfig {
+  readonly seed: number;
+  readonly demoPort: number;
+  readonly enginePort: number;
+  /** Server the bench creates its own temporary database in. */
+  readonly databaseUrl: string;
+  readonly redisUrl: string;
+  /** Origins traffic may be sent to. Anything else aborts the run. */
+  readonly allowedOrigins: readonly string[];
+  readonly legit: { users: number; durationMs: number; thinkMs: [number, number] };
+  readonly rejectionRounds: number;
+}
+
+export const demoOrigin = (config: RunConfig): string => `http://localhost:${config.demoPort}`;
+export const engineOrigin = (config: RunConfig): string => `http://localhost:${config.enginePort}`;
+
+/** Defaults match `pnpm up`. Only the connection strings and the seed come from the environment or flags. */
+export function runConfig(env: NodeJS.ProcessEnv, seed = 20_261_207): RunConfig {
+  const demoPort = 3100;
+  const enginePort = 4100;
+  return {
+    seed,
+    demoPort,
+    enginePort,
+    databaseUrl: env.BENCH_DATABASE_URL ?? 'postgresql://ztg:ztg-dev-only@localhost:5432/ztg',
+    redisUrl: env.BENCH_REDIS_URL ?? 'redis://localhost:6379',
+    allowedOrigins: [`http://localhost:${demoPort}`, `http://localhost:${enginePort}`],
+    legit: { users: 30, durationMs: 60_000, thinkMs: [2_500, 5_000] },
+    rejectionRounds: 10,
+  };
+}
