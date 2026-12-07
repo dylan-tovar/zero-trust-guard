@@ -1,6 +1,6 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, ValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ZeroTrustModule } from '@dylantovar/zero-trust-guard';
 import { WinstonModule } from 'nest-winston';
 import { Env, validateEnv } from './core/config/env.validation.js';
@@ -10,6 +10,7 @@ import { LoggingInterceptor } from './core/logging/logging.interceptor.js';
 import { winstonOptions } from './core/logging/winston.config.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { HealthController } from './health/health.controller.js';
         winstonOptions(config.get('LOG_LEVEL', { infer: true }), config.get('NODE_ENV', { infer: true }) === 'test'),
     }),
     DatabaseModule,
+    AuthModule,
     // The SDK has no async registration yet, so this one value is read here.
     // Phase 0 mode: the SDK is loaded but never rejects a request.
     ZeroTrustModule.forRoot({
@@ -29,6 +31,9 @@ import { HealthController } from './health/health.controller.js';
   ],
   controllers: [HealthController],
   providers: [
+    // Unknown fields are rejected with 400 before they reach any service. Registered here,
+    // not in main.ts, so every way of booting the app (including tests) gets it.
+    { provide: APP_PIPE, useValue: new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }) },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
   ],

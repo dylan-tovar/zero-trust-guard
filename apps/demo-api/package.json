@@ -15,6 +15,7 @@
     "start:prod": "node dist/main",
     "migrate": "node dist/database/migrate.js",
     "seed": "node dist/seed/seed.js",
+    "keys:generate": "node dist/modules/auth/generate-key.js",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run && vitest run --config ./vitest.config.e2e.ts",
     "test:watch": "vitest",

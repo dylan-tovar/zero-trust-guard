@@ -14,7 +14,7 @@ Branch: feat/demo-api (from main) · Delivery: ask-on-risk (slices <= ~400 lines
 
 - [x] T1 [S6] core config/filter/logging + pg pool + migrations — inline — done
 - [x] T2 [S4] deterministic seed — inline — done
-- [ ] T3 [S1] login — inline
+- [x] T3 [S1] login — inline — done
 - [ ] T4 [S3] refresh rotation + reuse detection — inline
 - [ ] T5 [S2] products + orders ownership — inline
 - [ ] T6 [S2] transfers with row locks — inline
@@ -26,3 +26,4 @@ Branch: feat/demo-api (from main) · Delivery: ask-on-risk (slices <= ~400 lines
 - L2: user asked which data layer is the best professional practice for their portfolio; recommended `pg` + SQL, plan approved.
 - L3: all tasks inline (sequential and dependent; no Writer trigger).
 - L4: password hashing is `scrypt` (node:crypto), not bcrypt: pnpm blocks bcrypt's native build. Recorded in docs/DECISIONS.md.
+- L5: the access token's `cnf.jkt` is read back from the token the SDK just issued (no SDK change needed). `ValidationPipe` moved to `APP_PIPE`: the T3 e2e showed that pipes set in `main.ts` do not exist when the app is booted from `AppModule`. Key material: `ACCESS_TOKEN_PRIVATE_JWK`, throwaway key outside production, `pnpm keys:generate`.
