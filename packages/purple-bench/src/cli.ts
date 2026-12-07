@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, platform, release } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -93,6 +93,11 @@ async function main(): Promise<void> {
     }
   };
 
+  // Created before any scenario: an unwritable folder must not be discovered after the whole run.
+  const out = from(values.out ?? join(REPO_ROOT, 'bench-results', new Date().toISOString().replaceAll(':', '-')));
+  mkdirSync(out, { recursive: true });
+  accessSync(out, constants.W_OK);
+
   log('preparing a temporary database');
   try {
     await harness.prepare();
@@ -148,8 +153,6 @@ async function main(): Promise<void> {
       engineStats,
     });
 
-    const out = from(values.out ?? join(REPO_ROOT, 'bench-results', report.generatedAt.replaceAll(':', '-')));
-    mkdirSync(out, { recursive: true });
     writeFileSync(join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
     writeFileSync(join(out, 'report.md'), renderMarkdown(report, baseline));
     for (const m of report.metrics) log(`${m.status.padEnd(12)} ${m.name}: ${m.value === null ? 'n/a' : `${m.value} ${m.unit}`} (${m.sample})`);
