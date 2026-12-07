@@ -3,7 +3,18 @@ import type { GuardEvent } from './event.js';
 import { DEFAULT_POLICY, type Policy } from './policy.js';
 import { evaluateRules } from './rules.js';
 
-const policy: Policy = { ...DEFAULT_POLICY, version: 1, author: 'test', createdAt: new Date(0) };
+// The mechanics are tested with values of their own, so calibrating the defaults does not rewrite these tests.
+const policy: Policy = {
+  ...DEFAULT_POLICY,
+  rules: {
+    ...DEFAULT_POLICY.rules,
+    enumeration: { enabled: true, points: 30, threshold: 10, windowSeconds: 60 },
+    repeatedFailures: { enabled: true, points: 20, threshold: 10, windowSeconds: 60 },
+  },
+  version: 1,
+  author: 'test',
+  createdAt: new Date(0),
+};
 const SID = 's_81';
 let n = 0;
 const event = (over: Partial<GuardEvent> = {}): GuardEvent => ({

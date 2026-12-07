@@ -3,6 +3,7 @@ import { DEFAULT_POLICY } from '../src/domain/policy.js';
 import { eventually } from './support/eventually.js';
 import { send, settled } from './support/events.js';
 import { internal } from './support/internal.js';
+import { REFERENCE_POLICY } from './support/reference-policy.js';
 import { bootTestEngine, type TestEngine } from './support/test-engine.js';
 
 const intent = { operator: 'ana', reason: 'calibrating after the purple-bench run' };
@@ -12,7 +13,7 @@ describe('internal API: allowlist and policies (integration)', () => {
   let t: TestEngine;
   let sent = 0;
   beforeAll(async () => {
-    t = await bootTestEngine();
+    t = await bootTestEngine({}, REFERENCE_POLICY);
   });
   afterAll(() => t.close());
 

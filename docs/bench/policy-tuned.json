@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "replay": { "enabled": true, "points": 50, "threshold": 1, "windowSeconds": 60 },
+    "enumeration": { "enabled": true, "points": 60, "threshold": 8, "windowSeconds": 60 },
+    "repeatedFailures": { "enabled": true, "points": 25, "threshold": 8, "windowSeconds": 60 },
+    "networkChange": { "enabled": true, "points": 10, "threshold": 1, "windowSeconds": 300 },
+    "rateAbuse": { "enabled": true, "points": 65, "threshold": 10, "windowSeconds": 60 }
+  },
+  "thresholds": {
+    "blockBelow": 20,
+    "revocationBlockSeconds": 604800,
+    "scoreTtlSeconds": 604800,
+    "recoveryPoints": 5,
+    "recoveryIntervalSeconds": 60,
+    "ipBlockSessions": 3,
+    "ipBlockWindowSeconds": 3600,
+    "ipBlockSeconds": 3600,
+    "dedupeTtlSeconds": 3600
+  },
+  "allowlist": { "ips": [] }
+}

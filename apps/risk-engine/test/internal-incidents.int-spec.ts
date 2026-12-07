@@ -1,5 +1,6 @@
 import { send, settled } from './support/events.js';
 import { internal } from './support/internal.js';
+import { REFERENCE_POLICY } from './support/reference-policy.js';
 import { bootTestEngine, ENGINE_KEY, type TestEngine } from './support/test-engine.js';
 
 const enumerate = (sid: string, n: number, ip = '203.0.113.7') =>
@@ -8,7 +9,7 @@ const enumerate = (sid: string, n: number, ip = '203.0.113.7') =>
 describe('internal API: authentication and incidents (integration)', () => {
   let t: TestEngine;
   beforeAll(async () => {
-    t = await bootTestEngine();
+    t = await bootTestEngine({}, REFERENCE_POLICY);
     expect((await send(t, ...enumerate('s_one', 10), ...enumerate('s_two', 10, '198.51.100.9'))).status).toBe(202);
     await settled(t, 20);
   });

@@ -1,17 +1,17 @@
 import { PolicyRepository } from '../src/adapters/postgres/policy.repository.js';
-import { DEFAULT_POLICY } from '../src/domain/policy.js';
 import { PolicyProvider } from '../src/engine/policy-provider.js';
 import { eventually } from './support/eventually.js';
 import { bootApi } from './support/sdk-api.js';
+import { REFERENCE_POLICY } from './support/reference-policy.js';
 import { bootTestEngine, type TestEngine } from './support/test-engine.js';
 
 describe('the real SDK against the real engine (integration)', () => {
   let t: TestEngine;
   let api: Awaited<ReturnType<typeof bootApi>>;
   beforeAll(async () => {
-    t = await bootTestEngine();
-    // Blocks at a score of 50, which enumeration plus repeated failures reach; the defaults need a replay too.
-    await t.app.get(PolicyRepository, { strict: false }).publish({ ...DEFAULT_POLICY, thresholds: { ...DEFAULT_POLICY.thresholds, blockBelow: 60 } }, 'test');
+    t = await bootTestEngine({}, REFERENCE_POLICY);
+    // Blocks at a score of 50, which enumeration plus repeated failures reach; these weights need a replay too.
+    await t.app.get(PolicyRepository, { strict: false }).publish({ ...REFERENCE_POLICY, thresholds: { ...REFERENCE_POLICY.thresholds, blockBelow: 60 } }, 'test');
     await t.app.get(PolicyProvider, { strict: false }).refresh();
     api = await bootApi(t, t.baseUrl);
   });

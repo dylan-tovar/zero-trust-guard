@@ -5,10 +5,10 @@ describe('validatePolicyContent', () => {
     expect(validatePolicyContent(DEFAULT_POLICY)).toEqual([]);
   });
 
-  it('starts with the weights from the PRD', () => {
+  it('starts with the weights calibrated by purple-bench', () => {
     const { rules } = DEFAULT_POLICY;
     expect([rules.replay.points, rules.enumeration.points, rules.repeatedFailures.points, rules.networkChange.points]).toEqual([
-      50, 30, 20, 10,
+      50, 60, 25, 10,
     ]);
     expect(DEFAULT_POLICY.thresholds.blockBelow).toBe(20);
   });

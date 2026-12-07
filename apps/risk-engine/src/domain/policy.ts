@@ -49,16 +49,17 @@ export interface Policy extends PolicyContent {
 }
 
 /**
- * Starting values from the PRD. They are deliberately conservative and meant to
- * be calibrated with purple-bench; they live in the database, not in code paths.
+ * Calibrated with purple-bench's tuning scenarios (docs/bench). Enumeration or rate abuse plus repeated failures
+ * blocks within seconds; a single signal only lowers the score. They apply to a new database: a stored policy
+ * is never rewritten.
  */
 export const DEFAULT_POLICY: PolicyContent = {
   rules: {
     replay: { enabled: true, points: 50, threshold: 1, windowSeconds: 60 },
-    enumeration: { enabled: true, points: 30, threshold: 10, windowSeconds: 60 },
-    repeatedFailures: { enabled: true, points: 20, threshold: 10, windowSeconds: 60 },
+    enumeration: { enabled: true, points: 60, threshold: 8, windowSeconds: 60 },
+    repeatedFailures: { enabled: true, points: 25, threshold: 8, windowSeconds: 60 },
     networkChange: { enabled: true, points: 10, threshold: 1, windowSeconds: 300 },
-    rateAbuse: { enabled: true, points: 30, threshold: 10, windowSeconds: 60 },
+    rateAbuse: { enabled: true, points: 65, threshold: 10, windowSeconds: 60 },
   },
   thresholds: {
     blockBelow: 20,

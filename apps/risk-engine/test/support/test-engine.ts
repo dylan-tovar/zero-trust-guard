@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Redis } from 'ioredis';
+import type { PolicyContent } from '../../src/domain/policy.js';
 import { createTestDatabase, type TestDatabase } from './test-database.js';
 
 export const ENGINE_KEY = 'test-engine-key-0123456789abcdef';
@@ -24,8 +25,17 @@ export interface TestEngine {
 }
 
 /** The real engine on a random port, over a throwaway database and a unique Redis prefix. Needs compose Redis and Postgres. */
-export async function bootTestEngine(env: Record<string, string> = {}): Promise<TestEngine> {
+export async function bootTestEngine(env: Record<string, string> = {}, firstPolicy?: PolicyContent): Promise<TestEngine> {
   const db = await createTestDatabase();
+  // Stored before the engine boots, so it is version 1 in place of the defaults.
+  if (firstPolicy) {
+    await db.pool.query('INSERT INTO engine.policies (rules, thresholds, allowlist, author) VALUES ($1, $2, $3, $4)', [
+      JSON.stringify(firstPolicy.rules),
+      JSON.stringify(firstPolicy.thresholds),
+      JSON.stringify(firstPolicy.allowlist),
+      'system',
+    ]);
+  }
   const dir = await mkdtemp(join(tmpdir(), 'ztg-engine-'));
   const redisPrefix = `engine-test-${randomUUID()}:`;
   const anchorFile = join(dir, 'anchor.ndjson');

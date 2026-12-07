@@ -1,11 +1,11 @@
 import { PolicyRepository } from '../src/adapters/postgres/policy.repository.js';
 import { AuditVerifier } from '../src/audit/audit-verifier.js';
-import { DEFAULT_POLICY } from '../src/domain/policy.js';
 import { EnforcementService } from '../src/engine/enforcement.service.js';
 import { PolicyProvider } from '../src/engine/policy-provider.js';
 import { RecoveryService } from '../src/engine/recovery.service.js';
 import { send, settled } from './support/events.js';
 import { eventually } from './support/eventually.js';
+import { REFERENCE_POLICY } from './support/reference-policy.js';
 import { bootTestEngine, type TestEngine } from './support/test-engine.js';
 
 /** Events sent so far in a file; `settled` waits for all of them. */
@@ -25,7 +25,7 @@ describe('scoring and enforcement (integration)', () => {
   let t: TestEngine;
   beforeAll(async () => {
     sent = 0;
-    t = await bootTestEngine();
+    t = await bootTestEngine({}, REFERENCE_POLICY);
   });
   afterAll(() => t.close());
 
@@ -106,7 +106,7 @@ describe('scoring and enforcement (integration)', () => {
   });
 
   it('applies a policy published later: an allowlisted address is never scored', async () => {
-    await t.app.get(PolicyRepository, { strict: false }).publish({ ...DEFAULT_POLICY, allowlist: { ips: ['192.0.2.50'] } }, 'test');
+    await t.app.get(PolicyRepository, { strict: false }).publish({ ...REFERENCE_POLICY, allowlist: { ips: ['192.0.2.50'] } }, 'test');
     await t.app.get(PolicyProvider, { strict: false }).refresh();
     expect(t.app.get(PolicyProvider, { strict: false }).current().version).toBeGreaterThan(1);
     await deliver(t, { sid: 's_trusted', ip: '192.0.2.50', status: 401, reason: 'replay' }, { sid: 's_untrusted', ip: '192.0.2.51', status: 401, reason: 'replay' });
