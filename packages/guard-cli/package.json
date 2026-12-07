@@ -1,0 +1,48 @@
+{
+  "name": "@dylantovar/zero-trust-guard-cli",
+  "version": "0.1.0",
+  "description": "Sets up @dylantovar/zero-trust-guard in a NestJS project: installs the SDK, registers the module in observe mode and generates the env vars and a Redis compose file.",
+  "keywords": [
+    "nestjs",
+    "zero-trust",
+    "cli",
+    "scaffolder",
+    "dpop"
+  ],
+  "type": "module",
+  "bin": {
+    "guard-cli": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "lint": "oxlint src/ && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.8.2",
+    "chalk": "^6.0.1",
+    "commander": "^15.1.0",
+    "diff": "^9.0.0",
+    "ejs": "^7.0.2",
+    "semver": "^7.8.6",
+    "ts-morph": "^28.0.0"
+  },
+  "devDependencies": {
+    "@types/diff": "^8.0.0",
+    "@types/ejs": "^3.1.5",
+    "@types/node": "^24.19.4",
+    "@types/semver": "^7.8.0",
+    "oxlint": "^1.96.0",
+    "vitest": "^4.1.12"
+  }
+}
