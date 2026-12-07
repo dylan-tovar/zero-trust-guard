@@ -19,7 +19,7 @@ Plan: /Users/dylantovar/.claude/plans/s-arma-el-plan-velvety-honey-of-3e434b24-f
 - [x] T2 [S1] authentication (Risk item 2; own commit) — inline — done
 - [x] T3 [S2,S3,S4,S5,S6,S7] engine client and read screens — inline — done
 - [x] T4 [S1,S3,S4,S5,S6,S7] actions with confirmation, reason, CSRF (Risk item 2; own commit) — inline — done
-- [ ] T5 [all] end-to-end smoke, browser check, docs, independent verification — inline
+- [ ] T5 [all] end-to-end smoke, browser check, docs, independent verification — inline — docs done; verifier pending; browser check not possible (Chrome extension not connected)
 
 ## Log
 

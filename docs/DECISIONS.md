@@ -69,3 +69,16 @@
 - **Allowlist and policy changes are policy versions**, published under the policy lock: simultaneous changes cannot both win (`409 stale_policy`), and every version keeps its author and reason.
 - **Redis acts first, PostgreSQL follows**, as for automatic blocks; a call that failed after Redis can be repeated. A repeated unblock answers `404` rather than success, so the console shows that nothing happened.
 
+## 2026-12-07 — console (PRD 4)
+
+- **Operators are the console's own** (several, username and password), kept in a `console` schema of the same PostgreSQL. The engine's database is never read: the console only speaks `/internal/*`. There is no sign-up; operators are created from the command line, with the password never in an argument.
+- **Everything renders on the server.** The browser has no API to call: pages are Server Components and changes are Server Actions, so `CONSOLE_KEY` never leaves the server and no endpoint answers to a page from another site. The only route is `/api/health`, which reports on the console's own database (the engine being down must not make it look dead).
+- **Sessions are server-side and revocable**, not signed cookies: ending one, deactivating an operator or resetting a password takes effect on the next request. Only a hash of the token is stored.
+- **Two checks on every request**: `proxy.ts` is only the cheap first line (it cannot tell a real cookie from a made-up one); `verifySession()` asks the database in every page and action. Server Actions are public endpoints, so each one authenticates and checks the CSRF token itself.
+- **The operator in an action is the session's.** The form never carries it, and the reason is mandatory, because the engine writes both into the hash chain.
+- **Confirmation is a `<details>`** (button, then summary and reason), not `window.confirm`: it can say what will happen, collects the reason, and works before the page's scripts load.
+- **A policy edit is a new version on top of the one loaded.** The action re-reads the active version and refuses if it moved; the allowlist is kept from it, since it has its own screen.
+- **Errors shown are the console's words.** The engine's body and network errors can hold addresses, paths or the key; only a short plain-text explanation of a refused change is passed on.
+- **The image runs in production mode** (Secure cookie, 32+ character key). The dev key in compose is now 32+ characters, for the engine as well, so both agree.
+- **Behind a reverse proxy the login lock uses `X-Forwarded-For`.** The console is not meant to be reachable any other way; if it were, a client could choose its own address and dodge the per-address limit (the per-username limit still holds).
+
