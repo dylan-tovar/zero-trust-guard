@@ -94,7 +94,10 @@ export class ZeroTrustModule implements OnApplicationShutdown {
 
   async onApplicationShutdown(): Promise<void> {
     // Events still buffered for the risk engine get one last bounded try before Redis goes away.
-    await this.sink.close?.().catch(() => undefined);
+    // Tolerates a sink whose `close` is synchronous or throws: Redis must still be released.
+    await Promise.resolve()
+      .then(() => this.sink.close?.())
+      .catch(() => undefined);
     try {
       await this.redis.quit();
     } catch {

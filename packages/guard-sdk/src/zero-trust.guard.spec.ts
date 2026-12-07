@@ -158,6 +158,14 @@ describe('ZeroTrustGuard', () => {
       expect(emit.mock.calls[0]![0].status).toBe(499);
     });
 
+    it('still emits when the client left before the guard finished and the response already closed', async () => {
+      const res = Object.assign(response(), { destroyed: true, writableFinished: false });
+      const { guard, emit, ctx } = setup(allow, {}, undefined, res);
+      await guard.canActivate(ctx(Ctrl.prototype.plain));
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(emit.mock.calls[0]![0].status).toBe(499);
+    });
+
     it('emits once, even if the response closes twice', async () => {
       const res = response();
       const { guard, emit, ctx } = setup(allow, {}, undefined, res);

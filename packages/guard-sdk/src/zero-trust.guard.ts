@@ -29,6 +29,9 @@ interface HttpRequestLike {
 interface HttpResponseLike {
   statusCode?: number;
   writableFinished?: boolean;
+  /** True once the connection is gone: the `close` event may already have fired. */
+  destroyed?: boolean;
+  closed?: boolean;
   setHeader?(name: string, value: string | number): unknown;
   /** Present on Node's HTTP responses; used to learn the final status. */
   once?(event: 'close', listener: () => void): unknown;
@@ -133,13 +136,15 @@ export class ZeroTrustGuard implements CanActivate {
       this.send(record);
       return;
     }
-    res.once('close', () =>
+    const sendFinal = () =>
       this.send({
         ...record,
         status: res.writableFinished ? res.statusCode : CLIENT_CLOSED,
         latencyMs: Math.round(performance.now() - startedAt),
-      }),
-    );
+      });
+    // A client that left while the guard was working has already closed the response: waiting for the event would lose the record.
+    if (res.destroyed === true || res.closed === true) sendFinal();
+    else res.once('close', sendFinal);
   }
 
   private send(record: GuardEventRecord): void {

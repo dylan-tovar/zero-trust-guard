@@ -17,7 +17,7 @@ export class FanOutEventSink implements EventSink {
   }
 
   async close(): Promise<void> {
-    await Promise.all(this.sinks.map((s) => s.close?.().catch(() => undefined)));
+    await Promise.all(this.sinks.map((s) => Promise.resolve().then(() => s.close?.()).catch(() => undefined)));
   }
 
   /** The emitter to the risk engine, when there is one, to read its loss counters. */

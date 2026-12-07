@@ -50,6 +50,16 @@ describe('FanOutEventSink', () => {
     expect(seen).toEqual(['last']);
   });
 
+  it('tolerates a sink whose close throws or is not async', async () => {
+    const closed: string[] = [];
+    const sink = new FanOutEventSink([
+      { emit: () => undefined, close: (() => { throw new Error('x'); }) as () => Promise<void> },
+      { emit: () => undefined, close: (() => void closed.push('b')) as unknown as () => Promise<void> },
+    ]);
+    await expect(sink.close()).resolves.toBeUndefined();
+    expect(closed).toEqual(['b']);
+  });
+
   it('closes every sink, even when one fails to close', async () => {
     const closed: string[] = [];
     const sink = new FanOutEventSink([
