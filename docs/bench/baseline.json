@@ -1,0 +1,491 @@
+{
+  "generatedAt": "2026-12-07T21:48:11.133Z",
+  "config": {
+    "seed": 20261207,
+    "mode": "full",
+    "sdkVersion": "0.1.0",
+    "engineVersion": "0.2.0",
+    "k6Version": "v2.4.0",
+    "machine": "darwin 27.2.0, 8 x Apple M2, Node v24.18.0",
+    "suite": "tuning",
+    "scenarios": {
+      "legit": {
+        "users": 30,
+        "durationMs": 60000,
+        "thinkMs": [
+          2500,
+          5000
+        ]
+      },
+      "rejectionRounds": 10,
+      "abuse": [
+        {
+          "kind": "burst",
+          "id": "burst-tuning",
+          "runs": 10,
+          "phases": [
+            {
+              "requests": 240,
+              "durationMs": 8000,
+              "pauseAfterMs": 0
+            }
+          ]
+        },
+        {
+          "kind": "enumeration",
+          "id": "enumeration-tuning",
+          "runs": 10,
+          "requests": 60,
+          "intervalMs": 100,
+          "order": "sequential",
+          "validEvery": 0
+        }
+      ]
+    }
+  },
+  "policy": {
+    "rules": {
+      "replay": {
+        "points": 50,
+        "enabled": true,
+        "threshold": 1,
+        "windowSeconds": 60
+      },
+      "enumeration": {
+        "points": 30,
+        "enabled": true,
+        "threshold": 10,
+        "windowSeconds": 60
+      },
+      "networkChange": {
+        "points": 10,
+        "enabled": true,
+        "threshold": 1,
+        "windowSeconds": 300
+      },
+      "repeatedFailures": {
+        "points": 20,
+        "enabled": true,
+        "threshold": 10,
+        "windowSeconds": 60
+      }
+    },
+    "thresholds": {
+      "blockBelow": 20,
+      "ipBlockSeconds": 3600,
+      "recoveryPoints": 5,
+      "ipBlockSessions": 3,
+      "scoreTtlSeconds": 604800,
+      "dedupeTtlSeconds": 3600,
+      "ipBlockWindowSeconds": 3600,
+      "revocationBlockSeconds": 604800,
+      "recoveryIntervalSeconds": 60
+    },
+    "allowlist": {
+      "ips": []
+    },
+    "version": 1,
+    "author": "system",
+    "reason": null,
+    "createdAt": "2026-12-07T21:42:26.097Z"
+  },
+  "legit": {
+    "users": 30,
+    "affected": 0,
+    "requests": 513,
+    "refusals": {}
+  },
+  "rejections": [
+    {
+      "id": "stolen-token",
+      "attempts": 30,
+      "rejected": 30,
+      "answers": {
+        "401 invalid_dpop": 10,
+        "401 invalid_token": 10,
+        "401 dpop_mismatch": 10
+      }
+    },
+    {
+      "id": "replay",
+      "attempts": 10,
+      "rejected": 10,
+      "answers": {
+        "401 replay": 10
+      }
+    },
+    {
+      "id": "tamper",
+      "attempts": 30,
+      "rejected": 30,
+      "answers": {
+        "401 invalid_dpop": 30
+      }
+    }
+  ],
+  "abuse": [
+    {
+      "id": "burst-tuning",
+      "group": "tuning",
+      "runs": [
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 530,
+            "incident": 532
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 549,
+            "incident": 552
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 504,
+            "incident": 506
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 592,
+            "incident": 594
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 565,
+            "incident": 567
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 581,
+            "incident": 582
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 553,
+            "incident": 555
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 591,
+            "incident": 592
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 609,
+            "incident": 610
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 240,
+          "rules": [
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 570,
+            "incident": 568
+          }
+        }
+      ]
+    },
+    {
+      "id": "enumeration-tuning",
+      "group": "tuning",
+      "runs": [
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1840,
+            "incident": 1840
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1849,
+            "incident": 1862
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1814,
+            "incident": 1821
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1826,
+            "incident": 1831
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1822,
+            "incident": 1830
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1819,
+            "incident": 1828
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1814,
+            "incident": 1820
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1817,
+            "incident": 1825
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1843,
+            "incident": 1849
+          }
+        },
+        {
+          "detected": true,
+          "blocked": false,
+          "timeToBlockMs": null,
+          "requests": 60,
+          "rules": [
+            "enumeration",
+            "repeatedFailures"
+          ],
+          "stagesMs": {
+            "event": null,
+            "evaluation": 1830,
+            "incident": 1838
+          }
+        }
+      ]
+    }
+  ],
+  "latency": {
+    "withSdkP95Ms": 6.09,
+    "withoutSdkP95Ms": 4.09,
+    "requestsPerMode": 2981
+  },
+  "engineStats": {
+    "received": 3554,
+    "invalid": 0,
+    "duplicates": 0,
+    "dropped": 0,
+    "processed": 3554,
+    "failed": 0
+  },
+  "environment": "Results from a local test environment against the project demo API, not from production.",
+  "metrics": [
+    {
+      "id": "rejection",
+      "name": "Replay and stolen-token rejection",
+      "goal": "100 %",
+      "unit": "%",
+      "sample": "40/40 attempts",
+      "value": 100,
+      "status": "met"
+    },
+    {
+      "id": "detection",
+      "name": "Burst and enumeration detection",
+      "goal": ">= 90 % on reserved scenarios",
+      "unit": "%",
+      "sample": "0/0 runs",
+      "value": null,
+      "status": "not measured"
+    },
+    {
+      "id": "falsePositives",
+      "name": "False positives",
+      "goal": "< 1 %",
+      "unit": "%",
+      "sample": "0/30 users",
+      "value": 0,
+      "status": "met"
+    },
+    {
+      "id": "latency",
+      "name": "Latency added by the SDK (p95)",
+      "goal": "< 15 ms locally",
+      "unit": "ms",
+      "sample": "p95 6.09 ms with, 4.09 ms without",
+      "value": 2,
+      "status": "met"
+    },
+    {
+      "id": "timeToBlock",
+      "name": "Time to block (p95)",
+      "goal": "< 2000 ms",
+      "unit": "ms",
+      "sample": "0 blocked runs",
+      "value": null,
+      "status": "not measured"
+    }
+  ]
+}
