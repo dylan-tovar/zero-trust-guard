@@ -26,15 +26,15 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: pnpm lint
-      - run: pnpm test
 
+      # Redis is needed by the integration and end-to-end tests.
       - name: Redis and Postgres become healthy
         run: docker compose up -d --wait redis postgres
 
-      - name: Integration tests (real Redis)
-        run: pnpm test:int
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm test:int
 
       - name: Stop services
         if: always()

@@ -1,7 +1,7 @@
 import { DynamicModule, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import type { Redis } from 'ioredis';
-import { createRedisClient, RedisStateStore } from './adapters/redis-state.store';
+import { createRedisClient, RedisStateStore, waitUntilReady } from './adapters/redis-state.store';
 import { JoseAccessTokenVerifier } from './adapters/jose-access-token.verifier';
 import { LoggerEventSink } from './adapters/logger-event.sink';
 import { ZERO_TRUST_OPTIONS, type ResolvedOptions, type ZeroTrustOptions } from './config/options';
@@ -26,15 +26,22 @@ export class ZeroTrustModule implements OnApplicationShutdown {
         { provide: ZERO_TRUST_OPTIONS, useValue: resolved },
         {
           provide: ZERO_TRUST_REDIS,
-          useFactory: (o: ResolvedOptions) => {
+          useFactory: async (o: ResolvedOptions) => {
             const client = createRedisClient(o.redis.url);
             client.on('ready', () => logger.log('connected to Redis'));
             client.on('close', () => logger.warn('Redis connection closed'));
+            // Bounded wait: if Redis is down at boot the app still starts and
+            // every request follows the failure policy.
+            if (!(await waitUntilReady(client))) logger.warn('Redis not ready yet; continuing to start');
             return client;
           },
           inject: [ZERO_TRUST_OPTIONS],
         },
-        { provide: ZERO_TRUST_EVENT_SINK, useClass: LoggerEventSink },
+        {
+          provide: ZERO_TRUST_EVENT_SINK,
+          useFactory: (o: ResolvedOptions) => o.eventSink ?? new LoggerEventSink(),
+          inject: [ZERO_TRUST_OPTIONS],
+        },
         {
           provide: ZERO_TRUST_PIPELINE,
           useFactory: (o: ResolvedOptions, redis: Redis) =>

@@ -64,6 +64,7 @@ export function validateOptions(options: ZeroTrustOptions): ResolvedOptions {
     publicOrigin,
     sessionId: options.sessionId,
     onEngineDown: options.onEngineDown ?? 'fail-closed-sensitive',
+    eventSink: options.eventSink,
     accessToken: options.accessToken,
     rate,
     dpop: { iatToleranceSeconds, jtiTtlSeconds, algorithms },

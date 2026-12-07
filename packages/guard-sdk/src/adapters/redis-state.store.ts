@@ -39,6 +39,27 @@ export function createRedisClient(url: string, overrides: RedisOptions = {}): Re
   return client;
 }
 
+/**
+ * Resolves `true` once the client is ready, or `false` after `timeoutMs`.
+ * The fail-fast client has no offline queue, so without this the first
+ * requests after boot would see a Redis that is merely still connecting.
+ * It never rejects: a Redis that is down at boot must not stop the app, each
+ * request will answer according to the failure policy.
+ */
+export function waitUntilReady(client: Redis, timeoutMs = 3000): Promise<boolean> {
+  if (client.status === 'ready') return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    const finish = (ready: boolean) => {
+      clearTimeout(timer);
+      client.off('ready', onReady);
+      resolve(ready);
+    };
+    const onReady = () => finish(true);
+    client.once('ready', onReady);
+  });
+}
+
 export class RedisStateStore implements StateStore {
   private readonly run: GuardCommand;
 

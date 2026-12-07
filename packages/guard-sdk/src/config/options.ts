@@ -1,4 +1,5 @@
 import type { CryptoKey, JWK, JWTVerifyGetKey, KeyObject } from 'jose';
+import type { EventSink } from '../ports/event-sink';
 
 /**
  * How aggressively the SDK acts on a request.
@@ -39,6 +40,8 @@ export interface ZeroTrustOptions {
   /** Extracts the session id (`sid`) from the request. */
   readonly sessionId?: (req: ZeroTrustRequest) => string | undefined;
   readonly onEngineDown?: EngineDownPolicy;
+  /** Receives one record per request. Defaults to a logger sink; the NDJSON emitter arrives in v0.2. */
+  readonly eventSink?: EventSink;
   readonly accessToken?: {
     readonly issuer: string;
     readonly audience: string;
@@ -68,6 +71,7 @@ export interface ResolvedOptions {
   readonly publicOrigin?: string;
   readonly sessionId?: (req: ZeroTrustRequest) => string | undefined;
   readonly onEngineDown: EngineDownPolicy;
+  readonly eventSink?: EventSink;
   readonly accessToken?: NonNullable<ZeroTrustOptions['accessToken']>;
   readonly rate: { readonly limit: number; readonly windowSeconds: number; readonly ipLimit: number };
   readonly dpop: {

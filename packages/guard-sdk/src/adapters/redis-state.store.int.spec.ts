@@ -2,7 +2,7 @@ import { Redis } from 'ioredis';
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { StateUnavailableError } from '../ports/state-store';
-import { createRedisClient, RedisStateStore } from './redis-state.store';
+import { createRedisClient, RedisStateStore, waitUntilReady } from './redis-state.store';
 
 const URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
 const prefix = `zt-test-${randomUUID()}:`;
@@ -126,9 +126,21 @@ describe('RedisStateStore (real Redis)', () => {
   });
 
   it('keeps every key under the configured prefix', async () => {
-    await store.checkAndRecord({ ip: 'i', sid: 's', jti: { jkt: 'K', id: 'p' }, rate, jtiTtlSeconds: 150 });
-    expect((await keys()).length).toBeGreaterThan(0);
-    expect((await redis.keys('jti:*')).length + (await redis.keys('rate:*')).length).toBe(0);
+    const id = randomUUID();
+    const sid = `sid-${id}`;
+    await store.checkAndRecord({ ip: 'i', sid, jti: { jkt: 'K', id }, rate, jtiTtlSeconds: 150 });
+    // Other suites share this Redis, so look only at the keys this call must have created.
+    expect(await redis.keys(`*${id}*`)).toEqual(expect.arrayContaining([`${prefix}jti:K:${id}`, `${prefix}rate:sid:${sid}`]));
+    expect((await redis.keys(`*${id}*`)).every((k) => k.startsWith(prefix))).toBe(true);
+  });
+
+  it('waitUntilReady resolves true when Redis answers and false (without throwing) when it does not', async () => {
+    const fresh = createRedisClient(URL);
+    expect(await waitUntilReady(fresh)).toBe(true);
+    fresh.disconnect();
+    const dead = createRedisClient('redis://127.0.0.1:1');
+    expect(await waitUntilReady(dead, 300)).toBe(false);
+    dead.disconnect();
   });
 
   it('raises StateUnavailableError when Redis is down', async () => {
