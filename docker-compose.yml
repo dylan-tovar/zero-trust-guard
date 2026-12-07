@@ -38,6 +38,10 @@ services:
       - path: .env
         required: false
     environment:
+      # This compose file is the local demo, not a deployment. Outside production the app makes a
+      # throwaway signing key and the seed is allowed. A real deployment sets NODE_ENV=production
+      # and ACCESS_TOKEN_PRIVATE_JWK (see apps/demo-api/README.md).
+      NODE_ENV: development
       REDIS_URL: redis://redis:6379
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
     # Migrations are applied before the app starts accepting traffic.

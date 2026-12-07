@@ -215,6 +215,9 @@ importers:
       class-validator:
         specifier: ^0.15.1
         version: 0.15.1
+      jose:
+        specifier: ^6.2.19
+        version: 6.2.19
       nest-winston:
         specifier: ^2.0.0
         version: 2.0.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(winston@3.19.0)
@@ -258,9 +261,6 @@ importers:
       ioredis:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@7.2.0)
-      jose:
-        specifier: ^6.2.19
-        version: 6.2.19
       oxlint:
         specifier: ^1.58.0
         version: 1.96.0(oxlint-tsgolint@7.0.2009)
