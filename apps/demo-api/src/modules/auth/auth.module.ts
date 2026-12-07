@@ -6,6 +6,7 @@ import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 import type { Env } from '../../core/config/env.validation.js';
 import { PasswordHasher } from '../../core/security/password-hasher.js';
 import { ACCESS_TOKEN_KEYS, loadAccessTokenKeys, type AccessTokenKeys } from './access-token-keys.js';
+import { AccessTokenGuard } from './access-token.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { RefreshTokenRepository } from './refresh-token.repository.js';
@@ -41,7 +42,8 @@ import { UserRepository } from './user.repository.js';
     UserRepository,
     RefreshTokenRepository,
     AuthService,
+    AccessTokenGuard,
   ],
-  exports: [ACCESS_TOKEN_KEYS],
+  exports: [ACCESS_TOKEN_KEYS, AccessTokenGuard],
 })
 export class AuthModule {}
