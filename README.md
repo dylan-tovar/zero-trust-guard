@@ -19,7 +19,7 @@ Requires Node 24, pnpm 12 and Docker.
 cp .env.example .env
 pnpm install
 pnpm up                 # redis + postgres
-pnpm build && pnpm test
+pnpm build && pnpm test && pnpm test:int
 pnpm dev                # run the apps in watch mode
 ```
 

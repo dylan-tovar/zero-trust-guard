@@ -1,13 +1,38 @@
 {
   "name": "@dylantovar/zero-trust-guard",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Zero-trust guard for NestJS (Express): access-token and DPoP validation, Redis anti-replay, blocks and rate limits, adoption modes.",
+  "keywords": [
+    "nestjs",
+    "dpop",
+    "zero-trust",
+    "rate-limit",
+    "anti-replay",
+    "guard"
+  ],
+  "type": "commonjs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "test": "vitest run --config vitest.config.mts",
     "test:int": "vitest run --config vitest.config.int.mts",
     "lint": "oxlint src/ && tsc -p tsconfig.json --noEmit"
