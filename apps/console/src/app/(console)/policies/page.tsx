@@ -1,16 +1,19 @@
 import type { Metadata } from 'next';
+import { publishPolicyAction } from '../actions';
+import { ActionForm } from '@/components/action-form';
 import { Badge, EmptyState, Loaded, Pager } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
 import { RULE_LABELS } from '@/components/rule-label';
 import { formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
+import { RULE_FIELDS, THRESHOLD_FIELDS } from '@/server/operations';
 import { RULE_NAMES, type Policy } from '@/server/engine/types';
 
 export const metadata: Metadata = { title: 'Policies' };
 
 export default async function PoliciesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await verifySession();
+  const session = await verifySession();
   const before = positiveInt((await searchParams).before);
   return (
     <>
@@ -23,7 +26,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams: Pro
             <>
               <ol className="space-y-4">
                 {page.items.map((policy, i) => (
-                  <PolicyCard key={policy.version} policy={policy} active={i === 0 && before === undefined} />
+                  <PolicyCard key={policy.version} policy={policy} active={i === 0 && before === undefined} csrf={session.csrfToken} />
                 ))}
               </ol>
               <Pager
@@ -38,7 +41,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams: Pro
   );
 }
 
-function PolicyCard({ policy, active }: { policy: Policy; active: boolean }) {
+function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean; csrf: string }) {
   return (
     <li className="@container rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -96,6 +99,61 @@ function PolicyCard({ policy, active }: { policy: Policy; active: boolean }) {
           </dl>
         </section>
       </div>
+      {active ? (
+        <div className="mt-4">
+          <ActionForm
+            action={publishPolicyAction}
+            csrf={csrf}
+            hidden={{ baseVersion: String(policy.version) }}
+            trigger="Edit these settings…"
+            confirm={`Publish version ${policy.version + 1}`}
+            summary={<p>This creates version {policy.version + 1} and the engine uses it at once (other instances within 30 s). Older versions stay on record.</p>}
+          >
+            <PolicyFields policy={policy} />
+          </ActionForm>
+        </div>
+      ) : null}
     </li>
+  );
+}
+
+const number = 'mt-1 block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-sm tabular-nums';
+
+function PolicyFields({ policy }: { policy: Policy }) {
+  return (
+    <div className="space-y-5">
+      {RULE_NAMES.map((name) => (
+        <fieldset key={name} className="rounded-md border border-line p-3">
+          <legend className="px-1 text-sm font-medium">{RULE_LABELS[name]}</legend>
+          <label className="mb-2 flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" name={`rules.${name}.enabled`} defaultChecked={policy.rules[name].enabled} className="size-5" />
+            Enabled
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {RULE_FIELDS.map(([key, label]) => (
+              <div key={key}>
+                <label htmlFor={`${name}-${key}`} className="text-xs font-medium text-muted">
+                  {label}
+                </label>
+                <input id={`${name}-${key}`} name={`rules.${name}.${key}`} inputMode="numeric" required defaultValue={policy.rules[name][key]} className={number} />
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <fieldset className="rounded-md border border-line p-3">
+        <legend className="px-1 text-sm font-medium">Thresholds</legend>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {THRESHOLD_FIELDS.map(([key, label]) => (
+            <div key={key}>
+              <label htmlFor={`t-${key}`} className="text-xs font-medium text-muted">
+                {label}
+              </label>
+              <input id={`t-${key}`} name={`thresholds.${key}`} inputMode="numeric" required defaultValue={policy.thresholds[key]} className={number} />
+            </div>
+          ))}
+        </div>
+      </fieldset>
+    </div>
   );
 }

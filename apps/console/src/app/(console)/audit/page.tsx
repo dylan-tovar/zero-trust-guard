@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { verifyAuditAction } from '../actions';
+import { ActionForm } from '@/components/action-form';
 import { EmptyState, Field, FilterForm, Loaded, Pager, Untrusted } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
 import { first, formatTime, positiveInt, query } from '@/lib/format';
@@ -8,13 +10,22 @@ import { engine } from '@/server/engine/client';
 export const metadata: Metadata = { title: 'Audit' };
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await verifySession();
+  const session = await verifySession();
   const raw = await searchParams;
   const filter = { action: first(raw.action), actor: first(raw.actor) };
   const before = positiveInt(raw.before);
   return (
     <>
       <PageHeader title="Audit">Each record carries the hash of the one before it, so an edit anywhere breaks the chain after it.</PageHeader>
+      <div className="mb-5">
+        <ActionForm
+          action={verifyAuditAction}
+          csrf={session.csrfToken}
+          trigger="Verify the chain…"
+          confirm="Verify"
+          summary={<p>The engine reads every record, recomputes each hash and compares the chain with the copy it keeps outside the database. The check itself is recorded.</p>}
+        />
+      </div>
       <FilterForm clear="/audit">
         <Field label="Action" name="action" defaultValue={filter.action} placeholder="block_manual" />
         <Field label="Who" name="actor" defaultValue={filter.actor} placeholder="operator:ana" />
