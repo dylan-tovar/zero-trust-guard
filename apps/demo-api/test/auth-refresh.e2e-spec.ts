@@ -59,6 +59,30 @@ describe('API-03: POST /auth/refresh', () => {
     expect((await refresh(owner, tokens.refresh_token)).status).toBe(200);
   });
 
+  it('an old token presented without the key neither revokes nor consumes anything', async () => {
+    const owner = await t.newClient();
+    const thief = await t.newClient();
+    const first = await login(owner);
+    const second = (await (await refresh(owner, first.refresh_token)).json()) as Tokens;
+
+    const attempt = await refresh(thief, first.refresh_token);
+    expect(attempt.status).toBe(401);
+    expect(await attempt.json()).toEqual({ error: 'unauthorized', reason: 'dpop_mismatch' });
+    expect((await refresh(owner, second.refresh_token)).status).toBe(200);
+  });
+
+  it('a reuse racing a legitimate rotation always ends with the whole session revoked', async () => {
+    for (let round = 0; round < 8; round++) {
+      const client = await t.newClient();
+      const first = await login(client);
+      const second = (await (await refresh(client, first.refresh_token)).json()) as Tokens;
+      // Replay the old token while the owner rotates the current one.
+      await Promise.all([refresh(client, first.refresh_token), refresh(client, second.refresh_token)]);
+      const rows = await familyRows(first.access_token);
+      expect(rows.every((r) => r.revoked_at !== null)).toBe(true);
+    }
+  });
+
   it('two simultaneous refreshes with one token: one wins, the session is revoked', async () => {
     const client = await t.newClient();
     const tokens = await login(client);

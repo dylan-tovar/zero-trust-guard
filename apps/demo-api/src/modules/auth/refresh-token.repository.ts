@@ -43,11 +43,29 @@ export class RefreshTokenRepository {
     );
   }
 
+  /** Looks a token up without locking. Only good for learning which session it belongs to. */
+  findByHash(tokenHash: string, executor: Queryable): Promise<RefreshTokenRecord | undefined> {
+    return this.select(tokenHash, '', executor);
+  }
+
   /** Locks the row, so two refreshes with the same token take turns instead of both succeeding. */
-  async findForUpdate(tokenHash: string, executor: Queryable): Promise<RefreshTokenRecord | undefined> {
+  findForUpdate(tokenHash: string, executor: Queryable): Promise<RefreshTokenRecord | undefined> {
+    return this.select(tokenHash, ' FOR UPDATE', executor);
+  }
+
+  /**
+   * One lock per session until the transaction ends. A row lock is not enough:
+   * a reuse-triggered revocation must also see the token a concurrent rotation
+   * inserts, and only a lock on the whole family orders them.
+   */
+  async lockFamily(familyId: string, executor: Queryable): Promise<void> {
+    await executor.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [familyId]);
+  }
+
+  private async select(tokenHash: string, suffix: '' | ' FOR UPDATE', executor: Queryable): Promise<RefreshTokenRecord | undefined> {
     const { rows } = await executor.query<RefreshTokenRow>(
       `SELECT id, family_id, user_id, jkt, expires_at, used_at, revoked_at
-         FROM demo.refresh_tokens WHERE token_hash = $1 FOR UPDATE`,
+         FROM demo.refresh_tokens WHERE token_hash = $1${suffix}`,
       [tokenHash],
     );
     const row = rows[0];

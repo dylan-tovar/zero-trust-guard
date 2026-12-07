@@ -21,6 +21,10 @@ describe('PasswordHasher', () => {
     }
   });
 
+  it('refuses stored parameters beyond the cap instead of allocating them', async () => {
+    expect(await hasher.verify('x', `scrypt$N=${2 ** 30},r=8,p=1$AAAAAAAAAAAAAAAAAAAAAA==$AAAA`)).toBe(false);
+  });
+
   it('keeps working with the parameters stored in the hash', async () => {
     const stored = await hasher.hash('pw');
     expect(stored).toMatch(/^scrypt\$N=32768,r=8,p=1\$/);

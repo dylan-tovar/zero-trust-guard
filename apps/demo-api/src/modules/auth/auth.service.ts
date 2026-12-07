@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InvalidLoginProofError, TokenIssuer, type IssuedToken } from '@dylantovar/zero-trust-guard/tokens';
 import { decodeJwt } from 'jose';
@@ -25,9 +25,9 @@ type RotationOutcome = { readonly kind: 'rotated'; readonly tokens: TokenRespons
 const unauthorized = (reason: string) => new BusinessException(HttpStatus.UNAUTHORIZED, 'unauthorized', reason);
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   /** Checked when the email is unknown, so "no such user" costs the same time as "wrong password". */
-  private dummyHash?: Promise<string>;
+  private dummyHash!: Promise<string>;
 
   constructor(
     private readonly users: UserRepository,
@@ -38,6 +38,11 @@ export class AuthService {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
+  /** Built at boot, so the first unknown-email login is not slower than the rest. */
+  onModuleInit(): void {
+    this.dummyHash = this.hasher.hash(randomUUID());
+  }
+
   /**
    * Credentials plus a DPoP proof in, a token bound to the proof's key out.
    * Both failures are 401, and neither says which credential was wrong.
@@ -46,7 +51,7 @@ export class AuthService {
     // Cheap check first: a request with no proof must not make the server hash a password.
     if (!proof) throw unauthorized('invalid_dpop');
     const user = await this.users.findByEmail(dto.email.trim().toLowerCase());
-    const stored = user?.passwordHash ?? (await (this.dummyHash ??= this.hasher.hash(randomUUID())));
+    const stored = user?.passwordHash ?? (await this.dummyHash);
     const passwordOk = await this.hasher.verify(dto.password, stored);
     if (!user || !passwordOk) throw unauthorized('invalid_credentials');
 
@@ -70,17 +75,24 @@ export class AuthService {
   }
 
   private async rotate(tokenHash: string, proof: string, tx: Queryable): Promise<RotationOutcome> {
+    const found = await this.refreshTokens.findByHash(tokenHash, tx);
+    if (!found) throw unauthorized('invalid_refresh');
+    // Every step on one session is serialized from here, then the row is read again under the lock.
+    await this.refreshTokens.lockFamily(found.familyId, tx);
     const current = await this.refreshTokens.findForUpdate(tokenHash, tx);
     if (!current) throw unauthorized('invalid_refresh');
+
+    const { access, jkt } = await this.mintAccessToken(proof, '/auth/refresh', current.userId, current.familyId);
+    // A refresh token is useless without the key it is bound to, used or not. Whoever lacks the key
+    // changes nothing: no token is consumed and no session is revoked, so a leaked old token cannot kill a session.
+    if (jkt !== current.jkt) throw unauthorized('dpop_mismatch');
+
     if (current.usedAt) {
+      // Same key, second use: two parties hold this token, so the whole session ends.
       await this.refreshTokens.revokeFamily(current.familyId, tx);
       return { kind: 'reuse' };
     }
     if (current.revokedAt || current.expiresAt.getTime() <= Date.now()) throw unauthorized('invalid_refresh');
-
-    const { access, jkt } = await this.mintAccessToken(proof, '/auth/refresh', current.userId, current.familyId);
-    // A stolen refresh token is useless without the key it is bound to. Nothing is consumed, so the owner keeps working.
-    if (jkt !== current.jkt) throw unauthorized('dpop_mismatch');
 
     await this.refreshTokens.markUsed(current.id, tx);
     const refreshToken = await this.storeRefreshToken({ familyId: current.familyId, userId: current.userId, jkt }, tx);

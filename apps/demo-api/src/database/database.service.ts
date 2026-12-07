@@ -27,7 +27,8 @@ export class DatabaseService implements Queryable, OnModuleDestroy {
       await client.query('COMMIT');
       return result;
     } catch (error) {
-      await client.query('ROLLBACK');
+      // A failing ROLLBACK (dead connection) must not hide the error that caused it.
+      await client.query('ROLLBACK').catch(() => undefined);
       throw error;
     } finally {
       client.release();

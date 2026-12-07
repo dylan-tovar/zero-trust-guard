@@ -6,6 +6,9 @@ const BLOCK_SIZE = 8;
 const PARALLELISM = 1;
 const KEY_LENGTH = 32;
 const SALT_LENGTH = 16;
+const MAX_COST = 2 ** 17;
+const MAX_BLOCK_SIZE = 16;
+const MAX_PARALLELISM = 4;
 
 function derive(password: string, salt: Buffer, cost: number, blockSize: number, parallelism: number, length: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -36,6 +39,8 @@ export class PasswordHasher {
     const [scheme, params, salt, hash] = stored.split('$');
     const match = /^N=(\d+),r=(\d+),p=(\d+)$/.exec(params ?? '');
     if (scheme !== 'scrypt' || !match || !salt || !hash) return false;
+    // The parameters come from storage; cap them so a tampered row cannot ask for gigabytes.
+    if (Number(match[1]) > MAX_COST || Number(match[2]) > MAX_BLOCK_SIZE || Number(match[3]) > MAX_PARALLELISM) return false;
     const expected = Buffer.from(hash, 'base64');
     try {
       const key = await derive(password, Buffer.from(salt, 'base64'), Number(match[1]), Number(match[2]), Number(match[3]), expected.length);
