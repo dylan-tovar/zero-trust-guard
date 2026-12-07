@@ -13,6 +13,7 @@ import { HealthController } from './health/health.controller.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
+import { TransfersModule } from './modules/transfers/transfers.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { ProductsModule } from './modules/products/products.module.js';
     AuthModule,
     ProductsModule,
     OrdersModule,
+    TransfersModule,
     // The SDK has no async registration yet, so this one value is read here.
     // Phase 0 mode: the SDK is loaded but never rejects a request.
     ZeroTrustModule.forRoot({

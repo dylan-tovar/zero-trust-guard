@@ -22,6 +22,8 @@ export async function createTestDatabase(options: { migrate?: boolean } = {}): P
   const url = new URL(ADMIN_URL);
   url.pathname = `/${name}`;
   const pool = new Pool({ connectionString: url.toString() });
+  // Dropping with FORCE kills any connection still open; that is expected at teardown, not a failure.
+  pool.on('error', () => undefined);
   if (options.migrate !== false) await new Migrator(pool, join(process.cwd(), 'migrations')).run();
   return {
     url: url.toString(),

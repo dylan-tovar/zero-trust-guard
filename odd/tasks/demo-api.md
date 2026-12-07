@@ -17,7 +17,7 @@ Branch: feat/demo-api (from main) · Delivery: ask-on-risk (slices <= ~400 lines
 - [x] T3 [S1] login — inline — done
 - [x] T4 [S3] refresh rotation + reuse detection — inline — done
 - [x] T5 [S2] products + orders ownership — inline — done
-- [ ] T6 [S2] transfers with row locks — inline
+- [x] T6 [S2] transfers with row locks — inline — done
 - [ ] T7 [S5,S1-S4] full-mode wiring, e2e, README — inline
 
 ## Log
@@ -30,3 +30,4 @@ Branch: feat/demo-api (from main) · Delivery: ask-on-risk (slices <= ~400 lines
 - L6: refresh decisions: reuse revokes the family and is returned as a value so the revocation commits; a refresh from another key answers `dpop_mismatch` and consumes nothing (a stolen refresh token is useless without the key; revoking there would let a thief kill the owner's session). Concurrent double-submit counts as reuse (documented trade-off, no grace window).
 - L7: independent verifier on T3+T4 (item 2) found one real race (a reuse revocation could miss a token inserted by a concurrent rotation) plus advisories. One correction batch applied: advisory lock per session (`lockFamily`), reuse only revokes when the proof's key matches (consistent with L6), dummy hash built at boot, scrypt parameter caps on verify, ROLLBACK failure no longer masks the original error. Not applied: validating the proof before hashing in login (bounded by the SDK per-IP limit; order kept so credentials are checked before a token is minted). Regression test: 8 rounds of reuse racing a rotation always end fully revoked.
 - L8: the SDK guard attaches no claims to the request, so the demo has its own `AccessTokenGuard` (signature, iss, aud, exp) and `@CurrentUser()`; ownership never depends on the SDK mode. Orders filter by owner in SQL; foreign and missing both answer 404.
+- L9: transfers lock both accounts `ORDER BY id FOR UPDATE` inside one transaction; foreign or missing source -> 404 `account_not_found`; insufficient funds -> 422. E2E covers opposite-direction bursts (no deadlock, total conserved) and an overspend burst (exactly the affordable ones succeed). Run 4 times with no flake.
