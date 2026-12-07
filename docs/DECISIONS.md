@@ -94,3 +94,12 @@
 - **A stored policy loads a newer rule switched off.** Upgrading neither stops the engine nor starts scoring with something no operator chose.
 - **Known gap:** every error renews the repeated-failures window, so errors spaced under 60 s add up without limit. Left as is; worth revisiting.
 - **Upgrade the engine before the console:** the new console expects every rule in a policy.
+
+## 2026-12-07 — local stack and CI (PRD 6, part 1)
+
+- **AWS waits.** Terraform, the budget, the IaC scan, OIDC towards AWS and CloudWatch alarms are part 2: deploying something still being tuned costs money and mixes two kinds of failure.
+- **`docker compose up` starts everything**; the demo seeds an empty database on start and never overwrites an existing one.
+- **Package managers are removed from the app images.** They only run `node`, and `npm`'s own dependencies were every HIGH finding of the scan.
+- **One scanner, Trivy**, for images, secrets and Dockerfiles, plus `pnpm audit` for what ships. Its action and binary are pinned to versions published after its March 2026 compromise.
+- **CI runs the bench as a smoke check**: refusals, blocks and false positives, never times or latency, never the reserved scenarios.
+- **Releases use npm trusted publishing**, behind a manual approval; the first publication is manual because npm only trusts workflows for packages that exist.

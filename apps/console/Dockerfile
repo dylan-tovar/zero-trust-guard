@@ -15,6 +15,8 @@ RUN STORE=apps/console/.next/standalone/node_modules/.pnpm \
 
 FROM node:24-alpine
 ENV NODE_ENV=production
+# The app only runs `node`. Package managers are attack surface (and where the image scanner finds most CVEs).
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 # The standalone output is a trimmed copy of the app with only the dependencies it uses.

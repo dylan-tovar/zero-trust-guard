@@ -14,7 +14,19 @@ Monorepo for the Zero-Trust Guard NestJS SDK and its supporting apps.
 | `infra/` | Postgres init script and Terraform (v0.5) |
 | `docs/` | PRDs, threat model and decisions |
 
-## Getting started
+## Run it
+
+Only Docker is needed:
+
+```bash
+docker compose up -d --build --wait
+```
+
+That starts Redis, PostgreSQL, the demo API (<http://localhost:3000>), the risk engine and the console (<http://localhost:3001>), and seeds the demo the first time. A session that enumerates other people's orders loses score and gets blocked (see `apps/risk-engine/README.md`). To use the console, create an operator: `docker compose exec console node scripts/create-operator.ts <username>`.
+
+Measure it with the test bench: `docker compose run --rm --build bench` (see `packages/purple-bench/README.md`).
+
+## Develop
 
 Requires Node 24, pnpm 12 and Docker.
 
@@ -29,4 +41,8 @@ pnpm dev                # run the apps in watch mode
 
 The demo reads `.env` from its own folder first and from the repository root second. Variables are documented in `env.example`; see `apps/demo-api/README.md` for what each one does.
 
-Full stack in Docker (Redis, PostgreSQL, the demo and the risk engine): `docker compose --profile full up -d --build --wait`, then `docker compose exec demo-api node dist/seed/seed.js`. The demo then sends its events to the engine, so a session that enumerates other people's orders loses score and is refused on sensitive routes. See `apps/risk-engine/README.md`. The console runs at <http://localhost:3001> once you create an operator: `docker compose exec console node scripts/create-operator.ts <username>` (see `apps/console/README.md`).
+CI runs lint, tests, image builds, security scans and a short bench run. Releases: `docs/RELEASING.md`. AWS deployment is not part of the repository yet.
+
+## License
+
+MIT

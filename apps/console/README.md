@@ -7,7 +7,7 @@ It is a Next.js app (App Router, Tailwind v4) that renders on the server. The br
 ## Run it
 
 ```bash
-docker compose --profile full up -d --build --wait      # engine, demo and console
+docker compose up -d --build --wait      # everything: engine, demo and console
 docker compose exec console node scripts/create-operator.ts ana   # asks for a password (12+ characters)
 ```
 

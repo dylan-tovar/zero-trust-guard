@@ -42,6 +42,8 @@ services:
       # throwaway signing key and the seed is allowed. A real deployment sets NODE_ENV=production
       # and ACCESS_TOKEN_PRIVATE_JWK (see apps/demo-api/README.md).
       NODE_ENV: development
+      # Fixed here: a PORT in .env must not move the service away from its mapping and health check.
+      PORT: 3000
       REDIS_URL: redis://redis:6379
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
       # The SDK sends its events to the engine and reads its heartbeat, so a sensitive route fails closed if the engine dies.

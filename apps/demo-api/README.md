@@ -15,8 +15,7 @@ pnpm --filter demo-api seed                      # fixed data, safe to repeat
 pnpm --filter demo-api start                     # http://localhost:3000
 ```
 
-Or everything in containers: `docker compose --profile full up -d --build`, then
-`docker compose exec demo-api node dist/seed/seed.js`.
+Or everything in containers: `docker compose up -d --build --wait` (seeds an empty database). To reset the data: `docker compose exec demo-api node dist/seed/seed.js`.
 
 ## Endpoints
 
@@ -78,7 +77,7 @@ The app refuses to start when the environment is invalid. `DATABASE_URL` is the 
 ## Things worth knowing
 
 - **Ownership does not depend on the SDK.** The demo verifies the access token itself (signature, issuer, audience, expiry), so the owner checks hold even in `observe`. The SDK adds proof of key possession, replay protection, limits and scores on top.
-- **`ZERO_TRUST_ON_ENGINE_DOWN` depends on the engine.** Without the risk engine there is no heartbeat, and `fail-closed-sensitive` would answer `503` on every route that has a minimum score, so a demo started on its own keeps `fail-open`. With the engine (`docker compose --profile full`) it runs `fail-closed-sensitive`: if the engine's heartbeat stops, sensitive routes answer `503 engine_down`.
+- **`ZERO_TRUST_ON_ENGINE_DOWN` depends on the engine.** Without the risk engine there is no heartbeat, and `fail-closed-sensitive` would answer `503` on every route that has a minimum score, so a demo started on its own keeps `fail-open`. With the engine (`docker compose up`) it runs `fail-closed-sensitive`: if the engine's heartbeat stops, sensitive routes answer `503 engine_down`.
 - **Revoking a session does not cancel access tokens already issued.** They expire within 5 minutes. The engine blocks the session in Redis, so the SDK refuses its next request, but a token's own lifetime still runs out on its own.
 - **Two simultaneous refreshes with the same token count as reuse** and revoke the session. There is no grace window.
 - **Password hashing is `scrypt`** from `node:crypto`, not `bcrypt`, which needs a native build step.

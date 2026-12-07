@@ -60,7 +60,7 @@ pnpm --filter risk-engine migrate                # creates the `engine` schema
 pnpm --filter risk-engine start                  # http://localhost:4000
 ```
 
-Or in containers, next to the demo: `docker compose --profile full up -d --build`.
+Or in containers, next to the demo: `docker compose up -d --build`.
 
 ## Settings
 
