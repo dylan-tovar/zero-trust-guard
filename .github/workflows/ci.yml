@@ -39,6 +39,17 @@ jobs:
       - name: guard-cli on a real NestJS project
         run: node packages/guard-cli/scripts/verify-external.mjs
 
+      # Builds the real image and boots it, as a deployment would. Unit and e2e tests run with every
+      # dependency installed, so a runtime dependency listed under devDependencies only shows up here.
+      - name: demo-api image boots and answers
+        run: |
+          docker compose --profile full up -d --build --wait demo-api
+          docker compose exec -T demo-api node dist/seed/seed.js
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose --profile full logs demo-api
+
       - name: Stop services
         if: always()
-        run: docker compose down -v
+        run: docker compose --profile full down -v

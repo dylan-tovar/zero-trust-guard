@@ -18,7 +18,9 @@ import { TransfersModule } from './modules/transfers/transfers.module.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    // The app's own .env wins; the repository root's .env is the fallback, so the root quick start works.
+    // Variables already in the process environment beat both.
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'], validate: validateEnv }),
     WinstonModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) =>
