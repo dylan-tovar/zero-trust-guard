@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zero-Trust Guard · Attack lab</title>
+    <link rel="stylesheet" href="/lab/lab.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Attack lab</h1>
+      <p>
+        Attack this local demo and watch the guard answer. Incidents show up in the
+        <a href="http://localhost:3001/incidents" target="_blank" rel="noreferrer">console</a>.
+      </p>
+    </header>
+    <main>
+      <section class="controls">
+        <h2>1. Sign in</h2>
+        <label for="user">Demo user</label>
+        <select id="user">
+          <option>user01@demo.test</option>
+          <option>user02@demo.test</option>
+          <option>attacker@demo.test</option>
+        </select>
+        <button data-action="signin">Sign in</button>
+        <p id="session" role="status">Not signed in.</p>
+
+        <h2>2. Try it</h2>
+        <button data-action="products" data-needs-session disabled>Normal request</button>
+        <button data-action="steal" data-needs-session disabled>Steal the token</button>
+        <button data-action="replay" data-needs-session disabled>Replay a request</button>
+        <button data-action="tamper" data-needs-session disabled>Tamper with the proof</button>
+        <button data-action="enumerate" data-needs-session disabled>Enumerate orders</button>
+        <button data-action="transfer" data-needs-session disabled>Make a transfer</button>
+        <p class="hint">Abuse lowers the session score. Sign in again for a clean session. Three blocked sessions in an hour also block your address.</p>
+      </section>
+      <section class="results">
+        <div class="bar">
+          <h2>Responses</h2>
+          <button id="clear">Clear</button>
+        </div>
+        <ol id="log" aria-live="polite" reversed></ol>
+      </section>
+    </main>
+    <script type="module" src="/lab/app.js"></script>
+  </body>
+</html>

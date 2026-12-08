@@ -17,6 +17,10 @@ pnpm --filter demo-api start                     # http://localhost:3000
 
 Or everything in containers: `docker compose up -d --build --wait` (seeds an empty database). To reset the data: `docker compose exec demo-api node dist/seed/seed.js`.
 
+## Attack lab
+
+With the Compose stack running, open <http://localhost:3000/lab>: sign in as a demo user, steal the token, replay a request, enumerate orders, and watch each answer. Open the console beside it to see the incidents. It is not served when `NODE_ENV=production`. Open it through the `PUBLIC_ORIGIN` host (`localhost`, not `127.0.0.1`), because proofs sign the URL.
+
 ## Endpoints
 
 | Endpoint | Criticality | Rules |

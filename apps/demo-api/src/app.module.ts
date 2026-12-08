@@ -10,6 +10,7 @@ import { LoggingInterceptor } from './core/logging/logging.interceptor.js';
 import { winstonOptions } from './core/logging/winston.config.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { labModules } from './lab/lab.module.js';
 import { ACCESS_TOKEN_KEYS, type AccessTokenKeys } from './modules/auth/access-token-keys.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
@@ -59,6 +60,7 @@ const zeroTrust =
     OrdersModule,
     TransfersModule,
     ...zeroTrust,
+    ...labModules(process.env.NODE_ENV),
   ],
   controllers: [HealthController],
   providers: [
