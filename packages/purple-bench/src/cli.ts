@@ -7,6 +7,7 @@ import { Harness, REPO_ROOT, type Stack } from './adapters/harness.js';
 import { k6Version, measureLatency } from './adapters/k6.js';
 import { loadDemoData } from './adapters/seed-users.js';
 import { demoOrigin, engineOrigin, runConfig, smokeConfig, SMOKE_RUNS } from './config/run-config.js';
+import { assertNoOptions } from './config/memory-options.js';
 import { guardedFetch } from './config/targets.js';
 import { gate } from './domain/gate.js';
 import { buildReport, renderMarkdown, type AbuseResult, type Group, type Report } from './report/report.js';
@@ -18,7 +19,7 @@ import { KNOWN_FALSE_NEGATIVES, RESERVED } from './scenarios/reserved.js';
 import { TUNING } from './scenarios/tuning.js';
 
 const USAGE = `Usage: pnpm bench run [options]
-       pnpm bench memory       checks that a repeat offender is remembered and their neighbours are spared
+       pnpm bench memory       checks that a repeat offender is remembered and their neighbours are spared; takes no options
   --suite <name>                 tuning, reserved, known (false negatives only) or all (default)
   --seed <n>                     schedule and choices (default: 20261207)
   --policy <file.json>           publish this policy before each run: { rules, thresholds, allowlist }
@@ -45,7 +46,10 @@ async function main(): Promise<void> {
       help: { type: 'boolean', default: false },
     },
   });
-  if (positionals[0] === 'memory' && !values.help) return memory();
+  if (positionals[0] === 'memory' && !values.help) {
+    assertNoOptions(values);
+    return memory();
+  }
   if (values.help || positionals[0] !== 'run') {
     process.stdout.write(`${USAGE}\n`);
     process.exitCode = values.help ? 0 : 1;
