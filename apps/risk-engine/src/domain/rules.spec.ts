@@ -13,6 +13,7 @@ const policy: Policy = {
   },
   version: 1,
   author: 'test',
+  reason: null,
   createdAt: new Date(0),
 };
 const SID = 's_81';

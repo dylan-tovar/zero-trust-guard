@@ -5,7 +5,7 @@ import { ScoreStore } from '../src/adapters/redis/score-store.js';
 import { DEFAULT_POLICY, type Policy } from '../src/domain/policy.js';
 import { Keys } from '../src/redis/keys.js';
 
-const policy: Policy = { ...DEFAULT_POLICY, version: 1, author: 'test', createdAt: new Date(0) };
+const policy: Policy = { ...DEFAULT_POLICY, version: 1, author: 'test', reason: null, createdAt: new Date(0) };
 const T0 = 1_800_000_000_000;
 
 describe('Redis signals and score store (integration)', () => {
