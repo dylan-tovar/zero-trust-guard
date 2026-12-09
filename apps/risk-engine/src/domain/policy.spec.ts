@@ -65,10 +65,11 @@ describe('completeStoredRules', () => {
     expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: completeStoredRules(broken) })).toEqual(['rules.replay is missing']);
   });
 
-  it('loads a policy stored before account memory existed with it switched off', () => {
-    const old = Object.fromEntries(Object.entries(DEFAULT_POLICY.thresholds).filter(([key]) => !key.startsWith('user')));
+  it('loads a policy stored before account memory and the address share existed with both switched off', () => {
+    const added = ['userBlockSessions', 'userBlockWindowSeconds', 'userRestrictedScore', 'userRestrictedSeconds', 'ipBlockMinShare', 'ipBlockMaxAccounts'];
+    const old = Object.fromEntries(Object.entries(DEFAULT_POLICY.thresholds).filter(([key]) => !added.includes(key)));
     const stored = completeStoredThresholds(old);
-    expect(stored).toMatchObject({ userBlockSessions: 0, userRestrictedScore: 50 });
+    expect(stored).toMatchObject({ userBlockSessions: 0, ipBlockMinShare: 0 });
     expect(validatePolicyContent({ ...DEFAULT_POLICY, thresholds: stored })).toEqual([]);
   });
 
