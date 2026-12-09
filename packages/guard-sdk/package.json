@@ -1,6 +1,6 @@
 {
   "name": "@dylantovar/zero-trust-guard",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-trust guard for NestJS (Express and Fastify): access-token and DPoP validation, Redis anti-replay, blocks and rate limits, adoption modes.",
   "license": "MIT",
   "author": "Dylan Tovar (https://github.com/dylan-tovar)",
