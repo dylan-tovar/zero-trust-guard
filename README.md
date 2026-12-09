@@ -113,6 +113,17 @@ import { MinTrustScore, Public } from '@dylantovar/zero-trust-guard';
 
 Stay in each mode until its events show no legitimate traffic would be refused.
 
+### With an AI coding agent
+
+The [`zero-trust-guard-setup` skill](skills/zero-trust-guard-setup) teaches an agent to integrate the guard safely: it inspects your project, starts in `observe`, never touches secrets and warns about what would break in `full`. For Claude Code, from a clone of this repository:
+
+```bash
+mkdir -p <your-project>/.claude/skills
+cp -r skills/zero-trust-guard-setup <your-project>/.claude/skills/
+```
+
+Then ask: *"Add zero-trust-guard to this API"*.
+
 ## Enforce full mode
 
 Three things have to be true.
