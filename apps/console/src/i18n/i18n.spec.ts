@@ -18,6 +18,11 @@ describe('languages', () => {
     expect(translateError('something new', 'es')).toBe('something new');
   });
 
+  it('names the lab button as the lab labels it in each language', () => {
+    expect(dictionaries.en.incidents.how).toContain('"Replay a request"');
+    expect(dictionaries.es.incidents.how).toContain('"Repetir una petición"');
+  });
+
   it('has the same entries in both languages', () => {
     const shape = (value: object): unknown =>
       Object.fromEntries(Object.entries(value).map(([k, v]) => [k, v && typeof v === 'object' ? shape(v) : typeof v]));

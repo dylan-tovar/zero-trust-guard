@@ -70,7 +70,7 @@ export const es: Dictionary = {
     subtitle: 'Cada vez que el motor le restó puntos a una sesión o la bloqueó, lo más reciente primero.',
     what: 'Una tarjeta por decisión: qué pasó, cuántos puntos costó y cuánta confianza le queda a la sesión.',
     why: 'Muestra que el sistema reacciona al comportamiento y no solo a las contraseñas: una sesión ya iniciada también puede ser expulsada.',
-    how: ', pulsa "Replay a request" y recarga esta página.',
+    how: ', pulsa "Repetir una petición" y recarga esta página.',
     outcome: 'Resultado',
     from: 'Desde',
     to: 'Hasta',

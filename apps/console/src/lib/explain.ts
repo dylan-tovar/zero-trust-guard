@@ -15,3 +15,7 @@ export function headline(incident: Incident, t: Dictionary): string {
   const [hit] = latestHits(incident.rules);
   return (hit && t.stories[hit.rule]?.happened) ?? t.stories.other;
 }
+
+export function pointsLabel(points: number, t: Dictionary): string {
+  return points > 0 ? t.incidents.minusPoints(points) : t.incidents.noPoints;
+}

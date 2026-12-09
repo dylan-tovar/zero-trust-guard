@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Incident, RuleHit } from '@/server/engine/types';
 import { dictionaries } from '@/i18n';
-import { headline, latestHits } from './explain';
+import { headline, latestHits, pointsLabel } from './explain';
 
 const hit = (rule: RuleHit['rule'], at: string, points = 10): RuleHit => ({ rule, at, points });
 
@@ -26,6 +26,11 @@ describe('explaining an incident', () => {
     const same = '2026-01-01T00:02:00.000Z';
     expect(latestHits([hit('enumeration', same), hit('repeatedFailures', same)])).toHaveLength(2);
     expect(latestHits([])).toEqual([]);
+  });
+
+  it('names the cost of a hit, and never writes minus zero', () => {
+    expect(pointsLabel(10, dictionaries.en)).toBe('−10 points');
+    expect(pointsLabel(0, dictionaries.es)).toBe('sin puntos');
   });
 
   it('says what happened in plain words, from the newest rule only', () => {

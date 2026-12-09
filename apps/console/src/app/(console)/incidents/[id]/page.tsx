@@ -6,7 +6,7 @@ import { ScoreMeter } from '@/components/explain';
 import { ACTION_TONES } from '@/components/rule-label';
 import { Badge, ErrorState, Untrusted } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
-import { headline } from '@/lib/explain';
+import { headline, pointsLabel } from '@/lib/explain';
 import { formatTime } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine, EngineError } from '@/server/engine/client';
@@ -55,7 +55,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
               <li key={`${hit.rule}-${hit.at}-${i}`} className="rounded-lg border border-line bg-surface p-4 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{t.stories[hit.rule]?.happened ?? hit.rule}</span>
-                  <Badge tone="warn">{hit.points > 0 ? t.incidents.minusPoints(hit.points) : t.incidents.noPoints}</Badge>
+                  <Badge tone="warn">{pointsLabel(hit.points, t)}</Badge>
                 </div>
                 <p className="mt-1 max-w-prose text-muted">{t.stories[hit.rule]?.why}</p>
                 <p className="mt-1 text-xs text-muted">{formatTime(hit.at)}</p>

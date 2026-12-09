@@ -5,7 +5,7 @@ import { Explainer, LabLink, ScoreMeter } from '@/components/explain';
 import { ACTION_TONES } from '@/components/rule-label';
 import { Badge, EmptyState, Field, FilterForm, Loaded, Pager, SelectField, Untrusted } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
-import { headline, latestHits } from '@/lib/explain';
+import { headline, latestHits, pointsLabel } from '@/lib/explain';
 import { first, formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
@@ -68,7 +68,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pa
                       </span>
                       {latestHits(incident.rules).map((hit) => (
                         <span key={hit.rule} className="mt-1 block max-w-prose text-sm text-muted">
-                          <strong className="text-danger">{t.incidents.minusPoints(hit.points)}.</strong> {t.stories[hit.rule]?.why}
+                          <strong className="text-danger">{pointsLabel(hit.points, t)}.</strong> {t.stories[hit.rule]?.why}
                         </span>
                       ))}
                       <span className="mt-3 block max-w-md">
@@ -79,6 +79,11 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pa
                         {incident.sid ? (
                           <span>
                             {t.common.session} <Untrusted max={13}>{incident.sid}</Untrusted>
+                          </span>
+                        ) : null}
+                        {incident.ip ? (
+                          <span>
+                            {t.common.address} <Untrusted max={45}>{incident.ip}</Untrusted>
                           </span>
                         ) : null}
                         <span className="font-medium text-brand">{t.incidents.full}</span>
