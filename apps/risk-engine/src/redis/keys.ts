@@ -54,7 +54,11 @@ export class Keys {
   fired(rule: string, sid: string): string {
     return `${this.prefix}engine:fired:${rule}:${sid}`;
   }
-  /** Sessions blocked from one IP recently (sorted set: sid -> time). */
+  /** Users (or sessions without one) seen from one IP recently (sorted set: id -> time). */
+  ipSeenAccounts(ip: string): string {
+    return `${this.prefix}engine:ipseen:${ip}`;
+  }
+  /** Users or sessions blocked from one IP recently (sorted set: id -> time). */
   ipBlockedSessions(ip: string): string {
     return `${this.prefix}engine:ipsess:${ip}`;
   }

@@ -70,6 +70,9 @@ export type RecoverOutcome = 'gone' | 'wait' | 'recovered' | 'recovering';
 type Penalize = (...args: (string | number)[]) => Promise<[PenalizeOutcome, number]>;
 type Recover = (...args: (string | number)[]) => Promise<[RecoverOutcome, number]>;
 
+/** Who is behind a session. The prefixes keep a user id from colliding with a session id. */
+const accountOf = (sid: string, sub: string | undefined): string => (sub ? `sub:${sub}` : `sid:${sid}`);
+
 @Injectable()
 export class ScoreStore {
   private readonly runPenalize: Penalize;
@@ -138,22 +141,42 @@ export class ScoreStore {
     return due.length;
   }
 
-  /**
-   * Remembers that a session from `ip` was blocked. Blocks the IP itself only
-   * when enough different sessions from it were blocked recently: one user must
-   * not take down everyone who shares their address. Returns `true` when the IP was newly blocked.
-   */
-  async registerBlockedSession(ip: string, sid: string, policy: Policy, nowMs: number): Promise<boolean> {
+  /** Notes who is using an IP, so blocked users can be weighed against everyone sharing it. */
+  async noteAccountOnIp(ip: string, sid: string, sub: string | undefined, policy: Policy, nowMs: number): Promise<void> {
     const t = policy.thresholds;
+    if (t.ipBlockMinShare === 0) return;
+    const key = this.keys.ipSeenAccounts(ip);
+    await this.redis
+      .multi()
+      .zadd(key, nowMs, accountOf(sid, sub))
+      .zremrangebyscore(key, '-inf', nowMs - t.ipBlockWindowSeconds * 1000)
+      .expire(key, t.ipBlockWindowSeconds)
+      .exec();
+  }
+
+  /**
+   * Remembers that a session from `ip` was blocked. Blocks the IP itself only when enough different users
+   * behind it were blocked recently and they are a large share of everyone there: a few bad users must not
+   * take down a whole office. Returns `true` when the IP was newly blocked.
+   */
+  async registerBlockedSession(ip: string, sid: string, policy: Policy, nowMs: number, sub?: string): Promise<boolean> {
+    const t = policy.thresholds;
+    const byShare = t.ipBlockMinShare > 0;
     const key = this.keys.ipBlockedSessions(ip);
     const results = await this.redis
       .multi()
-      .zadd(key, nowMs, sid)
+      .zadd(key, nowMs, byShare ? accountOf(sid, sub) : sid)
       .zremrangebyscore(key, '-inf', nowMs - t.ipBlockWindowSeconds * 1000)
       .zcard(key)
       .expire(key, t.ipBlockWindowSeconds)
       .exec();
-    if (Number(results?.[2]?.[1]) < t.ipBlockSessions) return false;
+    const bad = Number(results?.[2]?.[1]);
+    if (bad < t.ipBlockSessions) return false;
+    const overLimit = t.ipBlockMaxAccounts > 0 && bad >= t.ipBlockMaxAccounts;
+    if (byShare && !overLimit) {
+      const seen = await this.redis.zcount(this.keys.ipSeenAccounts(ip), nowMs - t.ipBlockWindowSeconds * 1000, '+inf');
+      if (bad * 100 < Math.max(seen, bad) * t.ipBlockMinShare) return false;
+    }
     return (await this.redis.set(this.keys.blockIp(ip), '1', 'EX', t.ipBlockSeconds, 'NX')) === 'OK';
   }
 

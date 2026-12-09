@@ -20,8 +20,15 @@ export interface Thresholds {
   readonly scoreTtlSeconds: number;
   readonly recoveryPoints: number;
   readonly recoveryIntervalSeconds: number;
-  /** An IP is blocked only when this many distinct sessions from it were blocked within the window. */
+  /**
+   * An IP is blocked only when this many from it were blocked within the window: distinct users when
+   * `ipBlockMinShare` is on (a session without a user counts as one), distinct sessions otherwise.
+   */
   readonly ipBlockSessions: number;
+  /** Percentage of the users seen from the IP that must be bad to block it. 0 switches the check off. */
+  readonly ipBlockMinShare: number;
+  /** This many bad users block the IP however many good ones share it. 0 means no such limit. */
+  readonly ipBlockMaxAccounts: number;
   readonly ipBlockWindowSeconds: number;
   readonly ipBlockSeconds: number;
   /** An account is restricted when this many of its sessions were blocked within the window. 0 switches it off. */
@@ -74,6 +81,8 @@ export const DEFAULT_POLICY: PolicyContent = {
     recoveryPoints: 5,
     recoveryIntervalSeconds: 60,
     ipBlockSessions: 3,
+    ipBlockMinShare: 50,
+    ipBlockMaxAccounts: 20,
     ipBlockWindowSeconds: 3600,
     ipBlockSeconds: 3600,
     userBlockSessions: 3,
@@ -105,6 +114,8 @@ export function completeStoredRules(rules: unknown): unknown {
 
 /** Settings added after the first release, with the value that keeps them switched off. */
 const ADDED_THRESHOLDS = {
+  ipBlockMinShare: 0,
+  ipBlockMaxAccounts: DEFAULT_POLICY.thresholds.ipBlockMaxAccounts,
   userBlockSessions: 0,
   userBlockWindowSeconds: DEFAULT_POLICY.thresholds.userBlockWindowSeconds,
   userRestrictedScore: DEFAULT_POLICY.thresholds.userRestrictedScore,
@@ -163,6 +174,8 @@ export function validatePolicyContent(input: unknown): string[] {
     }
     if (!isInt(thresholds.recoveryPoints, 0, 100)) problems.push('thresholds.recoveryPoints must be an integer from 0 to 100');
     if (!isInt(thresholds.ipBlockSessions, 1)) problems.push('thresholds.ipBlockSessions must be an integer of at least 1');
+    if (!isInt(thresholds.ipBlockMinShare, 0, 100)) problems.push('thresholds.ipBlockMinShare must be an integer from 0 to 100');
+    if (!isInt(thresholds.ipBlockMaxAccounts, 0)) problems.push('thresholds.ipBlockMaxAccounts must be an integer of at least 0');
     if (!isInt(thresholds.userBlockSessions, 0)) problems.push('thresholds.userBlockSessions must be an integer of at least 0');
     if (!isInt(thresholds.userRestrictedScore, 0, 100)) problems.push('thresholds.userRestrictedScore must be an integer from 0 to 100');
   }

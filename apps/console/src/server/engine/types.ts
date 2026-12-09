@@ -55,6 +55,8 @@ export interface Thresholds {
   recoveryPoints: number;
   recoveryIntervalSeconds: number;
   ipBlockSessions: number;
+  ipBlockMinShare: number;
+  ipBlockMaxAccounts: number;
   ipBlockWindowSeconds: number;
   ipBlockSeconds: number;
   userBlockSessions: number;

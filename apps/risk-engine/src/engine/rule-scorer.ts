@@ -24,6 +24,7 @@ export class RuleScorer implements EventScorer {
     if (!sid) return;
     // A trusted address (an office, a load tester) is observed but never punished.
     if (event.ip && policy.allowlist.ips.includes(event.ip)) return;
+    if (event.ip) await this.scores.noteAccountOnIp(event.ip, sid, event.sub, policy, Date.now());
     // Nothing can change for a revoked session, so do not spend work on it.
     if (await this.scores.isRevoked(sid)) return;
 
@@ -63,7 +64,7 @@ export class RuleScorer implements EventScorer {
         expiresAt: expiresAt(policy.thresholds.userRestrictedSeconds),
       });
     }
-    if (event.ip && (await this.scores.registerBlockedSession(event.ip, sid, policy, now.getTime()))) {
+    if (event.ip && (await this.scores.registerBlockedSession(event.ip, sid, policy, now.getTime(), event.sub))) {
       await this.enforcement.ipBlocked({
         ip: event.ip,
         sid,

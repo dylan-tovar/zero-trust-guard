@@ -2,6 +2,10 @@
 
 The analyst behind `@dylantovar/zero-trust-guard`. It works in the background, never on the request path: it ingests the SDK's events, scores each session from 0 to 100, blocks and revokes the critical ones, keeps an audit trail that cannot be rewritten silently, and sends a signed webhook when it blocks.
 
+## Shared addresses
+
+An office, a university or a mobile network puts many users behind one IP. The engine blocks an address only when `ipBlockSessions` different users from it (3) were blocked within `ipBlockWindowSeconds` **and** they are at least `ipBlockMinShare` percent (50) of the users seen there, or when `ipBlockMaxAccounts` of them (20) were blocked whatever the share. A session without a user counts as one. A policy stored before this existed keeps the old rule (`ipBlockMinShare: 0`).
+
 ## Repeat offenders
 
 A blocked session can simply log in again, so the engine also remembers the user (`sub`, sent by the SDK in `full` mode). When `userBlockSessions` of their sessions (3) are blocked within `userBlockWindowSeconds` (24 h), it writes `restrict:sub:{sub}`: their sessions cannot score above `userRestrictedScore` (50) for `userRestrictedSeconds` (24 h). The account is restricted, not blocked, so a stolen password cannot lock its owner out. A policy stored before this existed keeps it off (`userBlockSessions: 0`) until an operator turns it on.

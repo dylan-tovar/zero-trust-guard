@@ -51,7 +51,7 @@ const base: Policy = {
   reason: null,
   createdAt: '2026-12-07T00:00:00Z',
   rules: Object.fromEntries(RULE_NAMES.map((n) => [n, { enabled: true, points: 10, threshold: 2, windowSeconds: 60 }])) as Policy['rules'],
-  thresholds: { blockBelow: 20, revocationBlockSeconds: 604800, scoreTtlSeconds: 604800, recoveryPoints: 5, recoveryIntervalSeconds: 60, ipBlockSessions: 3, ipBlockWindowSeconds: 3600, ipBlockSeconds: 3600, userBlockSessions: 3, userBlockWindowSeconds: 86400, userRestrictedScore: 50, userRestrictedSeconds: 86400, dedupeTtlSeconds: 3600 },
+  thresholds: { blockBelow: 20, revocationBlockSeconds: 604800, scoreTtlSeconds: 604800, recoveryPoints: 5, recoveryIntervalSeconds: 60, ipBlockSessions: 3, ipBlockMinShare: 50, ipBlockMaxAccounts: 20, ipBlockWindowSeconds: 3600, ipBlockSeconds: 3600, userBlockSessions: 3, userBlockWindowSeconds: 86400, userRestrictedScore: 50, userRestrictedSeconds: 86400, dedupeTtlSeconds: 3600 },
   allowlist: { ips: ['10.0.0.9'] },
 };
 
