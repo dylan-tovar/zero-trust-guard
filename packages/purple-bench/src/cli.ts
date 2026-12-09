@@ -12,11 +12,13 @@ import { gate } from './domain/gate.js';
 import { buildReport, renderMarkdown, type AbuseResult, type Group, type Report } from './report/report.js';
 import { runAbuse, type AbuseSpec } from './scenarios/abuse.js';
 import { runLegit } from './scenarios/legit.js';
+import { runRepeatOffender, runSharedAddress } from './scenarios/memory.js';
 import { runRejections } from './scenarios/rejections.js';
 import { KNOWN_FALSE_NEGATIVES, RESERVED } from './scenarios/reserved.js';
 import { TUNING } from './scenarios/tuning.js';
 
 const USAGE = `Usage: pnpm bench run [options]
+       pnpm bench memory       checks that a repeat offender is remembered and their neighbours are spared
   --suite <name>                 tuning, reserved, known (false negatives only) or all (default)
   --seed <n>                     schedule and choices (default: 20261207)
   --policy <file.json>           publish this policy before each run: { rules, thresholds, allowlist }
@@ -43,6 +45,7 @@ async function main(): Promise<void> {
       help: { type: 'boolean', default: false },
     },
   });
+  if (positionals[0] === 'memory' && !values.help) return memory();
   if (values.help || positionals[0] !== 'run') {
     process.stdout.write(`${USAGE}\n`);
     process.exitCode = values.help ? 0 : 1;
@@ -162,6 +165,30 @@ async function main(): Promise<void> {
       for (const failure of failures) log(`REGRESSION ${failure}`);
       log(failures.length === 0 ? 'smoke check passed' : 'smoke check failed');
       if (failures.length > 0) process.exitCode = 1;
+    }
+  } finally {
+    await harness.dispose();
+  }
+}
+
+/** Pass or fail, no report: each scenario gets fresh services and the default policy. */
+async function memory(): Promise<void> {
+  const config = runConfig(process.env);
+  const fetchImpl = guardedFetch(config.allowedOrigins);
+  const harness = new Harness(config);
+  try {
+    await harness.prepare();
+    const context = { origin: demoOrigin(config), data: await loadDemoData(harness.databaseUrl), fetch: fetchImpl };
+    for (const scenario of [runRepeatOffender, runSharedAddress]) {
+      const stack = await harness.start();
+      try {
+        for (const check of await scenario(context)) {
+          process.stdout.write(`${check.passed ? 'PASS' : 'FAIL'} ${check.name}\n`);
+          if (!check.passed) process.exitCode = 1;
+        }
+      } finally {
+        await stack.stop();
+      }
     }
   } finally {
     await harness.dispose();

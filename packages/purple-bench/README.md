@@ -24,6 +24,8 @@ Ports 3100 and 4100 must be free: the bench starts its own demo API and risk eng
 | `--skip-latency` | Skips k6. |
 | `--smoke` | Short regression check, as CI runs it: tuning only, no k6, exit code 1 if a rejection, a block or the false positives fail. |
 
+`pnpm bench memory` is a separate pass or fail check: one user who keeps logging in again ends up restricted, and three bad users do not lock out the seven who share their address.
+
 `BENCH_DATABASE_URL` and `BENCH_REDIS_URL` override the `pnpm up` defaults.
 
 With Docker only (no Node or k6 on the machine):
