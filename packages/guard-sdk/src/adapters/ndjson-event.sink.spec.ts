@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GuardEventRecord } from '../ports/event-sink';
 import { NdjsonEventSink, type NdjsonSinkOptions } from './ndjson-event.sink';
@@ -42,13 +43,23 @@ describe('NdjsonEventSink', () => {
   afterEach(() => vi.useRealTimers());
 
   describe('what it sends', () => {
-    it('sends the user of the session, and leaves out one the engine would refuse', async () => {
+    it('sends the user of the session, spaces and accents included', async () => {
       const { sink, lines } = setup();
-      sink.emit(record({ eventId: 'e_1', sub: 'auth0|42' }));
-      sink.emit(record({ eventId: 'e_2', sub: 'has a space' }));
+      for (const [i, sub] of ['auth0|42', 'José Pérez', 'CN=Ana Díaz,OU=Ventas'].entries()) sink.emit(record({ eventId: `e_${i}`, sub }));
       await sink.flush();
-      expect(lines(0)[0]).toMatchObject({ sub: 'auth0|42' });
-      expect(lines(0)[1]).not.toHaveProperty('sub');
+      expect(lines(0).map((l) => l.sub)).toEqual(['auth0|42', 'José Pérez', 'CN=Ana Díaz,OU=Ventas']);
+    });
+
+    it('leaves out a user the engine would refuse, and says so once', async () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const { sink, lines } = setup();
+      sink.emit(record({ eventId: 'e_1', sub: 'x'.repeat(257) }));
+      sink.emit(record({ eventId: 'e_2', sub: 'line\nbreak' }));
+      await sink.flush();
+      expect(lines(0).filter((l) => 'sub' in l)).toEqual([]);
+      expect(warn.mock.calls.filter(([m]) => String(m).includes('user id'))).toHaveLength(1);
+      expect(String(warn.mock.calls[0]![0])).not.toContain('xxx');
+      warn.mockRestore();
     });
 
     it('posts NDJSON, one event per line, authenticated with the engine key', async () => {

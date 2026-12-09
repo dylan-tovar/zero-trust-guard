@@ -32,8 +32,8 @@ export interface NdjsonSinkStats {
 }
 
 const ID = /^[A-Za-z0-9_.-]{1,128}$/;
-/** What the engine accepts as a user id: printable ASCII, no spaces. */
-const SUBJECT = /^[\x21-\x7E]{1,256}$/;
+/** What the engine accepts as a user id: up to 256 characters, none of them a control character. */
+const SUBJECT = /^\P{Cc}{1,256}$/u;
 const MAX_BACKOFF_MS = 30_000;
 const REPORT_EVERY_MS = 60_000;
 
@@ -69,6 +69,7 @@ export class NdjsonEventSink implements EventSink {
   private reportedDropped = 0;
   private lastReport = 0;
   private warnedSid = false;
+  private warnedSub = false;
 
   constructor(private readonly options: NdjsonSinkOptions) {
     this.endpoint = `${options.url.replace(/\/+$/, '')}/v1/events`;
@@ -194,11 +195,19 @@ export class NdjsonEventSink implements EventSink {
       }
       sid = undefined;
     }
+    let sub = r.sub;
+    if (sub !== undefined && !SUBJECT.test(sub)) {
+      if (!this.warnedSub) {
+        this.warnedSub = true;
+        this.logger.warn('a user id is empty, longer than 256 characters or has control characters; the risk engine cannot remember that user');
+      }
+      sub = undefined;
+    }
     return {
       eventId: r.eventId ?? randomUUID(),
       ts: r.ts,
       ...(sid !== undefined && { sid }),
-      ...(r.sub !== undefined && SUBJECT.test(r.sub) && { sub: r.sub }),
+      ...(sub !== undefined && { sub }),
       ...(r.ip !== undefined && isIP(r.ip) !== 0 && { ip: r.ip }),
       ...(r.userAgent !== undefined && { userAgent: r.userAgent }),
       method: r.method,

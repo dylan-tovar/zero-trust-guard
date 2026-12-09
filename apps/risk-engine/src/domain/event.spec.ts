@@ -61,3 +61,15 @@ describe('parseEventLine', () => {
     expect(parsed.ok && parsed.event.userAgent).toHaveLength(512);
   });
 });
+
+describe('the user of an event', () => {
+  const line = (sub: string) => JSON.stringify({ eventId: 'e_1', ts: '2026-12-09T00:00:00Z', method: 'GET', path: '/a', status: 200, sub });
+
+  it.each(['auth0|42', 'José Pérez', 'CN=Ana Díaz,OU=Ventas'])('accepts %s', (sub) => {
+    expect(parseEventLine(line(sub))).toMatchObject({ ok: true, event: { sub } });
+  });
+
+  it.each(['', 'x'.repeat(257), 'line\nbreak'])('refuses an empty, oversized or multi-line one', (sub) => {
+    expect(parseEventLine(line(sub))).toEqual({ ok: false, error: 'sub is invalid' });
+  });
+});

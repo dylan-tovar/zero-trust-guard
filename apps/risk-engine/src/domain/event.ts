@@ -34,8 +34,11 @@ export interface GuardEvent {
 export type ParsedEvent = { readonly ok: true; readonly event: GuardEvent } | { readonly ok: false; readonly error: string };
 
 export const ID = /^[A-Za-z0-9_.-]{1,128}$/;
-/** A user id comes from the application's own tokens: any printable ASCII without spaces. */
-const SUBJECT = /^[\x21-\x7E]{1,256}$/;
+/**
+ * A user id comes from the application's own tokens, so it may have spaces or accents. It only ever ends a
+ * Redis key, after a fixed prefix; control characters are refused so it cannot garble logs.
+ */
+const SUBJECT = /^\P{Cc}{1,256}$/u;
 const MAX_LINE_BYTES = 16 * 1024;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
