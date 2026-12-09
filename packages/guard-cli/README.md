@@ -11,10 +11,10 @@ Run it from the root of your project. It shows every change as a diff and asks b
 ## What it does
 
 1. Checks the project is NestJS on Express (Nest 10, 11 or 12) and finds your package manager from its lock file. Anything else: it stops and changes nothing.
-2. Installs the SDK with that package manager (`jose` too in `full` mode). Done **first**: if it fails, no file has been touched.
+2. Installs the SDK with that package manager (`jose` too in `full` mode). Done **first**: if it fails, the CLI writes nothing, though your package manager may already have changed `package.json` or the lock file.
 3. Registers `ZeroTrustModule.forRoot(...)` in your root module by reading the code as a syntax tree, right after `ConfigModule` when you have one. If the module looks unusual (variable `imports`, spreads, comments inside an empty array, syntax errors), it **does not edit the file** and prints the snippet and where to paste it.
 4. Adds the variables to `.env.example` (never duplicating) and, after you confirm, a random `ENGINE_KEY` to `.env`. It only writes the secret if `.env` is in your `.gitignore`, never prints it, and never replaces an existing value.
-5. Creates `docker-compose.zero-trust.yml` with Redis, apart from your own compose file.
+5. Creates `docker-compose.zero-trust.yml` with Redis, apart from your own compose file. If a compose file of your project (or of its monorepo root) already runs Redis, it creates none. If `.env.example` configures Redis with `REDIS_HOST` and no `REDIS_URL`, the generated module builds the URL from `REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD`.
 6. Prints the next steps.
 
 ## Options

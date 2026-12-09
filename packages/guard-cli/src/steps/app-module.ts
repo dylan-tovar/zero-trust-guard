@@ -65,9 +65,17 @@ const leadingWhitespace = (text: string, pos: number) => {
 };
 const startsOwnLine = (text: string, pos: number) => text.slice(text.lastIndexOf('\n', pos - 1) + 1, pos).trim() === '';
 
+/** The Redis URL expression: from the project's own settings when it splits them into host and password. */
+function redisUrl(q: string, hostVariables: boolean): string {
+  if (!hostVariables) return `process.env.REDIS_URL ?? ${q}redis://localhost:6379${q}`;
+  const auth = `\${process.env.REDIS_PASSWORD ? \`:\${encodeURIComponent(process.env.REDIS_PASSWORD)}@\` : ${q}${q}}`;
+  const address = `\${process.env.REDIS_HOST ?? ${q}localhost${q}}:\${process.env.REDIS_PORT ?? 6379}`;
+  return `process.env.REDIS_URL ?? \`redis://${auth}${address}\``;
+}
+
 /** Renders the `forRoot` call and re-indents it with the file's indentation unit. */
-async function renderCall(mode: Mode, q: string, unit: string, eol: string, continuationIndent: string) {
-  const raw = (await renderTemplate('zero-trust-module.ts.ejs', { mode, q })).trimEnd().split('\n');
+async function renderCall(mode: Mode, q: string, unit: string, eol: string, continuationIndent: string, hostVariables: boolean) {
+  const raw = (await renderTemplate('zero-trust-module.ts.ejs', { mode, q, redisUrl: redisUrl(q, hostVariables) })).trimEnd().split('\n');
   return raw
     .map((line, i) => {
       const spaces = /^ */.exec(line)![0].length;
@@ -107,7 +115,7 @@ function importEdits(sf: SourceFile, text: string, needed: NeededImport[], q: st
   return edits;
 }
 
-async function moduleEdits(sf: SourceFile, text: string, className: string | undefined, mode: Mode, eol: string, q: string): Promise<Edit[]> {
+async function moduleEdits(sf: SourceFile, text: string, className: string | undefined, mode: Mode, eol: string, q: string, hostVariables: boolean): Promise<Edit[]> {
   const { SyntaxKind } = await import('ts-morph');
   const classes = sf.getClasses().filter((c) => c.getDecorator('Module'));
   const target = className ? classes.find((c) => c.getName() === className) : undefined;
@@ -129,7 +137,7 @@ async function moduleEdits(sf: SourceFile, text: string, className: string | und
   const importsProp = props.find((p) => p.isKind(SyntaxKind.PropertyAssignment) && p.getName() === 'imports') ?? props.find((p) => p.getKind() === SyntaxKind.ShorthandPropertyAssignment && (p as { getName(): string }).getName() === 'imports');
   const propIndent = importsProp ? leadingWhitespace(text, importsProp.getStart()) : firstIndent;
   const elemIndent = propIndent + unit;
-  const call = await renderCall(mode, q, unit, eol, elemIndent);
+  const call = await renderCall(mode, q, unit, eol, elemIndent, hostVariables);
   const body = (pad: string) => `[${eol}${elemIndent}${call},${eol}${pad}]`;
 
   if (!importsProp) {
@@ -155,7 +163,7 @@ async function moduleEdits(sf: SourceFile, text: string, className: string | und
   const ownLines = elements.every((e) => startsOwnLine(text, e.getStart()));
   if (array.getStartLineNumber() !== array.getEndLineNumber() && ownLines) {
     const indent = leadingWhitespace(text, anchor.getStart());
-    const inline = await renderCall(mode, q, unit, eol, indent);
+    const inline = await renderCall(mode, q, unit, eol, indent, hostVariables);
     return [{ start: anchor.getEnd(), end: anchor.getEnd(), text: `,${eol}${indent}${inline}` }];
   }
   if (hasComments) throw new Unsafe('the `imports` array contains comments');
@@ -164,9 +172,9 @@ async function moduleEdits(sf: SourceFile, text: string, className: string | und
   return [{ start: array.getStart(), end: array.getEnd(), text: `[${eol}${items.map((i) => `${elemIndent}${i},`).join(eol)}${eol}${propIndent}]` }];
 }
 
-async function manualNote(root: string, file: string | undefined, mode: Mode, reason: string): Promise<string> {
+async function manualNote(root: string, file: string | undefined, mode: Mode, reason: string, hostVariables: boolean): Promise<string> {
   const q = "'";
-  const call = await renderCall(mode, q, '  ', '\n', '    ');
+  const call = await renderCall(mode, q, '  ', '\n', '    ', hostVariables);
   const imports = neededImports(mode).map((n) => `import { ${n.name} } from ${q}${n.module}${q};`).join('\n');
   const where = file ? `the \`imports\` array of @Module in ${relative(root, file)}` : 'the `imports` array of your root module';
   return `Could not register the module automatically (${reason}). Add this to ${where}:\n\n${imports}\n\n@Module({\n  imports: [\n    ${call},\n  ],\n})\n`;
@@ -178,16 +186,16 @@ async function manualNote(root: string, file: string | undefined, mode: Mode, re
  * leaves the file alone and returns a `manual` action holding the snippet.
  * Every other byte of the file is preserved: edits are exact text insertions.
  */
-export async function planAppModule(input: { root: string; mode: Mode }): Promise<FileAction> {
-  const { root, mode } = input;
+export async function planAppModule(input: { root: string; mode: Mode; hostVariables?: boolean }): Promise<FileAction> {
+  const { root, mode, hostVariables = false } = input;
   const located = await locateRootModule(root);
   const base = { id: 'app-module', description: 'Register ZeroTrustModule in the root module' } as const;
   if (!located) {
-    return { ...base, path: join(root, 'src/app.module.ts'), status: 'manual', note: await manualNote(root, undefined, mode, 'no root module found') };
+    return { ...base, path: join(root, 'src/app.module.ts'), status: 'manual', note: await manualNote(root, undefined, mode, 'no root module found', hostVariables) };
   }
   const { path } = located;
   const text = await readFile(path, 'utf8');
-  const manual = async (reason: string): Promise<FileAction> => ({ ...base, path, status: 'manual', note: await manualNote(root, path, mode, reason) });
+  const manual = async (reason: string): Promise<FileAction> => ({ ...base, path, status: 'manual', note: await manualNote(root, path, mode, reason, hostVariables) });
 
   const project = await createProject();
   const sf = project.createSourceFile('root.module.ts', text);
@@ -204,7 +212,7 @@ export async function planAppModule(input: { root: string; mode: Mode }): Promis
 
   let edits: Edit[];
   try {
-    edits = [...(await moduleEdits(sf, text, located.className, mode, eol, q)), ...importEdits(sf, text, neededImports(mode), q, eol)];
+    edits = [...(await moduleEdits(sf, text, located.className, mode, eol, q, hostVariables)), ...importEdits(sf, text, neededImports(mode), q, eol)];
   } catch (error) {
     if (error instanceof Unsafe) return manual(error.message);
     throw error;

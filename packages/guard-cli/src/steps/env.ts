@@ -44,10 +44,10 @@ function appendLines(text: string, lines: readonly string[]): string {
   return `${text}${separator}${lines.join(eol)}${eol}`;
 }
 
-function planExample(root: string, text: string | undefined, mode: Mode): FileAction {
+function planExample(root: string, text: string | undefined, mode: Mode, hostVariables: boolean): FileAction {
   const path = join(root, '.env.example');
   const current = text ?? '';
-  const missing = envVariables(mode).filter((v) => !hasVariable(current, v.name));
+  const missing = envVariables(mode).filter((v) => !(hostVariables && v.name === 'REDIS_URL') && !hasVariable(current, v.name));
   if (missing.length === 0) {
     return { id: 'env-example', description: 'Add variables to .env.example', path, status: 'skip', note: 'already has every variable' };
   }
@@ -113,9 +113,11 @@ export async function planEnv(input: {
   root: string;
   mode: Mode;
   randomKey?: () => string;
+  /** The project already configures Redis with `REDIS_HOST`, so no `REDIS_URL` is added. */
+  hostVariables?: boolean;
 }): Promise<FileAction[]> {
   const random = input.randomKey ?? (() => randomBytes(32).toString('hex'));
   const example = await readIfExists(join(input.root, '.env.example'));
   const env = await readIfExists(join(input.root, '.env'));
-  return [planExample(input.root, example, input.mode), await planEngineKey(input.root, env, random)];
+  return [planExample(input.root, example, input.mode, input.hostVariables ?? false), await planEngineKey(input.root, env, random)];
 }

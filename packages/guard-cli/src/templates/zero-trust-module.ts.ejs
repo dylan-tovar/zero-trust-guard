@@ -1,6 +1,6 @@
 ZeroTrustModule.forRoot({
   mode: <%- q %><%- mode %><%- q %>,
-  redis: { url: process.env.REDIS_URL ?? <%- q %>redis://localhost:6379<%- q %> },
+  redis: { url: <%- redisUrl %> },
   riskEngine: { url: process.env.ENGINE_URL ?? <%- q %><%- q %>, apiKey: process.env.ENGINE_KEY ?? <%- q %><%- q %> },
   publicOrigin: process.env.PUBLIC_ORIGIN || undefined,
 <% if (mode === 'full') { -%>

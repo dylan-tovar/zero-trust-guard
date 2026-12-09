@@ -20,3 +20,4 @@ Fix what the first external integration found, and let a browser keep the DPoP k
 ## Log
 
 - L1: "ok vamos a arreglar los bugs y otra cosa que quiero es que la private key que generamos la guardemos en un lugar seguro tal vez como cookie segura o algo asi. o como una cryptokey en indexeddb, se puede?"
+- L2 (evidence): T1 e618a9d, SDK 180/180. T2-T3: CLI 106/106 (4 new tests red first), lint, build, pack of 0.1.1 and `docker compose config` clean. Not verified: the client bundled in a real browser; the engine against an external app with the new compose variables; the generated REDIS_HOST module compiled in a real project.

@@ -1,6 +1,6 @@
 {
   "name": "@dylantovar/zero-trust-guard-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sets up @dylantovar/zero-trust-guard in a NestJS project: installs the SDK, registers the module in observe mode and generates the env vars and a Redis compose file.",
   "license": "MIT",
   "repository": {

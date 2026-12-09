@@ -10,6 +10,7 @@ import { ApplyError, applyFileActions } from '../steps/apply.js';
 import { planCompose } from '../steps/compose.js';
 import { planEnv } from '../steps/env.js';
 import { planInstall } from '../steps/install.js';
+import { detectRedis, type ExistingRedis } from '../steps/redis.js';
 
 /** Everything with side effects, injectable so the whole command can be tested. */
 export interface InitDeps {
@@ -37,9 +38,11 @@ export function defaultDeps(): InitDeps {
   };
 }
 
-function nextSteps(options: InitOptions): string[] {
+function nextSteps(options: InitOptions, redis: ExistingRedis): string[] {
   const steps = [
-    'Start Redis:  docker compose -f docker-compose.zero-trust.yml up -d',
+    redis.composeFile
+      ? `Start your own Redis (${redis.composeFile}).`
+      : 'Start Redis:  docker compose -f docker-compose.zero-trust.yml up -d',
     'Copy the variables from .env.example into your .env (ENGINE_KEY is already there if it was generated).',
   ];
   if (options.mode === 'full') {
@@ -52,6 +55,9 @@ function nextSteps(options: InitOptions): string[] {
         ? 'Nothing is rejected yet: the events mark what would be. Move to rate-limit or full when they look right.'
         : 'Blocks and rate limits are enforced; tokens and DPoP are not required yet.',
     );
+  }
+  if (options.mode !== 'full') {
+    steps.push('To score sessions with the risk engine, set `sessionId: (req) => ...` in ZeroTrustModule: without it no session is scored.');
   }
   return steps.map((s, i) => `  ${i + 1}. ${s}`);
 }
@@ -74,10 +80,12 @@ export async function runInit(options: InitOptions, deps: InitDeps = defaultDeps
 
   // 1. Plan everything in memory. Nothing is written until the user agrees.
   const install = planInstall(project, options);
+  const redis = await detectRedis(root);
+  const { hostVariables } = redis;
   const actions: FileAction[] = [
-    await planAppModule({ root, mode: options.mode }),
-    ...(await planEnv({ root, mode: options.mode, randomKey: deps.randomKey })),
-    await planCompose({ root, mode: options.mode }),
+    await planAppModule({ root, mode: options.mode, hostVariables }),
+    ...(await planEnv({ root, mode: options.mode, randomKey: deps.randomKey, hostVariables })),
+    await planCompose({ root, mode: options.mode, existingRedis: redis.composeFile }),
   ];
   say('');
   for (const line of renderPreview(root, actions, install)) say(line);
@@ -114,12 +122,13 @@ export async function runInit(options: InitOptions, deps: InitDeps = defaultDeps
     approved.push(action);
   }
 
-  // 3. Install first: if it fails, no file has been touched.
+  // 3. Install first: if it fails, this tool has written nothing.
   if (install.status === 'run') {
     say(chalk.cyan(`Running: ${install.command} ${install.args!.join(' ')}`));
     const code = await deps.exec(install.command!, install.args!, root);
     if (code !== 0) {
-      deps.error(chalk.red(`✖ Package install failed (exit ${code}). No files were changed.`));
+      deps.error(chalk.red(`✖ Package install failed (exit ${code}).`));
+      deps.error('This tool wrote nothing, but your package manager may have changed package.json, the lock file or its settings. Check `git status`, fix the error and run init again.');
       return 1;
     }
   }
@@ -136,6 +145,6 @@ export async function runInit(options: InitOptions, deps: InitDeps = defaultDeps
 
   say('');
   say(chalk.bold('Next steps:'));
-  for (const line of nextSteps(options)) say(line);
+  for (const line of nextSteps(options, redis)) say(line);
   return 0;
 }
