@@ -19,3 +19,5 @@ export { NdjsonEventSink } from './adapters/ndjson-event.sink';
 export type { NdjsonSinkOptions, NdjsonSinkStats } from './adapters/ndjson-event.sink';
 export { FanOutEventSink } from './adapters/fan-out-event.sink';
 export { ZERO_TRUST_EVENT_SINK } from './nest/tokens';
+export { EventStreamSink, eventStreamKey } from './adapters/event-stream.sink';
+export type { EventStreamSinkOptions, EventStreamSinkStats } from './adapters/event-stream.sink';

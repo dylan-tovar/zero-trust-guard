@@ -66,6 +66,12 @@ export interface ZeroTrustOptions {
    * `false` turns it off.
    */
   readonly readiness?: false | { readonly retentionHours?: number };
+  /**
+   * Keeps the last events in a capped Redis Stream (`<keyPrefix>events`) so `guard-cli events` can show which
+   * requests a stricter mode would reject. Off by default. `ip`, `sid`, `userAgent` and `jkt` are left out unless
+   * `includeIdentifiers` is true. `maxLen` is approximate (default 10000).
+   */
+  readonly eventStream?: false | { readonly maxLen?: number; readonly includeIdentifiers?: boolean };
   readonly dpop?: {
     readonly iatToleranceSeconds?: number;
     readonly jtiTtlSeconds?: number;
@@ -84,6 +90,7 @@ export interface ResolvedOptions {
   readonly eventSink?: EventSink;
   readonly accessToken?: NonNullable<ZeroTrustOptions['accessToken']>;
   readonly readiness: false | { readonly retentionHours: number };
+  readonly eventStream: false | { readonly maxLen: number; readonly includeIdentifiers: boolean };
   readonly rate: { readonly limit: number; readonly windowSeconds: number; readonly ipLimit: number };
   readonly dpop: {
     readonly iatToleranceSeconds: number;

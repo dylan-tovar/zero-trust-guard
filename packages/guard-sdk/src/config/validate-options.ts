@@ -61,6 +61,14 @@ export function validateOptions(options: ZeroTrustOptions): ResolvedOptions {
       ? (false as const)
       : { retentionHours: boundedHours(options.readiness?.retentionHours ?? 168, 'readiness.retentionHours') };
 
+  const eventStream =
+    options.eventStream === undefined || options.eventStream === false
+      ? (false as const)
+      : {
+          maxLen: positiveInt(options.eventStream.maxLen ?? 10_000, 'eventStream.maxLen'),
+          includeIdentifiers: options.eventStream.includeIdentifiers ?? false,
+        };
+
   const publicOrigin = options.publicOrigin === undefined ? undefined : normalizeOrigin(options.publicOrigin);
 
   if (options.accessToken) {
@@ -83,6 +91,7 @@ export function validateOptions(options: ZeroTrustOptions): ResolvedOptions {
     eventSink: options.eventSink,
     accessToken: options.accessToken,
     readiness,
+    eventStream,
     rate,
     dpop: { iatToleranceSeconds, jtiTtlSeconds, algorithms },
   };

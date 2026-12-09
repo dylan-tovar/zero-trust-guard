@@ -148,6 +148,7 @@ await client.fetch(`${origin}/orders/1`);
 | `rate` | `limit 100`, `windowSeconds 60` | `ipLimit` (default `limit * 10`) is an in-memory per-IP pre-limit |
 | `dpop` | `±60 s`, `jtiTtl 150 s`, `ES256` | the `jti` TTL must cover the whole `iat` window |
 | `onEngineDown` | `fail-closed-sensitive` | |
+| `eventStream` | off | `false`, or `{ maxLen, includeIdentifiers }`. Keeps the last events in a capped Redis Stream for `guard-cli events`; see below |
 | `readiness` | on, 168 h | `false`, or `{ retentionHours }` (1 to 720). Counters for `guard-cli readiness`; see below |
 | `eventSink` | logger, plus the engine when `riskEngine` is set | receives one record per request; a custom sink replaces both |
 | `riskEngine` | | `{ url, apiKey }` of the risk engine: events are sent to `<url>/v1/events`. Empty values mean "no engine" |
@@ -189,3 +190,14 @@ By default the guard keeps a few counters in its own Redis, one hash per UTC hou
 They are added in memory and written in one pipeline every few seconds, never on the request path. If Redis fails, that interval's counts are dropped and requests are not affected. They are written whatever `eventSink` you set. Turn them off with `readiness: false`.
 
 Read them with `npx @dylantovar/zero-trust-guard-cli readiness`.
+
+## Event stream
+
+The counters say how many requests a stricter mode would reject. To see *which* ones, turn on the stream: `eventStream: {}` keeps the last events in a Redis Stream (`<keyPrefix>events`) in the guard's own Redis.
+
+- **Capped.** `maxLen` (default 10000) is approximate: Redis trims the oldest entries past it, so memory never grows with traffic.
+- **No identifiers.** `ip`, `sid`, `userAgent` and `jkt` are left out unless you set `includeIdentifiers: true`. Tokens, proofs and query strings never reach any sink.
+- **Off the request path.** Events are buffered in memory and written in one pipeline every couple of seconds. If Redis fails, or the buffer (5000 events) fills, events are dropped and requests are not affected. It is a window onto recent traffic, not an audit log.
+- **Off by default**, and written whatever `eventSink` you set.
+
+Read it with `npx @dylantovar/zero-trust-guard-cli events --would-reject --since 6h`.

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { Command, Option } from 'commander';
 import { DEFAULT_DEMO_DIR, DEFAULT_REGISTRY, DEMO_TAG, defaultDemoDeps, runDemo } from './commands/demo.js';
+import { defaultEventsDeps, parseSince, runEvents } from './commands/events.js';
 import { runInit } from './commands/init.js';
 import { defaultReadinessDeps, runReadiness } from './commands/readiness.js';
 import { MODES, parseMode } from './options.js';
@@ -39,6 +40,25 @@ program
   .action(async (opts) => {
     const redisUrl: string = opts.redisUrl ?? process.env.REDIS_URL ?? 'redis://localhost:6379';
     process.exitCode = await runReadiness({ redisUrl, prefix: opts.prefix, hours: opts.hours, json: opts.json }, defaultReadinessDeps(redisUrl));
+  });
+
+program
+  .command('events')
+  .description('List recent requests the guard stored (needs `eventStream` on): which ones a stricter mode would reject, and why')
+  .option('--redis-url <url>', "the guard's Redis (default: $REDIS_URL, else redis://localhost:6379)")
+  .option('--prefix <prefix>', "the guard's redis.keyPrefix", '')
+  .option('--since <duration>', 'how far back to look: 30m, 6h, 2d', '1h')
+  .option('--would-reject', 'only requests the current mode let through that a stricter mode would reject', false)
+  .option('--reason <reason>', 'only this reason (e.g. dpop_required)')
+  .option('--route <text>', 'only routes containing this text (e.g. "POST /orders")')
+  .option('--limit <n>', 'how many to show', (value) => Number(value), 50)
+  .option('--json', 'print the events as JSON', false)
+  .action(async (opts) => {
+    const redisUrl: string = opts.redisUrl ?? process.env.REDIS_URL ?? 'redis://localhost:6379';
+    process.exitCode = await runEvents(
+      { redisUrl, prefix: opts.prefix, sinceMinutes: parseSince(opts.since), wouldReject: opts.wouldReject, reason: opts.reason, route: opts.route, limit: opts.limit, json: opts.json },
+      defaultEventsDeps(redisUrl),
+    );
   });
 
 const demo = program

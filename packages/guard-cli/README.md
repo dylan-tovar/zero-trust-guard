@@ -94,3 +94,21 @@ node packages/guard-cli/scripts/verify-external.mjs                 # observe
 node packages/guard-cli/scripts/verify-external.mjs --mode full     # compile check
 node packages/guard-cli/scripts/verify-external.mjs --project ../my-app   # a COPY of your project
 ```
+
+## events
+
+```bash
+npx @dylantovar/zero-trust-guard-cli events --would-reject --since 6h
+```
+
+Lists the recent requests the guard stored, newest first, so you can see exactly which ones a stricter mode would reject and why. It needs `eventStream: {}` in `ZeroTrustModule.forRoot` (off by default; see the SDK README).
+
+| Option | |
+| --- | --- |
+| `--would-reject` | only requests the current mode let through that a stricter mode would reject |
+| `--reason <reason>` | only this reason, e.g. `dpop_required` |
+| `--route <text>` | only routes containing this text, e.g. `"POST /orders"` |
+| `--since <duration>` | how far back: `30m`, `6h`, `2d` (default `1h`) |
+| `--limit <n>` | how many to show (default 50, at most 1000) |
+| `--json` | print the events as JSON |
+| `--redis-url`, `--prefix` | the guard's Redis and `redis.keyPrefix`, as in `readiness` |
