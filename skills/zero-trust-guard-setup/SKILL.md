@@ -4,7 +4,7 @@ description: "Trigger: install or debug zero-trust-guard, DPoP in NestJS, protec
 license: MIT
 metadata:
   author: "dylan-tovar"
-  version: "1.1"
+  version: "1.2"
 ---
 
 ## Activation Contract
@@ -30,6 +30,7 @@ Load when a NestJS project adds, configures, tightens or debugs `@dylantovar/zer
 | Tokens are HS256 | `observe`/`rate-limit` only; use `assets/session-id.ts`. `full` needs an asymmetric issuer |
 | Reverse proxy or load balancer | Configure Express `trust proxy` before `rate-limit` |
 | Webhooks from third parties | `@Public()`; check their volume against the IP limits |
+| Wants to see it work before integrating | Suggest `npx @dylantovar/zero-trust-guard-cli demo`: about a minute, needs Docker and free ports 3000, 3001 and 4000. It is separate from the user's project; stop it with `demo down` |
 | Asks whether it is safe to move up | Run `readiness` (step 8); `UNKNOWN` means not enough traffic, say so |
 | Wants `full` | Follow every gate in `references/full-mode.md` |
 | Wants scores, blocks, console | Follow `references/engine.md` |

@@ -26,7 +26,7 @@ const program = new Command()
     'after',
     `
 ${chalk.bold('Examples')}
-  ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli demo        ${chalk.dim('try it in 5 minutes, needs Docker')}
+  ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli demo        ${chalk.dim('try it in about a minute, needs Docker')}
   ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli init        ${chalk.dim('add the guard to this project')}
   ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli readiness   ${chalk.dim('is it safe to move to the next mode?')}
 `,

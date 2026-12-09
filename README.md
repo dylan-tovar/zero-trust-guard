@@ -12,7 +12,7 @@ A stolen Bearer token works from anywhere, and a valid signature says nothing ab
 
 > **Status:** early stage (0.x), maintained by one person, and not externally audited. Read [what it does not do](#what-it-does-not-do) and the [security policy](SECURITY.md) before relying on it in production.
 
-**Jump to:** [Try it](#try-it-in-5-minutes) · [Add it to your API](#add-it-to-your-api) · [Full mode](#enforce-full-mode) · [Scoring and console](#add-scoring-and-the-console) · [Testing](#test-it) · [Troubleshooting](#troubleshooting)
+**Jump to:** [Try it](#try-it-in-a-minute) · [Add it to your API](#add-it-to-your-api) · [Full mode](#enforce-full-mode) · [Scoring and console](#add-scoring-and-the-console) · [Testing](#test-it) · [Troubleshooting](#troubleshooting)
 
 ## How it works
 
@@ -31,7 +31,7 @@ flowchart LR
 
 The guard decides inside the request using Redis. The engine scores behaviour in the background, so telemetry never delays a response.
 
-## Try it in 5 minutes
+## Try it in a minute
 
 You only need Docker.
 
@@ -39,7 +39,7 @@ You only need Docker.
 npx @dylantovar/zero-trust-guard-cli demo
 ```
 
-It starts everything, creates the console user `ana` with a random password, prints it and opens the lab. The first run downloads the images.
+It starts everything from prebuilt images, creates the console user `ana` with a random password, prints it and opens the lab. That takes about a minute: the first run also downloads the images.
 
 | Open | What you do there |
 | --- | --- |
@@ -188,7 +188,7 @@ All options, headers and reason codes: [SDK documentation](packages/guard-sdk/RE
 
 ## Add scoring and the console
 
-The guard works alone. The risk engine adds behaviour scoring, automatic blocks, audit and the console. Images are published only for the [demo](#try-it-in-5-minutes), so to run the engine next to your own app, build it from a clone of this repository:
+The guard works alone. The risk engine adds behaviour scoring, automatic blocks, audit and the console. Images are published only for the [demo](#try-it-in-a-minute), so to run the engine next to your own app, build it from a clone of this repository:
 
 ```bash
 # in the zero-trust-guard clone
