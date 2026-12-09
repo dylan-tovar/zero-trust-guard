@@ -24,31 +24,32 @@ function colorizeDiff(patch: string): string[] {
  * else shows a diff. Returns lines so callers can print or test them.
  */
 export function renderPreview(root: string, actions: readonly FileAction[], install: InstallPlan): string[] {
-  const lines: string[] = [chalk.bold('Planned changes:')];
+  const lines: string[] = [`  ${chalk.bold('Planned changes')}`, ''];
+  const pathOf = (action: FileAction) => relative(root, action.path) || action.path;
+  const width = Math.max(7, ...actions.map((action) => pathOf(action).length));
 
   if (install.status === 'run') {
-    lines.push(`  ${chalk.green('+')} install  ${install.command} ${install.args!.join(' ')}`);
+    lines.push(`  ${chalk.green('+')} ${'install'.padEnd(6)}  ${'packages'.padEnd(width)}  ${chalk.gray(`${install.command} ${install.args!.join(' ')}`)}`);
   } else {
-    lines.push(`  ${chalk.gray('=')} install  ${chalk.gray(`skipped: ${install.note}`)}`);
+    lines.push(`  ${chalk.gray('=')} ${'install'.padEnd(6)}  ${'packages'.padEnd(width)}  ${chalk.gray(`skipped: ${install.note}`)}`);
   }
 
   for (const action of actions) {
-    const path = relative(root, action.path) || action.path;
-    lines.push(`  ${color[action.status](MARK[action.status])} ${action.status.padEnd(6)} ${path}  ${chalk.gray(action.description)}`);
+    lines.push(`  ${color[action.status](MARK[action.status])} ${color[action.status](action.status.padEnd(6))}  ${pathOf(action).padEnd(width)}  ${chalk.gray(action.description)}`);
     if (action.status === 'skip' && action.note) lines.push(`      ${chalk.gray(action.note)}`);
   }
 
   for (const action of actions) {
-    const path = relative(root, action.path) || action.path;
+    const path = pathOf(action);
     if (action.status === 'create' || action.status === 'update') {
-      lines.push('', chalk.bold(path));
+      lines.push('', `  ${chalk.bold(path)}`);
       if (action.secret) {
-        lines.push(chalk.gray('  (content hidden: it holds a secret)'));
+        lines.push(chalk.gray('    (content hidden: it holds a secret)'));
       } else {
-        lines.push(...colorizeDiff(createTwoFilesPatch(path, path, action.before ?? '', action.after ?? '', '', '', { context: 2 })));
+        lines.push(...colorizeDiff(createTwoFilesPatch(path, path, action.before ?? '', action.after ?? '', '', '', { context: 2 })).map((line) => `    ${line}`));
       }
     } else if (action.status === 'manual' && action.note) {
-      lines.push('', chalk.red.bold(`Manual step: ${path}`), action.note);
+      lines.push('', `  ${chalk.red.bold(`Manual step: ${path}`)}`, `    ${action.note}`);
     }
   }
   return lines;

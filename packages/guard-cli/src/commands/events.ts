@@ -1,5 +1,6 @@
 import chalk from 'chalk';
 import { Redis } from 'ioredis';
+import { header, sym } from '../ui.js';
 
 export interface EventsOptions {
   readonly redisUrl: string;
@@ -62,11 +63,11 @@ interface StoredEvent {
 
 export async function runEvents(options: EventsOptions, deps: EventsDeps): Promise<number> {
   if (!Number.isInteger(options.limit) || options.limit < 1 || options.limit > MAX_LIMIT) {
-    deps.error(chalk.red(`--limit must be a whole number between 1 and ${MAX_LIMIT}.`));
+    deps.error(`${sym.fail} --limit must be a whole number between 1 and ${MAX_LIMIT}.`);
     return 1;
   }
   if (!Number.isFinite(options.sinceMinutes) || options.sinceMinutes <= 0) {
-    deps.error(chalk.red('--since must be a positive duration such as 30m, 6h or 2d.'));
+    deps.error(`${sym.fail} --since must be a positive duration such as 30m, 6h or 2d.`);
     return 1;
   }
 
@@ -75,7 +76,7 @@ export async function runEvents(options: EventsOptions, deps: EventsDeps): Promi
   try {
     raw = await deps.readEvents(`${options.prefix}events`, sinceMs, SCAN_LIMIT);
   } catch {
-    deps.error(chalk.red(`Could not read Redis at ${describe(options.redisUrl)}. Is it running, and is this the Redis your guard uses?`));
+    deps.error(`${sym.fail} Could not read Redis at ${describe(options.redisUrl)}. Is it running, and is this the Redis your guard uses?`);
     return 1;
   }
 
@@ -86,18 +87,25 @@ export async function runEvents(options: EventsOptions, deps: EventsDeps): Promi
     deps.log(JSON.stringify(shown, null, 2));
     return 0;
   }
+  for (const line of header('events')) deps.log(line);
   if (raw.length === 0) {
-    deps.log(`No stored events found with the key prefix "${options.prefix}".`);
-    deps.log('Turn the stream on with `eventStream: {}` in the guard options, use the same redis.keyPrefix (--prefix), and let it serve traffic.');
+    deps.log(`  ${sym.warn} No stored events found with the key prefix "${options.prefix}".`);
+    deps.log(chalk.dim('    Turn the stream on with `eventStream: {}` in the guard options, use the same redis.keyPrefix (--prefix),'));
+    deps.log(chalk.dim('    and let it serve traffic.'));
+    deps.log('');
     return 0;
   }
   if (shown.length === 0) {
-    deps.log(`${raw.length} stored events in the window, none match.`);
+    deps.log(`  ${sym.info} ${raw.length} stored events in the window, none match.`);
+    deps.log('');
     return 0;
   }
 
-  for (const e of shown) deps.log(format(e));
-  deps.log(chalk.dim(`${shown.length} of ${matches.length} matching events (${raw.length} in the window), newest first.`));
+  const width = Math.min(40, Math.max(...shown.map((e) => `${e.method} ${e.route ?? e.path}`.length)));
+  for (const e of shown) deps.log(format(e, width));
+  deps.log('');
+  deps.log(chalk.dim(`  ${shown.length} of ${matches.length} matching events (${raw.length} in the window), newest first.`));
+  deps.log('');
   return 0;
 }
 
@@ -117,10 +125,16 @@ function keep(e: StoredEvent, o: EventsOptions): boolean {
   return true;
 }
 
-function format(e: StoredEvent): string {
-  const verdict = e.decision === 'reject' ? chalk.red(`rejected ${e.reason ?? ''}`.trim()) : e.would_reject ? chalk.yellow(`would reject ${e.would_reject_reason ?? ''}`.trim()) : chalk.dim('allowed');
-  const status = e.status === undefined ? '' : ` ${e.status}`;
-  return `${e.ts}  ${`${e.method} ${e.route ?? e.path}`.padEnd(32)} ${(e.auth_scheme ?? 'none').padEnd(7)} ${verdict}${status}`;
+function format(e: StoredEvent, routeWidth: number): string {
+  const verdict =
+    e.decision === 'reject'
+      ? `${sym.fail} ${chalk.red(`rejected ${e.reason ?? ''}`.trim())}`
+      : e.would_reject
+        ? `${sym.warn} ${chalk.yellow(`would reject ${e.would_reject_reason ?? ''}`.trim())}`
+        : `${sym.ok} ${chalk.dim('allowed')}`;
+  const status = e.status === undefined ? '' : chalk.dim(` ${e.status}`);
+  const time = chalk.dim(e.ts.replace('T', ' ').replace(/(\.\d+)?Z$/, ''));
+  return `  ${time}  ${`${e.method} ${e.route ?? e.path}`.padEnd(routeWidth)}  ${chalk.dim((e.auth_scheme ?? 'none').padEnd(6))}  ${verdict}${status}`;
 }
 
 /** The URL for messages, without the credentials in it. */

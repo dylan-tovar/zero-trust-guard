@@ -11,6 +11,7 @@ import { planCompose } from '../steps/compose.js';
 import { planEnv } from '../steps/env.js';
 import { planInstall } from '../steps/install.js';
 import { detectRedis, type ExistingRedis } from '../steps/redis.js';
+import { failureTail, header, step, sym } from '../ui.js';
 
 /** Everything with side effects, injectable so the whole command can be tested. */
 export interface InitDeps {
@@ -21,9 +22,14 @@ export interface InitDeps {
   /** Runs a command in `cwd` and resolves with its exit code. */
   readonly exec: (command: string, args: readonly string[], cwd: string) => Promise<number>;
   readonly randomKey?: () => string;
+  /** Shows progress while `work` runs. Without it the work just runs. */
+  readonly step?: <T>(label: string, work: () => Promise<T>, isOk?: (result: T) => boolean) => Promise<T>;
+  /** The output of the last command that failed, once. Printed under the error, after the spinner is gone. */
+  readonly failureOutput?: () => string;
 }
 
 export function defaultDeps(): InitDeps {
+  let failure = '';
   return {
     isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     log: (line) => console.log(line),
@@ -31,10 +37,23 @@ export function defaultDeps(): InitDeps {
     confirm: async (message) => (await import('@inquirer/prompts')).confirm({ message, default: true }),
     exec: (command, args, cwd) =>
       new Promise((resolveExit) => {
-        const child = spawn(command, [...args], { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+        // The output is kept, not streamed: the spinner owns the terminal. It is shown only if the command fails.
+        const child = spawn(command, [...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
+        const output: Buffer[] = [];
+        child.stdout?.on('data', (chunk: Buffer) => output.push(chunk));
+        child.stderr?.on('data', (chunk: Buffer) => output.push(chunk));
         child.on('error', () => resolveExit(127));
-        child.on('exit', (code) => resolveExit(code ?? 1));
+        child.on('close', (code) => {
+          if (code !== 0) failure = Buffer.concat(output).toString('utf8');
+          resolveExit(code ?? 1);
+        });
       }),
+    step,
+    failureOutput: () => {
+      const text = failure;
+      failure = '';
+      return text;
+    },
   };
 }
 
@@ -59,24 +78,25 @@ function nextSteps(options: InitOptions, redis: ExistingRedis): string[] {
   if (options.mode !== 'full') {
     steps.push('To score sessions with the risk engine, set `sessionId: (req) => ...` in ZeroTrustModule: without it no session is scored.');
   }
-  return steps.map((s, i) => `  ${i + 1}. ${s}`);
+  return steps.map((s, i) => `  ${chalk.cyan(`${i + 1}.`)} ${s}`);
 }
 
 /** Returns the process exit code. Never throws for expected failures. */
 export async function runInit(options: InitOptions, deps: InitDeps = defaultDeps()): Promise<number> {
   const root = resolve(options.cwd);
   const say = deps.log;
+  for (const line of header(options.dryRun ? 'init · dry run' : 'init')) say(line);
 
   let project;
   try {
     project = await detectProject(root);
   } catch (error) {
     if (!(error instanceof DetectionError)) throw error;
-    deps.error(chalk.red(`✖ ${error.message}`));
-    deps.error('No changes were made.');
+    deps.error(`  ${sym.fail} ${error.message}`);
+    deps.error('  No changes were made.');
     return 1;
   }
-  for (const warning of project.warnings) say(chalk.yellow(`! ${warning}`));
+  for (const warning of project.warnings) say(`  ${sym.warn} ${chalk.yellow(warning)}`);
 
   // 1. Plan everything in memory. Nothing is written until the user agrees.
   const install = planInstall(project, options);
@@ -93,30 +113,32 @@ export async function runInit(options: InitOptions, deps: InitDeps = defaultDeps
 
   const pending = actions.filter((a) => a.status === 'create' || a.status === 'update');
   if (install.status === 'skip' && pending.length === 0) {
-    say(chalk.green('Nothing to do: the project is already set up.'));
+    say(`  ${sym.ok} Nothing to do: the project is already set up.`);
+    say('');
     return 0;
   }
   if (options.dryRun) {
-    say(chalk.cyan('Dry run: nothing was written and nothing was installed.'));
+    say(`  ${sym.info} Dry run: nothing was written and nothing was installed.`);
+    say('');
     return 0;
   }
 
   // 2. Confirm.
   if (!options.yes) {
     if (!deps.isTTY) {
-      deps.error(chalk.red('✖ Not running in a terminal, so there is nobody to confirm. Re-run with --yes to apply, or --dry-run to preview.'));
-      deps.error('No changes were made.');
+      deps.error(`  ${sym.fail} Not running in a terminal, so there is nobody to confirm. Re-run with --yes to apply, or --dry-run to preview.`);
+      deps.error('  No changes were made.');
       return 1;
     }
     if (!(await deps.confirm('Apply these changes?'))) {
-      say('No changes were made.');
+      say(`  ${sym.info} No changes were made.`);
       return 0;
     }
   }
   const approved: FileAction[] = [];
   for (const action of pending) {
     if (action.confirm && !options.yes && !(await deps.confirm(action.confirm))) {
-      say(chalk.yellow(`Skipped ${relative(root, action.path)} (not confirmed).`));
+      say(`  ${sym.warn} ${chalk.yellow(`Skipped ${relative(root, action.path)} (not confirmed).`)}`);
       continue;
     }
     approved.push(action);
@@ -124,11 +146,13 @@ export async function runInit(options: InitOptions, deps: InitDeps = defaultDeps
 
   // 3. Install first: if it fails, this tool has written nothing.
   if (install.status === 'run') {
-    say(chalk.cyan(`Running: ${install.command} ${install.args!.join(' ')}`));
-    const code = await deps.exec(install.command!, install.args!, root);
+    const command = `${install.command} ${install.args!.join(' ')}`;
+    const work = () => deps.exec(install.command!, install.args!, root);
+    const code = deps.step ? await deps.step(`Installing the SDK ${chalk.dim(`(${command})`)}`, work, (c) => c === 0) : await work();
     if (code !== 0) {
-      deps.error(chalk.red(`✖ Package install failed (exit ${code}).`));
-      deps.error('This tool wrote nothing, but your package manager may have changed package.json, the lock file or its settings. Check `git status`, fix the error and run init again.');
+      deps.error(`  ${sym.fail} Package install failed (exit ${code}).`);
+      for (const line of failureTail(deps.failureOutput?.() ?? '')) deps.error(line);
+      deps.error('  This tool wrote nothing, but your package manager may have changed package.json, the lock file or its settings. Check `git status`, fix the error and run init again.');
       return 1;
     }
   }
@@ -136,15 +160,16 @@ export async function runInit(options: InitOptions, deps: InitDeps = defaultDeps
   // 4. Write the files.
   try {
     const written = await applyFileActions(approved);
-    for (const path of written) say(chalk.green(`✔ ${relative(root, path)}`));
+    for (const path of written) say(`  ${sym.ok} ${relative(root, path)}`);
   } catch (error) {
     if (!(error instanceof ApplyError)) throw error;
-    deps.error(chalk.red(`✖ ${error.message}`));
+    deps.error(`  ${sym.fail} ${error.message}`);
     return 1;
   }
 
   say('');
-  say(chalk.bold('Next steps:'));
+  say(`  ${chalk.bold('Next steps')}`);
   for (const line of nextSteps(options, redis)) say(line);
+  say('');
   return 0;
 }

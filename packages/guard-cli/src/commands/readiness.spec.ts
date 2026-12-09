@@ -39,15 +39,15 @@ describe('readiness command', () => {
     expect(h.asked[0]![0]).toBe('app:readiness:2026120914');
     expect(h.text()).toMatch(/1,?000 requests/);
     expect(h.text()).toMatch(/observe/);
-    expect(h.text()).toMatch(/rate-limit\s+READY/);
-    expect(h.text()).toMatch(/full\s+READY/);
+    expect(h.text()).toMatch(/READY\s+rate-limit/);
+    expect(h.text()).toMatch(/READY\s+full/);
   });
 
   it('names the routes that block a step, with their share', async () => {
     const h = harness(traffic(700, 300));
     await runReadiness(h.options, h.deps);
-    expect(h.text()).toMatch(/full\s+NOT YET/);
-    expect(h.text()).toMatch(/GET \/orders\s+30%.*not DPoP/);
+    expect(h.text()).toMatch(/NOT YET\s+full/);
+    expect(h.text()).toMatch(/GET \/orders\s+[█░]{10}\s+30%.*not DPoP/);
   });
 
   it('with no data, explains where to look instead of printing verdicts', async () => {

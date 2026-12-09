@@ -2,6 +2,7 @@ import chalk from 'chalk';
 import { Redis } from 'ioredis';
 import { analyze, type Blocker, type ReadinessReport, type Status, type Verdict } from '../readiness/analyze.js';
 import { bucketKeys, parseCounters, type Counters } from '../readiness/format.js';
+import { bar, header, sym } from '../ui.js';
 
 export interface ReadinessOptions {
   readonly redisUrl: string;
@@ -47,11 +48,15 @@ export function defaultReadinessDeps(redisUrl: string): ReadinessDeps {
 
 const MAX_HOURS = 24 * 30;
 const STATUS_LABEL: Record<Status, string> = { ready: 'READY', 'not-yet': 'NOT YET', unknown: 'UNKNOWN' };
-const STATUS_COLOR: Record<Status, (text: string) => string> = { ready: chalk.green, 'not-yet': chalk.red, unknown: chalk.yellow };
+const STATUS_BADGE: Record<Status, (text: string) => string> = {
+  ready: (text) => chalk.bgGreen.black.bold(text),
+  'not-yet': (text) => chalk.bgRed.white.bold(text),
+  unknown: (text) => chalk.bgYellow.black.bold(text),
+};
 
 export async function runReadiness(options: ReadinessOptions, deps: ReadinessDeps): Promise<number> {
   if (!Number.isInteger(options.hours) || options.hours < 1 || options.hours > MAX_HOURS) {
-    deps.error(chalk.red(`--hours must be a whole number between 1 and ${MAX_HOURS}.`));
+    deps.error(`${sym.fail} --hours must be a whole number between 1 and ${MAX_HOURS}.`);
     return 1;
   }
 
@@ -60,7 +65,7 @@ export async function runReadiness(options: ReadinessOptions, deps: ReadinessDep
     const counters = await deps.readCounters(bucketKeys(options.prefix, deps.now(), options.hours));
     report = analyze(parseCounters(counters), { hours: options.hours });
   } catch {
-    deps.error(chalk.red(`Could not read Redis at ${describe(options.redisUrl)}. Is it running, and is this the Redis your guard uses?`));
+    deps.error(`${sym.fail} Could not read Redis at ${describe(options.redisUrl)}. Is it running, and is this the Redis your guard uses?`);
     return 1;
   }
 
@@ -68,15 +73,16 @@ export async function runReadiness(options: ReadinessOptions, deps: ReadinessDep
     deps.log(JSON.stringify(report, null, 2));
     return 0;
   }
+  for (const line of header('readiness')) deps.log(line);
   if (report.totalRequests === 0) {
-    deps.log(`No readiness data found with the key prefix "${options.prefix}" in the last ${options.hours} h.`);
-    deps.log('Check that the guard runs against this Redis (--redis-url) and uses the same redis.keyPrefix (--prefix),');
-    deps.log('that it is the SDK version that records readiness, and that it has served traffic since.');
+    deps.log(`  ${sym.warn} No readiness data found with the key prefix "${options.prefix}" in the last ${options.hours} h.`);
+    deps.log(chalk.dim('    Check that the guard runs against this Redis (--redis-url) and uses the same redis.keyPrefix (--prefix),'));
+    deps.log(chalk.dim('    that it is the SDK version that records readiness, and that it has served traffic since.'));
+    deps.log('');
     return 0;
   }
 
-  deps.log(chalk.bold(`Zero-Trust Guard readiness, last ${report.hours} h`));
-  deps.log(`${report.totalRequests.toLocaleString('en-US')} requests${report.currentMode ? `, running in ${chalk.bold(report.currentMode)}` : ''}`);
+  deps.log(`  ${chalk.bold(report.totalRequests.toLocaleString('en-US'))} requests in the last ${report.hours} h${report.currentMode ? `, running in ${chalk.bold(report.currentMode)}` : ''}`);
   deps.log('');
   printVerdict('rate-limit', report.rateLimit, deps);
   printVerdict('full', report.full, deps);
@@ -84,16 +90,19 @@ export async function runReadiness(options: ReadinessOptions, deps: ReadinessDep
 }
 
 function printVerdict(name: string, verdict: Verdict, deps: ReadinessDeps): void {
-  deps.log(`${name.padEnd(11)}${STATUS_COLOR[verdict.status](STATUS_LABEL[verdict.status].padEnd(9))}${verdict.summary}`);
-  for (const blocker of verdict.blockers.slice(0, 10)) deps.log(`  ${line(blocker)}`);
-  if (verdict.blockers.length > 10) deps.log(`  ... and ${verdict.blockers.length - 10} more (use --json for all)`);
-  if (verdict.caveat && verdict.status !== 'unknown') deps.log(chalk.dim(`  ${verdict.caveat}`));
+  deps.log(`  ${STATUS_BADGE[verdict.status](` ${STATUS_LABEL[verdict.status]} `)}  ${chalk.bold(name)}`);
+  deps.log(`  ${chalk.dim('│')} ${verdict.summary}`);
+  const shown = verdict.blockers.slice(0, 10);
+  const width = Math.max(0, ...shown.map((b) => b.route.length));
+  for (const blocker of shown) deps.log(`  ${chalk.dim('│')}   ${line(blocker, width)}`);
+  if (verdict.blockers.length > 10) deps.log(`  ${chalk.dim('│')}   ${chalk.dim(`... and ${verdict.blockers.length - 10} more (use --json for all)`)}`);
+  if (verdict.caveat && verdict.status !== 'unknown') deps.log(`  ${chalk.dim('│')} ${chalk.dim(verdict.caveat)}`);
   deps.log('');
 }
 
-function line(b: Blocker): string {
+function line(b: Blocker, routeWidth: number): string {
   const share = `${(b.share * 100).toFixed(b.share < 0.1 ? 1 : 0)}%`;
-  return `${b.route.padEnd(28)}${share.padStart(6)}  ${chalk.dim(`${b.count} requests`)}  ${b.reason}`;
+  return `${b.route.padEnd(routeWidth)}  ${bar(b.share)} ${share.padStart(5)}  ${chalk.dim(`${b.count} requests`)}  ${b.reason}`;
 }
 
 /** The URL for messages, without the credentials in it. */

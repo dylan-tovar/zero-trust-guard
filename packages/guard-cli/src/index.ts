@@ -1,14 +1,36 @@
 #!/usr/bin/env node
+import chalk from 'chalk';
 import { Command, Option } from 'commander';
 import { DEFAULT_DEMO_DIR, DEFAULT_REGISTRY, DEMO_TAG, defaultDemoDeps, runDemo } from './commands/demo.js';
 import { defaultEventsDeps, parseSince, runEvents } from './commands/events.js';
 import { runInit } from './commands/init.js';
 import { defaultReadinessDeps, runReadiness } from './commands/readiness.js';
 import { MODES, parseMode } from './options.js';
+import { header } from './ui.js';
+import { CLI_VERSION } from './version.js';
 
 const program = new Command()
   .name('guard-cli')
-  .description('Set up @dylantovar/zero-trust-guard in a NestJS project');
+  .description('Set up, try and check @dylantovar/zero-trust-guard in a NestJS project')
+  .version(CLI_VERSION, '-v, --version', 'print the version')
+  .configureHelp({
+    styleTitle: (text) => chalk.bold(text),
+    styleCommandText: (text) => chalk.cyan(text),
+    styleSubcommandText: (text) => chalk.cyan(text),
+    styleOptionText: (text) => chalk.green(text),
+    styleArgumentText: (text) => chalk.yellow(text),
+    styleDescriptionText: (text) => chalk.dim(text),
+  })
+  .addHelpText('beforeAll', () => `${header().slice(0, 2).join('\n')}\n`)
+  .addHelpText(
+    'after',
+    `
+${chalk.bold('Examples')}
+  ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli demo        ${chalk.dim('try it in 5 minutes, needs Docker')}
+  ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli init        ${chalk.dim('add the guard to this project')}
+  ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli readiness   ${chalk.dim('is it safe to move to the next mode?')}
+`,
+  );
 
 program
   .command('init')

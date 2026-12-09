@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { renderTemplate } from '../render.js';
 import { CLI_VERSION } from '../version.js';
+import { box, failureTail, header, key, step, sym } from '../ui.js';
 
 export const DEFAULT_REGISTRY = 'ghcr.io/dylan-tovar';
 export const DEFAULT_DEMO_DIR = join(homedir(), '.zero-trust-guard', 'demo');
@@ -35,17 +36,29 @@ export interface DemoDeps {
   readonly exec: (command: string, args: readonly string[], input?: string, quiet?: boolean) => Promise<number>;
   readonly randomPassword: () => string;
   readonly openUrl: (url: string) => Promise<void>;
+  /** Shows progress while `work` runs. Without it the work just runs. */
+  readonly step?: <T>(label: string, work: () => Promise<T>, isOk?: (result: T) => boolean) => Promise<T>;
+  /** The output of the last command that failed, once. Printed under the error, after the spinner is gone. */
+  readonly failureOutput?: () => string;
 }
 
 export function defaultDemoDeps(): DemoDeps {
+  let failure = '';
   const run = (command: string, args: readonly string[], input?: string, quiet = false) =>
     new Promise<number>((resolve) => {
       const child = spawn(command, [...args], {
-        stdio: [input === undefined ? 'ignore' : 'pipe', quiet || input !== undefined ? 'ignore' : 'inherit', quiet ? 'ignore' : 'inherit'],
+        stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
         shell: process.platform === 'win32',
       });
+      // The output is kept, not streamed: the spinner owns the terminal. It is shown only if the command fails.
+      const output: Buffer[] = [];
+      child.stdout?.on('data', (chunk: Buffer) => output.push(chunk));
+      child.stderr?.on('data', (chunk: Buffer) => output.push(chunk));
       child.on('error', () => resolve(127));
-      child.on('exit', (code) => resolve(code ?? 1));
+      child.on('close', (code) => {
+        if (code !== 0 && !quiet) failure = Buffer.concat(output).toString('utf8');
+        resolve(code ?? 1);
+      });
       if (input !== undefined) child.stdin?.end(input);
     });
   return {
@@ -59,8 +72,18 @@ export function defaultDemoDeps(): DemoDeps {
         process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
       await run(command, args, undefined, true);
     },
+    step,
+    failureOutput: () => {
+      const text = failure;
+      failure = '';
+      return text;
+    },
   };
 }
+
+const run = <T>(deps: DemoDeps, label: string, work: () => Promise<T>, isOk?: (result: T) => boolean): Promise<T> =>
+  deps.step ? deps.step(label, work, isOk) : work();
+const exitedOk = (code: number): boolean => code === 0;
 
 const composeArgs = (file: string) => ['compose', '-f', file, '-p', PROJECT];
 const exists = (path: string) => stat(path).then(() => true, () => false);
@@ -72,26 +95,30 @@ export async function runDemo(options: DemoOptions, deps: DemoDeps): Promise<num
 
 async function stop(options: DemoOptions, file: string, deps: DemoDeps): Promise<number> {
   if (!(await exists(file))) {
-    deps.log('Nothing to stop: the demo has not been started on this machine.');
+    deps.log(`  ${sym.info} Nothing to stop: the demo has not been started on this machine.`);
     return 0;
   }
-  const code = await deps.exec('docker', [...composeArgs(file), 'down', ...(options.wipe ? ['-v'] : [])]);
+  for (const line of header('demo down')) deps.log(line);
+  const code = await run(deps, options.wipe ? 'Stopping the demo and erasing its data' : 'Stopping the demo', () => deps.exec('docker', [...composeArgs(file), 'down', ...(options.wipe ? ['-v'] : [])]), exitedOk);
   if (code !== 0) {
-    deps.error(chalk.red('Docker could not stop the demo.'));
+    deps.error(`  ${sym.fail} Docker could not stop the demo.`);
+    for (const line of failureTail(deps.failureOutput?.() ?? '')) deps.error(line);
     return 1;
   }
-  deps.log(options.wipe ? 'Demo stopped and its data erased.' : 'Demo stopped. Its data is kept; run `demo down --wipe` to erase it.');
+  deps.log('');
+  deps.log(options.wipe ? `  ${sym.ok} Demo stopped and its data erased.` : `  ${sym.ok} Demo stopped. Its data is kept; run ${chalk.cyan('demo down --wipe')} to erase it.`);
+  deps.log('');
   return 0;
 }
 
 async function start(options: DemoOptions, file: string, deps: DemoDeps): Promise<number> {
   if ((await deps.exec('docker', ['compose', 'version'], undefined, true)) !== 0) {
-    deps.error(chalk.red('Docker Compose is required (Docker Desktop, or Docker Engine with the Compose plugin).'));
-    deps.error('Install it from https://docs.docker.com/get-docker/ and run this command again.');
+    deps.error(`${sym.fail} Docker Compose is required (Docker Desktop, or Docker Engine with the Compose plugin).`);
+    deps.error('  Install it from https://docs.docker.com/get-docker/ and run this command again.');
     return 1;
   }
   if ((await deps.exec('docker', ['info'], undefined, true)) !== 0) {
-    deps.error(chalk.red('Docker is installed but not running. Start Docker Desktop (or the Docker service) and try again.'));
+    deps.error(`${sym.fail} Docker is installed but not running. Start Docker Desktop (or the Docker service) and try again.`);
     return 1;
   }
 
@@ -99,10 +126,13 @@ async function start(options: DemoOptions, file: string, deps: DemoDeps): Promis
   await writeFile(file, await renderTemplate('demo-compose.yml.ejs', { registry: options.registry, tag: options.tag }));
   await writeFile(join(options.dir, 'init.sql'), await renderTemplate('demo-init.sql'));
 
-  deps.log(`Starting the demo (${options.registry}, version ${options.tag}). The first run downloads the images.`);
-  if ((await deps.exec('docker', [...composeArgs(file), 'up', '-d', '--wait'])) !== 0) {
-    deps.error(chalk.red('The demo did not start or did not become healthy.'));
-    deps.error(`Read why with: docker compose -f "${file}" -p ${PROJECT} logs`);
+  for (const line of header('demo')) deps.log(line);
+  deps.log(chalk.dim(`  Images ${options.registry}, version ${options.tag}. The first run downloads them.`));
+  deps.log('');
+  if ((await run(deps, 'Starting the demo', () => deps.exec('docker', [...composeArgs(file), 'up', '-d', '--wait']), exitedOk)) !== 0) {
+    deps.error(`  ${sym.fail} The demo did not start or did not become healthy.`);
+    for (const line of failureTail(deps.failureOutput?.() ?? '')) deps.error(line);
+    deps.error(`  Read why with: docker compose -f "${file}" -p ${PROJECT} logs`);
     return 1;
   }
 
@@ -110,19 +140,26 @@ async function start(options: DemoOptions, file: string, deps: DemoDeps): Promis
   const operator = (extra: string[]) =>
     deps.exec('docker', [...composeArgs(file), 'exec', '-T', 'console', 'node', 'scripts/create-operator.ts', OPERATOR, ...extra], `${password}\n`, true);
   // A rerun finds the operator already there: change its password instead of failing.
-  if ((await operator([])) !== 0 && (await operator(['--reset'])) !== 0) {
-    deps.error(chalk.red(`The demo is running, but the console user "${OPERATOR}" could not be created.`));
-    deps.error(`Read why with: docker compose -f "${file}" -p ${PROJECT} logs console`);
+  const created = await run(deps, 'Creating the console user', async () => (await operator([])) === 0 || (await operator(['--reset'])) === 0, Boolean);
+  if (!created) {
+    deps.error(`  ${sym.fail} The demo is running, but the console user "${OPERATOR}" could not be created.`);
+    deps.error(`  Read why with: docker compose -f "${file}" -p ${PROJECT} logs console`);
     return 1;
   }
 
   deps.log('');
-  deps.log(chalk.green('The demo is ready.'));
-  deps.log(`  Attack it   ${chalk.cyan(LAB_URL)}`);
-  deps.log(`  Console     ${chalk.cyan(CONSOLE_URL)}   user ${chalk.bold(OPERATOR)}   password ${chalk.bold(password)}`);
+  for (const line of box('The demo is ready', [
+    `${key('Attack lab', 12)}${chalk.cyan(LAB_URL)}`,
+    `${key('Console', 12)}${chalk.cyan(CONSOLE_URL)}`,
+    `${key('Username', 12)}${chalk.bold(OPERATOR)}`,
+    `${key('Password', 12)}${chalk.bold(password)}`,
+  ])) {
+    deps.log(line);
+  }
   deps.log('');
-  deps.log('Use localhost, not 127.0.0.1: DPoP proofs sign the URL.');
-  deps.log('Stop it with: npx @dylantovar/zero-trust-guard-cli demo down   (add --wipe to erase the data)');
+  deps.log(`  ${sym.info} Use ${chalk.bold('localhost')}, not 127.0.0.1: DPoP proofs sign the URL.`);
+  deps.log(`  ${sym.info} Stop it with ${chalk.cyan('npx @dylantovar/zero-trust-guard-cli demo down')} ${chalk.dim('(add --wipe to erase the data)')}`);
+  deps.log('');
   if (options.open) await deps.openUrl(LAB_URL);
   return 0;
 }

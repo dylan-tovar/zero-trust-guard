@@ -32,13 +32,19 @@ npx @dylantovar/zero-trust-guard-cli readiness --redis-url redis://localhost:637
 The SDK counts, per route, how many requests a stricter mode would reject, and `readiness` turns those counts into a verdict for each step:
 
 ```
-Zero-Trust Guard readiness, last 24 h
-12,480 requests, running in observe
+  ◆ Zero-Trust Guard · readiness
 
-rate-limit     READY    Safe to move to rate-limit: no route would have 1.0% or more of its requests limited or blocked.
-full           NOT YET  Not yet: clients would be rejected on 2 routes.
-  GET /orders/:id                 30%  3744 requests  not DPoP
+  12,480 requests in the last 24 h, running in observe
+
+   READY   rate-limit
+  │ Safe to move to rate-limit: no route would have 1.0% or more of its requests limited or blocked.
+
+   NOT YET   full
+  │ Not yet: clients would be rejected on 1 route.
+  │   GET /orders/:id  ███░░░░░░░   30%  3744 requests  not DPoP
 ```
+
+The output is plain text without colors when `NO_COLOR` is set or when it is not a terminal; `--json` is unchanged.
 
 | Option | Meaning |
 | --- | --- |
