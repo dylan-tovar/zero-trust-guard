@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command, Option } from 'commander';
+import { DEFAULT_DEMO_DIR, DEFAULT_REGISTRY, DEMO_TAG, defaultDemoDeps, runDemo } from './commands/demo.js';
 import { runInit } from './commands/init.js';
 import { MODES, parseMode } from './options.js';
 
@@ -25,6 +26,26 @@ program
       cwd: opts.cwd,
       sdkSpec: opts.sdkSpec,
     });
+  });
+
+const demo = program
+  .command('demo')
+  .description('Start the full demo (API, risk engine, console) from prebuilt images, with one command')
+  .option('--no-open', 'do not open the browser')
+  .addOption(new Option('--dir <dir>', 'where the demo keeps its compose file').default(DEFAULT_DEMO_DIR).hideHelp())
+  .addOption(new Option('--registry <registry>', 'image registry (for testing)').default(DEFAULT_REGISTRY).hideHelp())
+  .addOption(new Option('--tag <tag>', 'image tag (for testing)').default(DEMO_TAG).hideHelp())
+  .action(async (opts) => {
+    process.exitCode = await runDemo({ action: 'up', wipe: false, open: opts.open, dir: opts.dir, registry: opts.registry, tag: opts.tag }, defaultDemoDeps());
+  });
+
+demo
+  .command('down')
+  .description('Stop the demo')
+  .option('--wipe', 'also erase its data', false)
+  .action(async (opts, command) => {
+    const parent = command.parent!.opts();
+    process.exitCode = await runDemo({ action: 'down', wipe: opts.wipe, open: false, dir: parent.dir, registry: parent.registry, tag: parent.tag }, defaultDemoDeps());
   });
 
 await program.parseAsync();

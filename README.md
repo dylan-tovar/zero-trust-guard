@@ -33,11 +33,10 @@ The guard decides inside the request using Redis. The engine scores behaviour in
 You only need Docker.
 
 ```bash
-git clone https://github.com/dylan-tovar/zero-trust-guard.git
-cd zero-trust-guard
-docker compose up -d --build --wait
-docker compose exec console node scripts/create-operator.ts ana   # asks for a password, 12+ characters
+npx @dylantovar/zero-trust-guard-cli demo
 ```
+
+It starts everything, creates the console user `ana` with a random password, prints it and opens the lab. The first run downloads the images.
 
 | Open | What you do there |
 | --- | --- |
@@ -48,7 +47,9 @@ docker compose exec console node scripts/create-operator.ts ana   # asks for a p
 - Three blocked sessions in an hour also block your address. Lift it in the console under **Active blocks**.
 - Demo users are `user01@demo.test` to `user30@demo.test` and `attacker@demo.test`, password `demo-password-1`.
 - Ports are published on `127.0.0.1` only, because these accounts and development keys are public.
-- Stop everything with `docker compose down`. Add `-v` to erase the data too.
+- Stop it with `npx @dylantovar/zero-trust-guard-cli demo down`. Add `--wipe` to erase the data too.
+
+Prefer to build from source? Clone the repository, run `docker compose up -d --build --wait`, then `docker compose exec console node scripts/create-operator.ts ana` (it asks for a password, 12+ characters). `docker compose down -v` erases everything.
 
 ## Add it to your API
 

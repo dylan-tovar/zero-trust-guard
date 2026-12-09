@@ -21,3 +21,9 @@ npm can only trust a workflow for a package that already exists, so the first pu
 3. Approve the `publish` job when CI finishes.
 
 If the CLI fails to publish after the SDK did, publish the CLI by hand from the packed tarball: re-running the job stops at the SDK, which already exists.
+
+## Demo images
+
+The `images` job of the release workflow pushes `ghcr.io/dylan-tovar/ztg-demo-api`, `ztg-risk-engine` and `ztg-console`, for `linux/amd64` and `linux/arm64`, tagged with the version without the `v` (`0.1.2`). It runs only after `publish` succeeds, and `guard-cli demo` pulls the tag equal to its own version.
+
+**Once, after the first release that pushes them:** GHCR creates each package as private. In GitHub, under your profile's **Packages**, open each of the three, then **Package settings → Change visibility → Public**. Until then `demo` fails with an authorization error when it pulls. Check it from a machine that is not signed in to GHCR: `docker pull ghcr.io/dylan-tovar/ztg-console:<version>`.

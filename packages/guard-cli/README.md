@@ -8,6 +8,21 @@ npx @dylantovar/zero-trust-guard-cli init
 
 Run it from the root of your project. It shows every change as a diff and asks before writing.
 
+## Try the demo
+
+```bash
+npx @dylantovar/zero-trust-guard-cli demo
+```
+
+Starts the whole demo (API, risk engine, console, Redis and PostgreSQL) from prebuilt images, creates the console user `ana` with a random password, prints it and opens the attack lab. Needs Docker with Compose; no clone and no build. It publishes only ports 3000 and 3001 on `127.0.0.1`, so a Redis or PostgreSQL of your own never conflicts.
+
+```bash
+npx @dylantovar/zero-trust-guard-cli demo down          # stop it, keep the data
+npx @dylantovar/zero-trust-guard-cli demo down --wipe   # stop it and erase the data
+```
+
+Running `demo` again starts it back and gives `ana` a new password. Use `--no-open` to skip the browser. The compose file lives in `~/.zero-trust-guard/demo`. The images are tagged with the CLI's version, so each CLI always starts the demo it was released with.
+
 ## What it does
 
 1. Checks the project is NestJS on Express (Nest 10, 11 or 12) and finds your package manager from its lock file. Anything else: it stops and changes nothing.
