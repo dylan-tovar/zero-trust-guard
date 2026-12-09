@@ -1,8 +1,16 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { calculateJwkThumbprint, exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose';
+import { base64url, calculateJwkThumbprint, exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose';
 import type { DpopAlgorithm } from '../config/options';
+import { openKeyStore } from './key-store';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+interface PersistOptions {
+  /** Keeps separate keys, for example one per API. Default `default`. */
+  name?: string;
+  algorithm?: DpopAlgorithm;
+}
+
+const slot = (opts: PersistOptions) => `${opts.name ?? 'default'}:${opts.algorithm ?? 'ES256'}`;
 
 /**
  * Small DPoP client: owns a key pair, signs proofs, and adds the right
@@ -25,6 +33,34 @@ export class DpopClient {
     const algorithm = opts.algorithm ?? 'ES256';
     const pair = await generateKeyPair(algorithm, { extractable: false });
     return DpopClient.fromKeyPair(pair, { algorithm, fetch: opts.fetch });
+  }
+
+  /**
+   * Browser only: reuses the key pair kept in IndexedDB, creating it the first
+   * time, so a reload does not lose it. The private key stays non-extractable,
+   * but script running in your page can still use it to sign.
+   */
+  static async persistent(opts: PersistOptions & { fetch?: FetchLike } = {}): Promise<DpopClient> {
+    const algorithm = opts.algorithm ?? 'ES256';
+    const store = await openKeyStore();
+    try {
+      const pair =
+        (await store.get(slot(opts))) ??
+        (await store.addIfAbsent(slot(opts), await generateKeyPair(algorithm, { extractable: false })));
+      return await DpopClient.fromKeyPair(pair, { algorithm, fetch: opts.fetch });
+    } finally {
+      store.close();
+    }
+  }
+
+  /** Deletes the stored key pair, for logout. Tokens bound to it stop being usable by this browser. */
+  static async forget(opts: PersistOptions = {}): Promise<void> {
+    const store = await openKeyStore();
+    try {
+      await store.delete(slot(opts));
+    } finally {
+      store.close();
+    }
   }
 
   /** Reuses an existing key pair, for example one stored in IndexedDB. */
@@ -54,12 +90,15 @@ export class DpopClient {
   async createProof(method: string, url: string, accessToken?: string): Promise<string> {
     const target = new URL(url);
     const claims: Record<string, unknown> = {
-      jti: randomUUID(),
+      jti: globalThis.crypto.randomUUID(),
       htm: method.toUpperCase(),
       htu: `${target.origin}${target.pathname}`,
       iat: Math.floor(Date.now() / 1000),
     };
-    if (accessToken) claims.ath = createHash('sha256').update(accessToken).digest('base64url');
+    if (accessToken) {
+      const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(accessToken));
+      claims.ath = base64url.encode(new Uint8Array(digest));
+    }
     return new SignJWT(claims)
       .setProtectedHeader({ typ: 'dpop+jwt', alg: this.algorithm, jwk: this.publicJwk })
       .sign(this.privateKey);

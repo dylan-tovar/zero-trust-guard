@@ -111,7 +111,9 @@ async login(@Headers('dpop') proof: string) {
 
 A login proof must not carry `ath`. It is not checked for replay (a replayed login proof only yields a token bound to the original client's key, which the attacker does not hold).
 
-**Client: `@dylantovar/zero-trust-guard/client`.** Holds a non-extractable key pair, signs a fresh proof per request and adds the headers.
+**Client: `@dylantovar/zero-trust-guard/client`.** Holds a non-extractable key pair, signs a fresh proof per request and adds the headers. It runs in Node and in browsers (a secure context: HTTPS or `localhost`).
+
+`DpopClient.create()` keeps the key in memory only. In a browser, use `DpopClient.persistent({ name: 'my-app' })` to keep it in IndexedDB across reloads, and `DpopClient.forget({ name: 'my-app' })` on logout. The key cannot be exported, but script injected into your page (XSS) can still sign with it. The access token is not stored for you.
 
 ```ts
 const client = await DpopClient.create();
