@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work as the documentation says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If this is a security problem, **do not** open an issue: use the security policy instead.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`@dylantovar/zero-trust-guard` and the CLI, if you use it (for example 0.2.0)"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [observe, rate-limit, full, not applicable]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the status code and the `reason` if the guard rejected a request.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The smallest setup that shows it. Remove tokens, keys and passwords.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node, NestJS, Redis and operating system versions

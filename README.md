@@ -317,9 +317,13 @@ Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with
 | `apps/demo-api` | Example API protected by the SDK, with the attack lab |
 | `apps/risk-engine` | Scores sessions, blocks, audits and alerts |
 | `apps/console` | Operator console: incidents, blocks, allowlist, policies, audit |
-| `docs` | PRDs, [design decisions](docs/DECISIONS.md), bench results |
+| `docs` | [Design decisions](docs/DECISIONS.md), [release guide](docs/RELEASING.md), bench results |
 
 Variables are documented in [env.example](env.example). CI runs lint, tests, image builds, security scans and a short bench run. Releases: [docs/RELEASING.md](docs/RELEASING.md). AWS deployment is not part of the repository yet.
+
+## Contributing
+
+Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Security
 
