@@ -2,12 +2,15 @@
 
 [![CI](https://github.com/dylan-tovar/zero-trust-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/dylan-tovar/zero-trust-guard/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@dylantovar/zero-trust-guard)](https://www.npmjs.com/package/@dylantovar/zero-trust-guard)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A stolen Bearer token works from anywhere, and a valid signature says nothing about someone walking through other people's records. Zero-Trust Guard is a NestJS guard plus a risk engine that rejects the first and blocks the second.
 
 - **Proof of possession** ([DPoP](https://www.rfc-editor.org/rfc/rfc9449)): a copied token or a replayed request gets `401`.
 - **Behaviour scoring:** enumeration, bursts and repeated failures cost trust points until the session is blocked.
 - **Gradual adoption:** `observe` rejects nothing, then `rate-limit`, then `full`.
+
+> **Status:** early stage (0.x), maintained by one person, and not externally audited. Read [what it does not do](#what-it-does-not-do) and the [security policy](SECURITY.md) before relying on it in production.
 
 **Jump to:** [Try it](#try-it-in-5-minutes) · [Add it to your API](#add-it-to-your-api) · [Full mode](#enforce-full-mode) · [Scoring and console](#add-scoring-and-the-console) · [Testing](#test-it) · [Troubleshooting](#troubleshooting)
 
@@ -112,7 +115,7 @@ import { MinTrustScore, Public } from '@dylantovar/zero-trust-guard';
 | `rate-limit` | Too many requests (429) and blocked sessions or addresses (403) | No |
 | `full` | All of the above, plus unbound tokens, replays (401) and low scores (403) | **Yes** |
 
-Stay in each mode until its events show no legitimate traffic would be refused. Don't guess: `npx @dylantovar/zero-trust-guard-cli readiness` reads the guard's counters and tells you, per step, whether it is safe and which routes block it.
+Stay in each mode until its events show no legitimate traffic would be refused. Don't guess: `npx @dylantovar/zero-trust-guard-cli readiness` reads the guard's counters and tells you, per step, whether it is safe and which routes block it. To see the exact requests a stricter mode would refuse, turn on `eventStream: {}` and run `npx @dylantovar/zero-trust-guard-cli events --would-reject` (see the [SDK documentation](packages/guard-sdk/README.md#event-stream)).
 
 ### With an AI coding agent
 
@@ -185,7 +188,7 @@ All options, headers and reason codes: [SDK documentation](packages/guard-sdk/RE
 
 ## Add scoring and the console
 
-The guard works alone. The risk engine adds behaviour scoring, automatic blocks, audit and the console. Its images are not published yet, so run it from a clone of this repository:
+The guard works alone. The risk engine adds behaviour scoring, automatic blocks, audit and the console. Images are published only for the [demo](#try-it-in-5-minutes), so to run the engine next to your own app, build it from a clone of this repository:
 
 ```bash
 # in the zero-trust-guard clone
@@ -258,13 +261,12 @@ It only targets this project's demo API. [Scenarios and options](packages/purple
 Requires Node 24, pnpm 12 and Docker.
 
 ```bash
-cp env.example .env     # set the same password in POSTGRES_PASSWORD and DATABASE_URL
 pnpm install
-pnpm up                 # redis + postgres
+docker compose up -d redis postgres
 pnpm lint && pnpm build && pnpm test && pnpm test:int
 ```
 
-The tests expect the development password `ztg-dev-only`. With another one, export `DATABASE_URL` and run `pnpm exec turbo run test test:int --env-mode=loose`.
+The integration tests expect the compose database with its development password `ztg-dev-only`. If your Postgres uses another one, export `DATABASE_URL` and run `pnpm exec turbo run test test:int --env-mode=loose`. Use `docker compose`, not `pnpm up`: in pnpm, `up` is the alias of `pnpm update`.
 
 ## Troubleshooting
 
@@ -309,7 +311,7 @@ Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with
 | Folder | What it is |
 | --- | --- |
 | `packages/guard-sdk` | The NestJS SDK, `@dylantovar/zero-trust-guard` |
-| `packages/guard-cli` | `init` command that installs and configures the SDK |
+| `packages/guard-cli` | `@dylantovar/zero-trust-guard-cli`: `init`, `demo`, `readiness` and `events` |
 | `packages/contracts` | Shared event and internal API types |
 | `packages/purple-bench` | Attack and legitimate-traffic test bench |
 | `apps/demo-api` | Example API protected by the SDK, with the attack lab |
@@ -319,6 +321,10 @@ Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with
 
 Variables are documented in [env.example](env.example). CI runs lint, tests, image builds, security scans and a short bench run. Releases: [docs/RELEASING.md](docs/RELEASING.md). AWS deployment is not part of the repository yet.
 
+## Security
+
+To report a vulnerability, follow the [security policy](SECURITY.md). Please do not open a public issue.
+
 ## License
 
-MIT
+[MIT](LICENSE)
