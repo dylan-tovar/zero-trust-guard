@@ -294,6 +294,21 @@ describe('account restriction', () => {
     expect(await pipeline.run(goodReq, lowRisk)).toMatchObject({ outcome: 'allow' });
   });
 
+  const engineGone: StateCheckResult = { status: 'ok', score: null, engineAlive: false, restrictedScore: 50 };
+
+  it('keeps the restriction while the engine is down, even failing open', async () => {
+    const { pipeline } = setup('full', { token: { sub: 'user-1' }, state: engineGone, options: { onEngineDown: 'fail-open' } });
+    expect(await pipeline.run(goodReq, sensitive)).toMatchObject({ outcome: 'reject', reason: 'low_score' });
+  });
+
+  it('leaves a route the cap would allow to the engine-down policy', async () => {
+    const route: RoutePolicy = { kind: 'sensitive', minScore: 30 };
+    const closed = setup('full', { token: { sub: 'user-1' }, state: engineGone, options: { onEngineDown: 'fail-closed' } });
+    expect(await closed.pipeline.run(goodReq, route)).toMatchObject({ outcome: 'reject', reason: 'engine_down' });
+    const open = setup('full', { token: { sub: 'user-1' }, state: engineGone, options: { onEngineDown: 'fail-open' } });
+    expect(await open.pipeline.run(goodReq, route)).toMatchObject({ outcome: 'allow', degraded: true });
+  });
+
   it('never raises a score that is already lower than the cap', async () => {
     const { pipeline } = setup('full', { token: { sub: 'user-1' }, state: { status: 'ok', score: 20, engineAlive: true, restrictedScore: 50 } });
     expect(await pipeline.run(goodReq, { kind: 'sensitive', minScore: 30 })).toMatchObject({ outcome: 'reject', reason: 'low_score' });

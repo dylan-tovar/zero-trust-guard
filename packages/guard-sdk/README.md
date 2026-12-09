@@ -170,7 +170,7 @@ The engine keys its state by session id and accepts `A-Z a-z 0-9 _ . -` (up to 1
 
 All keys carry your `keyPrefix`. The SDK writes `jti:{jkt}:{jti}` and `rate:sid:{sid}` (or `rate:ip:{ip}`). The risk engine writes `block:ip:{ip}`, `block:sid:{sid}`, `score:sid:{sid}`, `restrict:sub:{sub}` and `engine:heartbeat`. Block, score and restriction keys are plain Redis keys: any tool can set them.
 
-**Repeat offenders.** In `full` mode each event carries the token's `sub`. When the engine sees several sessions of one user blocked, it writes `restrict:sub:{sub}`, a cap on that user's score: a new login cannot start over at 100. Sensitive routes that ask for more than the cap answer `low_score`; the rest keep working. The key expires on its own.
+**Repeat offenders.** In `full` mode each event carries the token's `sub`. When the engine sees several sessions of one user blocked, it writes `restrict:sub:{sub}`, a cap on that user's score: a new login cannot start over at 100. Sensitive routes that ask for more than the cap answer `low_score`; the rest keep working. This holds with the engine down too, even with `fail-open`. The key expires on its own. A `sub` longer than 256 characters or with control characters is not sent, and the SDK warns once.
 
 ## Limits
 
