@@ -11,5 +11,6 @@ next-env.d.ts
 bench-results/*
 !bench-results/.gitkeep
 
-# Local task logs, not part of the project
+# Local task logs and agent tooling, not part of the project
 odd/
+.atl/

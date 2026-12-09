@@ -3,6 +3,9 @@
   "version": "0.2.0",
   "description": "Zero-trust guard for NestJS (Express): access-token and DPoP validation, Redis anti-replay, blocks and rate limits, adoption modes.",
   "license": "MIT",
+  "author": "Dylan Tovar (https://github.com/dylan-tovar)",
+  "homepage": "https://github.com/dylan-tovar/zero-trust-guard/tree/main/packages/guard-sdk#readme",
+  "bugs": "https://github.com/dylan-tovar/zero-trust-guard/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dylan-tovar/zero-trust-guard.git",

@@ -3,6 +3,9 @@
   "version": "0.2.0",
   "description": "Sets up @dylantovar/zero-trust-guard in a NestJS project: installs the SDK, registers the module in observe mode and generates the env vars and a Redis compose file.",
   "license": "MIT",
+  "author": "Dylan Tovar (https://github.com/dylan-tovar)",
+  "homepage": "https://github.com/dylan-tovar/zero-trust-guard/tree/main/packages/guard-cli#readme",
+  "bugs": "https://github.com/dylan-tovar/zero-trust-guard/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dylan-tovar/zero-trust-guard.git",
