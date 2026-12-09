@@ -98,7 +98,7 @@ async function detectPackageManager(
   return { manager: 'npm', detected: false };
 }
 
-/** Checks that `root` is a NestJS-on-Express project and finds its package manager. */
+/** Checks that `root` is a NestJS project on Express or Fastify and finds its package manager. */
 export async function detectProject(root: string): Promise<ProjectInfo> {
   const pkg = await readJson<PackageJson>(join(root, 'package.json'), 'package.json');
   const deps = { ...pkg.devDependencies, ...pkg.dependencies };
@@ -107,12 +107,8 @@ export async function detectProject(root: string): Promise<ProjectInfo> {
   if (!core) {
     throw new DetectionError('This does not look like a NestJS project: @nestjs/core is not in package.json.');
   }
-  if (!deps['@nestjs/platform-express']) {
-    throw new DetectionError(
-      deps['@nestjs/platform-fastify']
-        ? 'This project uses Fastify. The SDK supports NestJS on Express only.'
-        : 'Could not find @nestjs/platform-express. The SDK supports NestJS on Express only.',
-    );
+  if (!deps['@nestjs/platform-express'] && !deps['@nestjs/platform-fastify']) {
+    throw new DetectionError('Could not find @nestjs/platform-express or @nestjs/platform-fastify. The SDK needs a NestJS HTTP server.');
   }
 
   const warnings: string[] = [];

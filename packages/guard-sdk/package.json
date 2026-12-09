@@ -1,7 +1,7 @@
 {
   "name": "@dylantovar/zero-trust-guard",
   "version": "0.2.0",
-  "description": "Zero-trust guard for NestJS (Express): access-token and DPoP validation, Redis anti-replay, blocks and rate limits, adoption modes.",
+  "description": "Zero-trust guard for NestJS (Express and Fastify): access-token and DPoP validation, Redis anti-replay, blocks and rate limits, adoption modes.",
   "license": "MIT",
   "author": "Dylan Tovar (https://github.com/dylan-tovar)",
   "homepage": "https://github.com/dylan-tovar/zero-trust-guard/tree/main/packages/guard-sdk#readme",
@@ -12,6 +12,7 @@
     "directory": "packages/guard-sdk"
   },
   "keywords": [
+    "fastify",
     "nestjs",
     "dpop",
     "zero-trust",
@@ -61,6 +62,8 @@
   "devDependencies": {
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/platform-fastify": "^12.6.3",
     "@types/node": "^24.19.4",
     "fake-indexeddb": "^6.2.9",
     "oxlint": "^1.96.0",

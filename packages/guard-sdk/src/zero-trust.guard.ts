@@ -23,10 +23,12 @@ interface HttpRequestLike {
   url?: string;
   ip?: string;
   headers: Record<string, string | string[] | undefined>;
-  /** Express sets this once a route matched. */
+  /** The matched route template: Express sets `route.path`, Fastify `routeOptions.url`. */
   route?: { path?: unknown };
+  routeOptions?: { url?: unknown };
 }
-interface HttpResponseLike {
+/** Node's HTTP response, which is what Express hands to a guard. */
+interface NodeResponseLike {
   statusCode?: number;
   writableFinished?: boolean;
   /** True once the connection is gone: the `close` event may already have fired. */
@@ -35,6 +37,16 @@ interface HttpResponseLike {
   setHeader?(name: string, value: string | number): unknown;
   /** Present on Node's HTTP responses; used to learn the final status. */
   once?(event: 'close', listener: () => void): unknown;
+}
+/** Fastify hands the guard a reply that wraps Node's response in `raw` and sets headers with `header`. */
+interface HttpResponseLike extends NodeResponseLike {
+  raw?: NodeResponseLike;
+  header?(name: string, value: string | number): unknown;
+}
+
+function setResponseHeader(res: HttpResponseLike, name: string, value: string | number): void {
+  if (res.setHeader) res.setHeader(name, value);
+  else res.header?.(name, value);
 }
 
 /** nginx's code for a client that left before the answer: there is no real status to report. */
@@ -109,7 +121,7 @@ export class ZeroTrustGuard implements CanActivate {
 
     if (decision.outcome === 'allow') return true;
     const reason = decision.reason!;
-    if (reason === 'rate_limited') res.setHeader?.('Retry-After', this.options.rate.windowSeconds);
+    if (reason === 'rate_limited') setResponseHeader(res, 'Retry-After', this.options.rate.windowSeconds);
     throw new HttpException(toErrorBody(reason), REASON_STATUS[reason]);
   }
 
@@ -120,7 +132,7 @@ export class ZeroTrustGuard implements CanActivate {
    */
   private report(decision: Decision, req: HttpRequestLike, res: HttpResponseLike, path: string, policy: RoutePolicy, startedAt: number): void {
     const userAgent = req.headers['user-agent'];
-    const route = req.route?.path;
+    const route = req.route?.path ?? req.routeOptions?.url;
     const record: GuardEventRecord = {
       eventId: randomUUID(),
       ts: new Date().toISOString(),
@@ -141,19 +153,20 @@ export class ZeroTrustGuard implements CanActivate {
       ...(decision.jkt !== undefined && { jkt: decision.jkt }),
       sdkVersion: SDK_VERSION,
     };
-    if (typeof res.once !== 'function') {
+    const response: NodeResponseLike = res.raw ?? res;
+    if (typeof response.once !== 'function') {
       this.send(record);
       return;
     }
     const sendFinal = () =>
       this.send({
         ...record,
-        status: res.writableFinished ? res.statusCode : CLIENT_CLOSED,
+        status: response.writableFinished ? response.statusCode : CLIENT_CLOSED,
         latencyMs: Math.round(performance.now() - startedAt),
       });
     // A client that left while the guard was working has already closed the response: waiting for the event would lose the record.
-    if (res.destroyed === true || res.closed === true) sendFinal();
-    else res.once('close', sendFinal);
+    if (response.destroyed === true || response.closed === true) sendFinal();
+    else response.once('close', sendFinal);
   }
 
   private send(record: GuardEventRecord): void {

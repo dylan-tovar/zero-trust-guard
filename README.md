@@ -56,7 +56,7 @@ Prefer to build from source? Clone the repository, run `docker compose up -d --b
 
 ## Add it to your API
 
-Requirements: Node 20+, NestJS 10, 11 or 12 on **Express**, and one Redis instance (not Redis Cluster).
+Requirements: Node 20+, NestJS 10, 11 or 12 on **Express** or **Fastify** (Fastify from 0.3.0), and one Redis instance (not Redis Cluster).
 
 ### Option A: the installer
 
@@ -304,7 +304,7 @@ Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with
 | XSS or a compromised device | The attacker can sign valid proofs with the victim's key |
 | Authorization | Each controller must still check who owns the resource |
 | DDoS, or replacing a WAF | The request has already reached your server |
-| Redis Cluster, Fastify | A single Redis instance and NestJS on Express only |
+| Redis Cluster | A single Redis instance only |
 
 ## Repository
 

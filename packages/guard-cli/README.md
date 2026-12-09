@@ -1,6 +1,6 @@
 # @dylantovar/zero-trust-guard-cli
 
-Sets up [`@dylantovar/zero-trust-guard`](../guard-sdk) in a NestJS (Express) project in one command, in `observe` mode, so nothing is rejected until you decide.
+Sets up [`@dylantovar/zero-trust-guard`](../guard-sdk) in a NestJS project (Express or Fastify) in one command, in `observe` mode, so nothing is rejected until you decide.
 
 ```bash
 npx @dylantovar/zero-trust-guard-cli init
@@ -60,7 +60,7 @@ The output is plain text without colors when `NO_COLOR` is set or when it is not
 
 ## What it does
 
-1. Checks the project is NestJS on Express (Nest 10, 11 or 12) and finds your package manager from its lock file. Anything else: it stops and changes nothing.
+1. Checks the project is NestJS on Express or Fastify (Nest 10, 11 or 12) and finds your package manager from its lock file. Anything else: it stops and changes nothing.
 2. Installs the SDK with that package manager (`jose` too in `full` mode). Done **first**: if it fails, the CLI writes nothing, though your package manager may already have changed `package.json` or the lock file.
 3. Registers `ZeroTrustModule.forRoot(...)` in your root module by reading the code as a syntax tree, right after `ConfigModule` when you have one. If the module looks unusual (variable `imports`, spreads, comments inside an empty array, syntax errors), it **does not edit the file** and prints the snippet and where to paste it.
 4. Adds the variables to `.env.example` (never duplicating) and, after you confirm, a random `ENGINE_KEY` to `.env`. It only writes the secret if `.env` is in your `.gitignore`, never prints it, and never replaces an existing value.

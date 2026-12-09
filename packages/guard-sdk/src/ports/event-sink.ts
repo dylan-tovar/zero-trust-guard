@@ -25,7 +25,7 @@ export interface GuardEventRecord {
   readonly eventId?: string;
   /**
    * The status the client actually received, including the one the route handler chose.
-   * Set when the event is emitted as the response closes (Express); absent on other servers.
+   * Set when the event is emitted as the response closes (Express and Fastify); absent on other servers.
    */
   readonly status?: number;
   /** Time from the start of the guard to the end of the response, in milliseconds. Same availability as `status`. */

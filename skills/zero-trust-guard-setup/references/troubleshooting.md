@@ -9,7 +9,7 @@
 | `401 invalid_dpop` | `publicOrigin` or path prefix differs from the URL signed; client clock off by over 60 s | Compare them exactly |
 | `401 dpop_mismatch` | Proof signed with another key than `cnf.jkt` | Keep the key used at login (`persistent`) |
 | `401 replay` | The same proof sent twice, often by an HTTP retry | Sign again on every attempt |
-| `429` for many users at once | Behind a proxy without `trust proxy`, so all share one IP | Configure Express `trust proxy` |
+| `429` for many users at once | Behind a proxy without trusting it, so all share one IP | Express `trust proxy`, or Fastify `trustProxy` set to the proxy's address |
 | `429` the guard did not log | Another limiter, such as `ThrottlerGuard` | Decide which one limits |
 | `403 low_score` or `blocked` | The engine penalized the session or address | Check the incident in the console, unblock there |
 | `503 engine_down` | No engine heartbeat on a `@MinTrustScore` route | Start the engine; check it uses the same Redis and prefix |

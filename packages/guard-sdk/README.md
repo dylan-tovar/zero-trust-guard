@@ -1,6 +1,6 @@
 # @dylantovar/zero-trust-guard
 
-A NestJS (Express) guard that checks every request before it reaches your controller: access token, DPoP proof, replay, blocks, rate limits and the session trust score. It answers `401`, `403`, `429` or `503` with a machine-readable reason.
+A NestJS guard, for Express and Fastify, that checks every request before it reaches your controller: access token, DPoP proof, replay, blocks, rate limits and the session trust score. It answers `401`, `403`, `429` or `503` with a machine-readable reason.
 
 ## Install
 
@@ -71,7 +71,7 @@ ZeroTrustModule.forRoot({
 - The access token must carry `cnf.jkt`. The proof is checked for `typ`, allowed `alg`, signature, `htm`, `htu`, `iat` (±60 s) and `ath`, and its key must match `cnf.jkt`.
 - `htu` is built from `publicOrigin` plus the request path (no query or fragment). It is **never** derived from `Host` or `X-Forwarded-*`, so it stays correct behind a proxy. Set `publicOrigin` to the origin your clients sign.
 - In `full` mode the session id is the token's verified `sid` claim; `sessionId(req)` is only a fallback for tokens without one. Never read it from unverified input such as a header, cookie or body: a client could rotate it to dodge blocks and scoring. Without a session, the quota falls back to the client IP.
-- `req.ip` is whatever Express reports. Behind a proxy, configure Express `trust proxy` yourself; the SDK does not read `X-Forwarded-For`.
+- `req.ip` is whatever your HTTP server reports; the SDK does not read `X-Forwarded-For`. Behind a proxy, configure it yourself: `app.set('trust proxy', ...)` on Express, or `new FastifyAdapter({ trustProxy: '<your proxy IP or CIDR>' })` on Fastify. Trust only your proxy, or clients can choose their own IP.
 
 ## Decorators
 
@@ -172,7 +172,7 @@ All keys carry your `keyPrefix`. The SDK writes `jti:{jkt}:{jti}` and `rate:sid:
 
 ## Limits
 
-Single Redis instance only (the atomic script touches several keys). Express only. One access-token issuer. The token issuer does not rotate or publish keys (JWKS) for you. Tokens and proofs are never logged.
+Single Redis instance only (the atomic script touches several keys). Express and Fastify (Fastify from 0.3.0). One access-token issuer. The token issuer does not rotate or publish keys (JWKS) for you. Tokens and proofs are never logged.
 
 ## Develop
 

@@ -16,18 +16,18 @@ describe('detectProject: what is not a supported project', () => {
     expect(err.message).toMatch(/@nestjs\/core/);
   });
 
-  it('aborts on Fastify', async () => {
+  it('accepts a Fastify project', async () => {
     const cwd = await makeProject({
       'package.json': {
         dependencies: { '@nestjs/core': '^11.0.0', '@nestjs/platform-fastify': '^11.0.0' },
       },
     });
-    await expect(detectProject(cwd)).rejects.toThrow(/Express/);
+    await expect(detectProject(cwd)).resolves.toMatchObject({ nestMajor: 11 });
   });
 
   it('aborts when no HTTP platform is installed', async () => {
     const cwd = await makeProject({ 'package.json': { dependencies: { '@nestjs/core': '^11.0.0' } } });
-    await expect(detectProject(cwd)).rejects.toThrow(/platform-express/);
+    await expect(detectProject(cwd)).rejects.toThrow(/platform-express or @nestjs\/platform-fastify/);
   });
 
   it.each(['^9.4.0', '8.0.0', '~7.6.0'])('aborts on unsupported Nest %s', async (range) => {

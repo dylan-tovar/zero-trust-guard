@@ -32,7 +32,7 @@ Build before the integration tests: the risk engine uses the SDK from its `dist`
 ## What gets accepted
 
 - Fixes with a test that fails without them.
-- Features that fit the scope in [What it does not do](README.md#what-it-does-not-do), or that widen it with a clear case (for example another HTTP adapter). Open an issue first.
+- Features that fit the scope in [What it does not do](README.md#what-it-does-not-do), or that widen it with a clear case (for example support for Redis Cluster). Open an issue first.
 - Docs that are correct and short.
 
 Changes that weaken a check, add a dependency without a strong reason, or make the guard do work on the request path that could wait are unlikely to be merged.
