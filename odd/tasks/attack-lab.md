@@ -19,3 +19,5 @@ Assumptions: served by demo-api at `/lab` (same origin, no CORS); signs with Web
 ## Log
 
 - L1: "si, vamos con el laboratorio de ataques"
+
+- L2: "si, rediseñalo dentro del :3000" (2026-12-08): guided story, live trust gauge (GET /lab/state/:sid, read-only), EN/ES sharing the console cookie, one-click full attack. 74/74 e2e, lint and tsc clean, full run checked in headless Chromium. Uncommitted.

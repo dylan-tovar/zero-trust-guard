@@ -267,6 +267,9 @@ importers:
       class-validator:
         specifier: ^0.15.1
         version: 0.15.1
+      ioredis:
+        specifier: ^6.1.1
+        version: 6.1.1
       jose:
         specifier: ^6.2.19
         version: 6.2.19
@@ -310,9 +313,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
-      ioredis:
-        specifier: ^6.1.1
-        version: 6.1.1
       oxlint:
         specifier: ^1.58.0
         version: 1.96.0(oxlint-tsgolint@7.0.2009)

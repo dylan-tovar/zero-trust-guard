@@ -1,93 +1,232 @@
 import { createLabClient, tamper } from '/lab/dpop.js';
+import { dictionaries, duration, LANG_COOKIE, parseLang } from '/lab/i18n.js';
 
 const $ = (id) => document.getElementById(id);
+const $$ = (selector) => document.querySelectorAll(selector);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let lang = parseLang(document.cookie);
+let t = dictionaries[lang];
 let session;
+let state;
+let busy = false;
+/** Everything shown, as data, so changing the language redraws it. */
+let story = [];
 
-function log(label, response, note) {
-  const item = document.createElement('li');
-  item.className = response.status < 400 ? 'ok' : 'refused';
-  const status = document.createElement('strong');
-  status.textContent = `${response.status} ${response.body.reason ?? ''}`;
-  const what = document.createElement('span');
-  what.textContent = label;
-  const why = document.createElement('small');
-  why.textContent = note ?? '';
-  item.append(status, what, why);
-  $('log').prepend(item);
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
 
-const WHY = {
-  replay: 'This proof was already used. Proofs are single use.',
-  dpop_mismatch: 'The proof was signed with a key the token is not bound to.',
-  invalid_dpop: 'The proof is missing or its signature does not verify.',
-  invalid_token: 'A bound token cannot be used as a plain Bearer token.',
-  low_score: 'The session score is below what this route needs.',
-  rate_limited: 'Too many requests.',
-};
+function renderResult({ status, reason, why, method, path, count }) {
+  const row = element('div', 'result');
+  const refused = why !== 'ok' && why !== 'app' && why !== 'notFound';
+  const label = refused ? t.refused : why === 'ok' ? t.allowed : t.passedGuard;
+  const details = element('details');
+  details.append(element('summary', '', t.details), element('code', '', `${method} ${path} → ${status} ${reason}${count > 1 ? ` (×${count})` : ''}`));
+  row.append(element('span', refused ? 'badge refused' : 'badge', label), element('p', '', t.why[why] ?? t.why.unknown), details);
+  return row;
+}
 
-async function call(client, label, method, path, options, note) {
-  const response = await client.request(method, path, options);
+function renderStep(step) {
+  const item = element('li', 'step');
+  item.append(element('h3', '', t.steps[step.id].name), element('p', '', t.steps[step.id].what));
+  item.append(...step.results.map(renderResult));
+  if (step.waiting) item.append(element('p', 'effect', t.waiting));
+  if (step.drop) item.append(element('p', 'effect', t.scoreDropped(...step.drop)));
+  if (step.noDrop) item.append(element('p', 'effect', t.noDrop));
+  return item;
+}
+
+function renderStory() {
+  $('log').replaceChildren(...story.map(renderStep));
+  $('empty').hidden = story.length > 0;
+}
+
+function renderTrust() {
+  const blocked = state?.sessionBlockedSeconds || state?.ipBlocked;
+  const score = state ? (blocked ? 0 : state.score) : null;
+  $('score').textContent = score ?? '–';
+  $('fill').setAttribute('width', String(score ?? 0));
+  document.querySelector('.trust').dataset.level = score === null || score >= 70 ? 'ok' : score >= 30 ? 'warn' : 'danger';
+  for (const door of $$('[data-door]')) {
+    const min = Number(door.dataset.min);
+    const open = score !== null && score >= min;
+    door.className = score === null ? '' : open ? 'open' : 'closed';
+    const status = score === null ? t.noSession : open ? t.open : t.closed;
+    door.replaceChildren(element('strong', '', t.doors[door.dataset.door]), element('span', '', status), element('small', '', t.needs(min)));
+  }
+  const banner = state?.ipBlocked ? t.blockedIp : state?.sessionBlockedSeconds ? t.blockedSession(duration(state.sessionBlockedSeconds, lang)) : '';
+  $('banner').textContent = banner;
+  $('banner').hidden = !banner;
+}
+
+function render() {
+  t = dictionaries[lang];
+  document.documentElement.lang = lang;
+  for (const node of $$('[data-t]')) node.textContent = t[node.dataset.t];
+  for (const button of $$('[data-step]')) button.textContent = t.steps[button.dataset.step].name;
+  for (const button of $$('[data-lang]')) button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
+  renderTrust();
+  renderStory();
+}
+
+async function refresh() {
+  if (!session) return;
+  const { sid } = session;
+  const response = await fetch(`/lab/state/${sid}`).catch(() => null);
+  if (!response || session?.sid !== sid) return;
+  // An address block covers every route, this one included.
+  if (response.status === 403) state = { score: 0, ipBlocked: true };
+  else if (response.ok) state = await response.json();
+  else return;
+  renderTrust();
+}
+
+/** The engine reacts a few seconds after the request, so the step waits to show the effect. */
+async function showDrop(step, from) {
+  step.waiting = true;
+  renderStory();
+  for (let i = 0; i < 20 && state && state.score >= from && !state.sessionBlockedSeconds; i++) {
+    await pause(500);
+    await refresh();
+  }
+  step.waiting = false;
+  const to = state?.sessionBlockedSeconds ? 0 : state?.score;
+  if (to < from) step.drop = [from, to];
+  else step.noDrop = true;
+}
+
+function record(step, method, path, response) {
   const reason = String(response.body.reason ?? '');
-  log(`${label}: ${method} ${path}`, response, note ?? WHY[reason] ?? (reason.includes('block') ? 'The risk engine blocked this session or address.' : ''));
-  return response;
+  let why = response.status < 400 ? 'ok' : reason in t.why ? reason : 'unknown';
+  if (why === 'unknown' && ![0, 401, 403, 429, 503].includes(response.status)) why = path.startsWith('/orders') ? 'notFound' : path === '/transfers' ? 'app' : 'unknown';
+  const last = step.results.at(-1);
+  // Forty similar order lookups read as one line with a count.
+  if (last && last.why === why && path.startsWith('/orders')) Object.assign(last, { path, status: response.status, reason, count: last.count + 1 });
+  else step.results.push({ method, path, status: response.status, reason, why, count: 1 });
+  renderStory();
+  return why;
 }
 
-const actions = {
-  async signin() {
+async function send(step, client, method, path, options) {
+  return record(step, method, path, await client.request(method, path, options));
+}
+
+const sidOf = (token) => JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sid;
+
+const steps = {
+  async signin(step) {
+    session = undefined;
+    state = undefined;
     const client = await createLabClient({ origin: location.origin });
-    const response = await call(client, 'Sign in', 'POST', '/auth/login', { body: { email: $('user').value, password: 'demo-password-1' } });
-    if (response.status !== 200) return;
-    session = { client, token: response.body.access_token };
-    $('session').textContent = `Signed in as ${$('user').value}. The private key stays in this tab.`;
-    for (const button of document.querySelectorAll('[data-needs-session]')) button.disabled = false;
+    const response = await client.request('POST', '/auth/login', { body: { email: $('user').value, password: 'demo-password-1' } });
+    record(step, 'POST', '/auth/login', response);
+    if (response.status !== 200) {
+      if (response.body.reason === 'blocked') state = { score: 0, ipBlocked: true };
+      return renderTrust();
+    }
+    const token = response.body.access_token;
+    session = { client, token, sid: sidOf(token) };
+    await refresh();
   },
-  async products() {
-    await call(session.client, 'Normal request', 'GET', '/products', { token: session.token });
+  async products(step) {
+    await send(step, session.client, 'GET', '/products', { token: session.token });
   },
-  async steal() {
+  async steal(step) {
     const { token } = session;
     const thief = await createLabClient({ origin: location.origin });
-    await call(thief, 'Stolen token sent as Bearer', 'GET', '/products', { token, scheme: 'Bearer', proof: null });
-    await call(thief, "Stolen token with the thief's key", 'GET', '/products', { token });
+    await send(step, thief, 'GET', '/products', { token, scheme: 'Bearer', proof: null });
+    await send(step, thief, 'GET', '/products', { token });
   },
-  async replay() {
+  async replay(step) {
     const { client, token } = session;
+    const from = state?.score ?? 100;
     const proof = await client.proof('GET', '/products', token);
-    await call(client, 'Original request', 'GET', '/products', { token, proof });
-    await call(client, 'Same request captured and resent', 'GET', '/products', { token, proof });
+    await send(step, client, 'GET', '/products', { token, proof });
+    await send(step, client, 'GET', '/products', { token, proof });
+    await showDrop(step, from);
   },
-  async tamper() {
+  async tamper(step) {
     const { client, token } = session;
     const proof = tamper(await client.proof('GET', '/products', token));
-    await call(client, 'Altered signature', 'GET', '/products', { token, proof });
+    await send(step, client, 'GET', '/products', { token, proof });
   },
-  async enumerate() {
+  async transfer(step) {
+    const body = { fromAccountId: crypto.randomUUID(), toAccountId: crypto.randomUUID(), amountCents: 100 };
+    await send(step, session.client, 'POST', '/transfers', { token: session.token, body });
+  },
+  async enumerate(step) {
+    const from = state?.score ?? 100;
     for (let id = 1; id <= 40; id++) {
-      const response = await call(session.client, 'Enumeration', 'GET', `/orders/${id}`, { token: session.token });
-      if (response.status === 403 || response.status === 429) return;
+      const why = await send(step, session.client, 'GET', `/orders/${id}`, { token: session.token });
+      if (['blocked', 'low_score', 'rate_limited'].includes(why)) break;
       await pause(200);
     }
-  },
-  async transfer() {
-    const body = { fromAccountId: crypto.randomUUID(), toAccountId: crypto.randomUUID(), amountCents: 100 };
-    const response = await session.client.request('POST', '/transfers', { token: session.token, body });
-    const stopped = [401, 403, 429, 503].includes(response.status);
-    const note = stopped ? (WHY[response.body.reason] ?? 'The guard stopped it.') : 'The guard let it through; the app rejected the made-up accounts.';
-    log('Sensitive route: POST /transfers', response, note);
+    await showDrop(step, from);
   },
 };
 
-for (const button of document.querySelectorAll('[data-action]')) {
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    try {
-      await actions[button.dataset.action]();
-    } catch (error) {
-      log(button.textContent, { status: 0, body: { reason: 'network_error' } }, String(error));
-    } finally {
-      button.disabled = false;
-    }
-  });
+async function play(id) {
+  const step = { id, results: [] };
+  story.push(step);
+  renderStory();
+  try {
+    await steps[id](step);
+  } catch {
+    step.results.push({ method: '', path: '', status: 0, reason: 'network_error', why: 'network_error', count: 1 });
+  }
+  await refresh();
+  renderStory();
+  $('log').lastElementChild?.scrollIntoView({ block: 'nearest' });
 }
-$('clear').addEventListener('click', () => $('log').replaceChildren());
+
+async function exclusive(work) {
+  if (busy) return;
+  busy = true;
+  const buttons = [...$$('.controls button, .controls select')];
+  for (const button of buttons) button.disabled = true;
+  try {
+    await work();
+  } finally {
+    busy = false;
+    for (const button of buttons) button.disabled = button.hasAttribute('data-needs-session') && !session;
+  }
+}
+
+function reset() {
+  session = undefined;
+  state = undefined;
+  story = [];
+  for (const button of $$('[data-needs-session]')) button.disabled = true;
+  render();
+}
+
+for (const button of $$('[data-step]')) button.addEventListener('click', () => exclusive(() => play(button.dataset.step)));
+
+$('run').addEventListener('click', () =>
+  exclusive(async () => {
+    reset();
+    for (const id of ['signin', 'products', 'steal', 'replay', 'transfer', 'enumerate', 'products']) {
+      await play(id);
+      if (!session) return;
+      await pause(900);
+    }
+  }),
+);
+
+$('restart').addEventListener('click', () => {
+  if (!busy) reset();
+});
+
+for (const button of $$('[data-lang]'))
+  button.addEventListener('click', () => {
+    lang = button.dataset.lang;
+    document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
+    render();
+  });
+
+setInterval(refresh, 1500);
+render();

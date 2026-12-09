@@ -19,7 +19,7 @@ Or everything in containers: `docker compose up -d --build --wait` (seeds an emp
 
 ## Attack lab
 
-With the Compose stack running, open <http://localhost:3000/lab>: sign in as a demo user, steal the token, replay a request, enumerate orders, and watch each answer. Open the console beside it to see the incidents. It is not served when `NODE_ENV=production`. Open it through the `PUBLIC_ORIGIN` host (`localhost`, not `127.0.0.1`), because proofs sign the URL.
+With the Compose stack running, open <http://localhost:3000/lab>: run the whole attack with one button, or go step by step. A gauge shows the session's trust score live and which actions it still allows, and each answer is explained in English or Spanish (the same `ztg_lang` cookie as the console). Three blocked sessions in an hour also block your address, including this page: unblock it under Active blocks in the console. Open the console beside it to see the incidents. It is not served when `NODE_ENV=production`. Open it through the `PUBLIC_ORIGIN` host (`localhost`, not `127.0.0.1`), because proofs sign the URL.
 
 ## Endpoints
 
