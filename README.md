@@ -9,19 +9,7 @@ A stolen Bearer token works from anywhere, and a valid signature says nothing ab
 - **Behaviour scoring:** enumeration, bursts and repeated failures cost trust points until the session is blocked.
 - **Gradual adoption:** `observe` rejects nothing, then `rate-limit`, then `full`.
 
-## Try the attacks
-
-Only Docker is needed:
-
-```bash
-docker compose up -d --build --wait
-docker compose exec console node scripts/create-operator.ts <username>
-```
-
-1. Open the **attack lab** at <http://localhost:3000/lab> and run the attack.
-2. Open the **console** at <http://localhost:3001> to see the incident, why it happened, and unblock it.
-
-Ports are published on `127.0.0.1` only: the demo accounts and development keys are public.
+**Jump to:** [Try it](#try-it-in-5-minutes) · [Add it to your API](#add-it-to-your-api) · [Full mode](#enforce-full-mode) · [Scoring and console](#add-scoring-and-the-console) · [Testing](#test-it) · [Troubleshooting](#troubleshooting)
 
 ## How it works
 
@@ -39,6 +27,229 @@ flowchart LR
 ```
 
 The guard decides inside the request using Redis. The engine scores behaviour in the background, so telemetry never delays a response.
+
+## Try it in 5 minutes
+
+You only need Docker.
+
+```bash
+git clone https://github.com/dylan-tovar/zero-trust-guard.git
+cd zero-trust-guard
+docker compose up -d --build --wait
+docker compose exec console node scripts/create-operator.ts ana   # asks for a password, 12+ characters
+```
+
+| Open | What you do there |
+| --- | --- |
+| <http://localhost:3000/lab> | Attack the demo API: steal a token, replay a request, enumerate orders |
+| <http://localhost:3001> | Sign in as `ana`, see the incident and why it happened, unblock it |
+
+- Use `localhost`, not `127.0.0.1`: DPoP proofs sign the URL.
+- Three blocked sessions in an hour also block your address. Lift it in the console under **Active blocks**.
+- Demo users are `user01@demo.test` to `user30@demo.test` and `attacker@demo.test`, password `demo-password-1`.
+- Ports are published on `127.0.0.1` only, because these accounts and development keys are public.
+- Stop everything with `docker compose down`. Add `-v` to erase the data too.
+
+## Add it to your API
+
+Requirements: Node 20+, NestJS 10, 11 or 12 on **Express**, and one Redis instance (not Redis Cluster).
+
+### Option A: the installer
+
+From the root of your project:
+
+```bash
+npx @dylantovar/zero-trust-guard-cli init --dry-run   # shows every change, writes nothing
+npx @dylantovar/zero-trust-guard-cli init             # asks before writing
+docker compose -f docker-compose.zero-trust.yml up -d # Redis
+```
+
+It installs the SDK, registers the module in `observe` mode and adds the variables to `.env.example`. The generated code reads `process.env`, so your app must load `.env` itself, for example with `ConfigModule.forRoot()`. [CLI options and safety rules](packages/guard-cli/README.md).
+
+### Option B: by hand
+
+```bash
+npm install @dylantovar/zero-trust-guard
+```
+
+```ts
+import { Module } from '@nestjs/common';
+import { ZeroTrustModule } from '@dylantovar/zero-trust-guard';
+
+@Module({
+  imports: [
+    ZeroTrustModule.forRoot({
+      mode: 'observe',
+      redis: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+The guard is registered globally. Nothing else to wire.
+
+### Mark your routes
+
+```ts
+import { MinTrustScore, Public } from '@dylantovar/zero-trust-guard';
+
+@Public()                // no credentials needed, still rate limited and blockable
+@Post('login') login() {}
+
+@Get('products') list() {}   // no decorator: low risk
+
+@MinTrustScore(70)       // sensitive: needs a trust score of 70 or more
+@Post('transfers') transfer() {}
+```
+
+### Move up one mode at a time
+
+| Mode | Rejects | Your clients must change |
+| --- | --- | --- |
+| `observe` | Nothing. Events carry `would_reject` | No |
+| `rate-limit` | Too many requests (429) and blocked sessions or addresses (403) | No |
+| `full` | All of the above, plus unbound tokens, replays (401) and low scores (403) | **Yes** |
+
+Stay in each mode until its events show no legitimate traffic would be refused.
+
+## Enforce full mode
+
+Three things have to be true.
+
+**1. The API knows how to verify tokens.**
+
+```ts
+ZeroTrustModule.forRoot({
+  mode: 'full',
+  redis: { url: process.env.REDIS_URL! },
+  publicOrigin: 'https://api.example.com',   // the origin your clients call
+  accessToken: {
+    issuer: 'https://auth.example.com',
+    audience: 'my-api',
+    key: createRemoteJWKSet(new URL('https://auth.example.com/jwks')), // from `jose`
+  },
+  onEngineDown: 'fail-open',                 // until you run the risk engine
+});
+```
+
+Without the risk engine, keep `onEngineDown: 'fail-open'`: the default answers `503` on every route with a minimum score.
+
+**2. Your login issues tokens bound to the client's key** (`cnf.jkt`) with a session id (`sid`). If you have no issuer that does this, the SDK includes one:
+
+```ts
+TokenIssuerModule.forRoot({ issuer, audience, key: privateKey }); // from '@dylantovar/zero-trust-guard/tokens'
+
+@Public() @Post('auth/login')
+async login(@Headers('dpop') proof: string) {
+  // check the credentials first
+  const t = await this.issuer.issueForProof(proof, { method: 'POST', htu: `${origin}/auth/login`, sub: user.id });
+  return { access_token: t.accessToken, token_type: t.tokenType, expires_in: t.expiresIn };
+}
+```
+
+A complete working login, with refresh tokens, is in [`apps/demo-api`](apps/demo-api).
+
+**3. Your clients sign every request.**
+
+```ts
+import { DpopClient } from '@dylantovar/zero-trust-guard/client';
+
+const client = await DpopClient.create(); // the private key never leaves the client
+const res = await client.fetch('http://localhost:3000/auth/login', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ email: 'user01@demo.test', password: 'demo-password-1' }),
+});
+client.setAccessToken((await res.json()).access_token);
+await client.fetch('http://localhost:3000/products');
+```
+
+All options, headers and reason codes: [SDK documentation](packages/guard-sdk/README.md).
+
+## Add scoring and the console
+
+The guard works alone. The risk engine adds behaviour scoring, automatic blocks, audit and the console. Its images are not published yet, so run it from a clone of this repository:
+
+```bash
+# in the zero-trust-guard clone
+ENGINE_KEY=<the key from your app's .env> docker compose up -d --build --wait redis postgres risk-engine console
+docker compose exec console node scripts/create-operator.ts ana
+```
+
+Then point your app at the **same Redis** and at the engine:
+
+```bash
+REDIS_URL=redis://localhost:6379
+ENGINE_URL=http://localhost:4000
+ENGINE_KEY=<the same key>
+```
+
+```ts
+riskEngine: { url: process.env.ENGINE_URL!, apiKey: process.env.ENGINE_KEY! },
+```
+
+- Stop the Redis from `docker-compose.zero-trust.yml` first: both use port 6379.
+- The engine scores **sessions**. In `full` mode the session id is the token's `sid`. In the other modes, set `sessionId: (req) => ...` using something available before your own guards run, or no session gets scored.
+- If you use `redis.keyPrefix`, give the engine the same value in `REDIS_KEY_PREFIX`.
+- This setup is for your machine. A deployment needs `NODE_ENV=production`, keys of 32+ characters, a different `CONSOLE_KEY`, your own database password, and the engine and console kept off the Internet.
+
+Scoring rules and webhooks: [risk engine](apps/risk-engine/README.md). Operator screens: [console](apps/console/README.md).
+
+## Test it
+
+### Check your own API
+
+| Mode | Do this | Expect |
+| --- | --- | --- |
+| `observe` | Send any request | Normal answer, and one event in the app log |
+| `rate-limit` | Send more than 100 requests in a minute from one session or address | `429` with `Retry-After` |
+| `full` | `curl -i https://your-api/protected` with no token | `401` |
+| `full` | Send a valid token as `Authorization: Bearer` | `401` |
+| `full` | Send the same signed request twice | `401` with `"reason":"replay"` |
+
+### Attack the demo from a script
+
+With the stack running, this enumerates other users' orders until the session is blocked. It needs Node 24 and pnpm:
+
+```bash
+pnpm install && pnpm build
+node apps/demo-api/scripts/demo-attack.mjs
+```
+
+### Run the test bench
+
+```bash
+docker compose run --rm --build bench   # full report under bench-results/
+docker compose run --rm bench --smoke   # short regression check
+```
+
+It only targets this project's demo API. [Scenarios and options](packages/purple-bench/README.md).
+
+### Run the project's tests
+
+Requires Node 24, pnpm 12 and Docker.
+
+```bash
+cp env.example .env     # set the same password in POSTGRES_PASSWORD and DATABASE_URL
+pnpm install
+pnpm up                 # redis + postgres
+pnpm lint && pnpm build && pnpm test && pnpm test:int
+```
+
+The tests expect the development password `ztg-dev-only`. With another one, export `DATABASE_URL` and run `pnpm exec turbo run test test:int --env-mode=loose`.
+
+## Troubleshooting
+
+| You see | Cause and fix |
+| --- | --- |
+| `503 engine_down` | No engine heartbeat. Start the engine, or set `onEngineDown: 'fail-open'` |
+| `503 redis_unavailable` | The app cannot reach `REDIS_URL` |
+| `401 invalid_dpop` on every request | `publicOrigin` differs from the URL the client signs, or the client clock is off by more than 60 s |
+| `401 invalid_token` | Issuer, audience, key or expiry do not match |
+| `403 blocked` | The session or address is blocked. Lift it in the console |
+| No incidents in the console | `riskEngine` missing, different `ENGINE_KEY`, different Redis, or no session id |
+| The app does not start | Options are validated at boot: read the error message |
 
 ## Results
 
@@ -66,23 +277,6 @@ Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with
 | DDoS, or replacing a WAF | The request has already reached your server |
 | Redis Cluster, Fastify | A single Redis instance and NestJS on Express only |
 
-## Use it in your API
-
-```bash
-npm install @dylantovar/zero-trust-guard
-# or let the CLI set it up in an existing project
-npx @dylantovar/zero-trust-guard-cli init
-```
-
-```ts
-ZeroTrustModule.forRoot({
-  mode: 'observe', // rejects nothing; events show what would be rejected
-  redis: { url: process.env.REDIS_URL! },
-});
-```
-
-Configuration, modes, decorators and responses: [SDK documentation](packages/guard-sdk/README.md). The [installer CLI](packages/guard-cli/README.md) sets it up in an existing project.
-
 ## Repository
 
 | Folder | What it is |
@@ -96,22 +290,7 @@ Configuration, modes, decorators and responses: [SDK documentation](packages/gua
 | `apps/console` | Operator console: incidents, blocks, allowlist, policies, audit |
 | `docs` | PRDs, [design decisions](docs/DECISIONS.md), bench results |
 
-## Develop
-
-Requires Node 24, pnpm 12 and Docker.
-
-```bash
-cp env.example .env
-pnpm install
-pnpm up                 # redis + postgres
-pnpm --filter demo-api build && pnpm --filter demo-api migrate && pnpm --filter demo-api seed
-pnpm build && pnpm test && pnpm test:int
-pnpm dev                # run the apps in watch mode
-```
-
-The demo reads `.env` from its own folder first and from the repository root second. Variables are documented in `env.example`.
-
-CI runs lint, tests, image builds, security scans and a short bench run. Releases: [docs/RELEASING.md](docs/RELEASING.md). AWS deployment is not part of the repository yet.
+Variables are documented in [env.example](env.example). CI runs lint, tests, image builds, security scans and a short bench run. Releases: [docs/RELEASING.md](docs/RELEASING.md). AWS deployment is not part of the repository yet.
 
 ## License
 
