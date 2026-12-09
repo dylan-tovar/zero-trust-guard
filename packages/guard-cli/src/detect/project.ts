@@ -6,6 +6,10 @@ export type PackageManager = 'pnpm' | 'yarn' | 'bun' | 'npm';
 
 export const SUPPORTED_NEST_MAJORS = [10, 11, 12] as const;
 
+const SDK = '@dylantovar/zero-trust-guard';
+/** Older SDKs authenticate on Fastify but drop `Retry-After` and report no final status. */
+const FIRST_FASTIFY_SDK = '0.3.0';
+
 /** The project cannot be set up. Nothing has been changed when this is thrown. */
 export class DetectionError extends Error {
   constructor(message: string) {
@@ -68,6 +72,20 @@ async function nestMajorOf(root: string, declared: string): Promise<number | und
   return range ? semver.minVersion(range)?.major : undefined;
 }
 
+/** The installed SDK version, or the lowest one the declared range allows. Undefined when neither says. */
+async function sdkVersionOf(root: string, declared: string): Promise<string | undefined> {
+  try {
+    const installed = JSON.parse(await readFile(join(root, 'node_modules', SDK, 'package.json'), 'utf8')) as {
+      version?: string;
+    };
+    if (installed.version) return installed.version;
+  } catch {
+    // Not installed yet: fall back to the declared range.
+  }
+  const range = semver.validRange(declared);
+  return range ? semver.minVersion(range)?.version : undefined;
+}
+
 /** Lock files in `root`, or in the closest parent (workspaces keep one at the repo root). */
 async function findLockFiles(root: string): Promise<{ dir: string; files: string[] } | undefined> {
   for (let dir = root; ; dir = dirname(dir)) {
@@ -120,6 +138,17 @@ export async function detectProject(root: string): Promise<ProjectInfo> {
   }
 
   const pm = await detectPackageManager(root, pkg, warnings);
+
+  const declaredSdk = deps[SDK];
+  if (deps['@nestjs/platform-fastify'] && declaredSdk) {
+    const version = await sdkVersionOf(root, declaredSdk);
+    if (version && semver.lt(version, FIRST_FASTIFY_SDK)) {
+      const add = pm.manager === 'npm' ? 'npm install' : `${pm.manager} add`;
+      warnings.push(
+        `Fastify needs ${SDK} ${FIRST_FASTIFY_SDK} or later, and this project has ${version}: 429s go out without Retry-After and enumeration goes undetected. Upgrade it: ${add} ${SDK}@^${FIRST_FASTIFY_SDK}`,
+      );
+    }
+  }
   return {
     root,
     nestMajor,

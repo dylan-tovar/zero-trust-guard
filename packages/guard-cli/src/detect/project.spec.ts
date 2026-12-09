@@ -16,6 +16,36 @@ describe('detectProject: what is not a supported project', () => {
     expect(err.message).toMatch(/@nestjs\/core/);
   });
 
+  const SDK = '@dylantovar/zero-trust-guard';
+  const withSdk = (platform: string, range: string) => ({
+    'package.json': { dependencies: { '@nestjs/core': '^11.0.0', [platform]: '^11.0.0', [SDK]: range } },
+    'package-lock.json': '{}',
+  });
+
+  it('warns when a Fastify project already has an SDK older than 0.3.0', async () => {
+    const cwd = await makeProject(withSdk('@nestjs/platform-fastify', '^0.2.0'));
+    const { warnings } = await detectProject(cwd);
+    expect(warnings).toEqual([expect.stringContaining('npm install @dylantovar/zero-trust-guard@^0.3.0')]);
+    expect(warnings[0]).toContain('0.2.0');
+  });
+
+  it('judges the installed SDK version over the declared range', async () => {
+    const cwd = await makeProject({
+      ...withSdk('@nestjs/platform-fastify', '>=0.2.0'),
+      [`node_modules/${SDK}/package.json`]: { version: '0.3.0' },
+    });
+    expect((await detectProject(cwd)).warnings).toEqual([]);
+  });
+
+  it.each([
+    ['a current SDK on Fastify', '@nestjs/platform-fastify', '^0.3.0'],
+    ['a version that cannot be read', '@nestjs/platform-fastify', 'workspace:*'],
+    ['an older SDK on Express', '@nestjs/platform-express', '^0.2.0'],
+  ])('does not warn about %s', async (_name, platform, range) => {
+    const cwd = await makeProject(withSdk(platform, range));
+    expect((await detectProject(cwd)).warnings).toEqual([]);
+  });
+
   it('accepts a Fastify project', async () => {
     const cwd = await makeProject({
       'package.json': {
