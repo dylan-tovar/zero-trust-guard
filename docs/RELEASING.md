@@ -11,7 +11,8 @@ npm can only trust a workflow for a package that already exists, so the first pu
    `npm publish /tmp/ztg-release/dylantovar-zero-trust-guard-0.1.0.tgz --access public`
    `npm publish /tmp/ztg-release/dylantovar-zero-trust-guard-cli-0.1.0.tgz --access public`
 3. On GitHub, create the environment `npm` with yourself as **required reviewer**, and limit it to `v*` tags. Do this before anything else below: if a tag is pushed while the environment does not exist, GitHub creates it without protection and publishes with no approval.
-4. On npmjs.com, in each package's settings, add a trusted publisher: GitHub Actions, repository `dylan-tovar/zero-trust-guard`, workflow `release.yml`, environment `npm`.
+4. Right before the next release, not earlier: on npmjs.com, in each package's settings, add a trusted publisher: GitHub Actions, repository `dylan-tovar/zero-trust-guard`, workflow `release.yml`, environment `npm`. Under allowed actions, enable **`npm publish`**: by default only staged publishing is allowed, and the workflow publishes directly. A new configuration expires unless it publishes successfully within 2 days ([npm docs](https://docs.npmjs.com/trusted-publishers)).
+5. After that release succeeds, set each package's publishing access to **Require two-factor authentication and disallow tokens**.
 
 ## Every release
 

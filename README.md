@@ -1,6 +1,7 @@
 # Zero-Trust Guard
 
 [![CI](https://github.com/dylan-tovar/zero-trust-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/dylan-tovar/zero-trust-guard/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@dylantovar/zero-trust-guard)](https://www.npmjs.com/package/@dylantovar/zero-trust-guard)
 
 A stolen Bearer token works from anywhere, and a valid signature says nothing about someone walking through other people's records. Zero-Trust Guard is a NestJS guard plus a risk engine that rejects the first and blocks the second.
 
@@ -67,7 +68,11 @@ Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with
 
 ## Use it in your API
 
-> The packages are not on npm yet.
+```bash
+npm install @dylantovar/zero-trust-guard
+# or let the CLI set it up in an existing project
+npx @dylantovar/zero-trust-guard-cli init
+```
 
 ```ts
 ZeroTrustModule.forRoot({
