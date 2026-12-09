@@ -134,7 +134,8 @@ export class ValidationPipeline {
         violate(checked.reason, true);
         return done();
       }
-      sid ??= verified.token.sid;
+      // The signed `sid` is the only trustworthy one: `options.sessionId` may read client-controlled input.
+      sid = verified.token.sid ?? sid;
       sub = verified.token.sub;
       jti = { jkt: checked.jkt, id: checked.jti };
       jkt = checked.jkt;

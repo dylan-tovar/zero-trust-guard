@@ -59,7 +59,6 @@ ZeroTrustModule.forRoot({
   mode: 'full',
   redis: { url: process.env.REDIS_URL!, keyPrefix: 'myapp:' },
   publicOrigin: 'https://api.example.com',
-  sessionId: (req) => req.headers['x-session-id'] as string | undefined,
   accessToken: {
     issuer: 'https://auth.example.com',
     audience: 'my-api',
@@ -71,7 +70,7 @@ ZeroTrustModule.forRoot({
 - Clients send `Authorization: DPoP <access token>` and a `DPoP: <proof>` header. A bound token presented as `Bearer` is rejected.
 - The access token must carry `cnf.jkt`. The proof is checked for `typ`, allowed `alg`, signature, `htm`, `htu`, `iat` (±60 s) and `ath`, and its key must match `cnf.jkt`.
 - `htu` is built from `publicOrigin` plus the request path (no query or fragment). It is **never** derived from `Host` or `X-Forwarded-*`, so it stays correct behind a proxy. Set `publicOrigin` to the origin your clients sign.
-- The session id comes from `sessionId(req)`, or from the token's `sid` claim when the function is absent. Without a session, the quota falls back to the client IP.
+- In `full` mode the session id is the token's verified `sid` claim; `sessionId(req)` is only a fallback for tokens without one. Never read it from unverified input such as a header, cookie or body: a client could rotate it to dodge blocks and scoring. Without a session, the quota falls back to the client IP.
 - `req.ip` is whatever Express reports. Behind a proxy, configure Express `trust proxy` yourself; the SDK does not read `X-Forwarded-For`.
 
 ## Decorators
@@ -145,7 +144,7 @@ await client.fetch(`${origin}/orders/1`);
 | `redis.url` | required | `redis.keyPrefix` shares an existing Redis |
 | `publicOrigin` | | required in `full`; bare `http(s)` origin |
 | `accessToken` | | required in `full`: `issuer`, `audience`, `key`, optional `algorithms` |
-| `sessionId` | token `sid` | `(req) => string \| undefined` |
+| `sessionId` | token `sid` | `(req) => string \| undefined`; verified input only. In `full`, the token `sid` wins |
 | `rate` | `limit 100`, `windowSeconds 60` | `ipLimit` (default `limit * 10`) is an in-memory per-IP pre-limit |
 | `dpop` | `±60 s`, `jtiTtl 150 s`, `ES256` | the `jti` TTL must cover the whole `iat` window |
 | `onEngineDown` | `fail-closed-sensitive` | |

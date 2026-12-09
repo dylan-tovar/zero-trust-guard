@@ -159,6 +159,27 @@ describe('credential checks (full mode)', () => {
     await pipeline.run({ ...goodReq, sid: undefined }, lowRisk);
     expect(calls[0]).toMatchObject({ sid: 'from-token', jti: { jkt: 'JKT', id: 'jti-1' }, jtiTtlSeconds: 150 });
   });
+
+  it('the verified token sid wins over a client-chosen sessionId', async () => {
+    const { pipeline, calls } = setup('full', { token: { sid: 'from-token' } });
+    const d = await pipeline.run({ ...goodReq, sid: 'attacker-picked' }, lowRisk);
+    expect(calls[0]!.sid).toBe('from-token');
+    expect(d.sid).toBe('from-token');
+  });
+
+  it('keeps the sessionId in full mode when the token carries no sid', async () => {
+    const { pipeline, calls } = setup('full', { token: {} });
+    await pipeline.run({ ...goodReq, sid: 'from-option' }, lowRisk);
+    expect(calls[0]!.sid).toBe('from-option');
+  });
+
+  it('observe and rate-limit still use sessionId, since no token is verified there', async () => {
+    for (const mode of ['observe', 'rate-limit'] as const) {
+      const { pipeline, calls } = setup(mode, { token: { sid: 'from-token' } });
+      await pipeline.run({ ...goodReq, sid: 'from-option' }, lowRisk);
+      expect(calls[0]!.sid, mode).toBe('from-option');
+    }
+  });
 });
 
 describe('score and engine health', () => {
