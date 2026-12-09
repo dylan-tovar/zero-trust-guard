@@ -5,7 +5,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - '127.0.0.1:6379:6379'
+      - '127.0.0.1:${ZTG_REDIS_PORT:-6379}:6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
@@ -20,7 +20,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ztg-dev-only}
       POSTGRES_DB: ${POSTGRES_DB:-ztg}
     ports:
-      - '127.0.0.1:5432:5432'
+      - '127.0.0.1:${ZTG_POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -80,13 +80,17 @@ services:
       # Local demo, not a deployment: outside production a short ENGINE_KEY is accepted.
       # A real deployment sets NODE_ENV=production and a key of at least 32 characters.
       NODE_ENV: development
-      REDIS_URL: redis://redis:6379
+      # Point it at your own app's Redis with ZTG_ENGINE_REDIS_URL: the engine writes the keys the SDK reads.
+      REDIS_URL: ${ZTG_ENGINE_REDIS_URL:-redis://redis:6379}
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
       ENGINE_KEY: ${ENGINE_KEY:-ztg-dev-engine-key}
       # The console's own key for /internal/*. Different from ENGINE_KEY on purpose.
       CONSOLE_KEY: ${CONSOLE_KEY:-ztg-dev-console-key-0123456789abcdef}
       PORT: 4000
     command: ['sh', '-c', 'node dist/database/migrate.js && node dist/main.js']
+    # Lets ZTG_ENGINE_REDIS_URL reach a Redis on this machine, on Linux too.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     volumes:
       - engine-data:/app/data
     ports:
@@ -123,7 +127,7 @@ services:
       PORT: 3001
       HOSTNAME: 0.0.0.0
     ports:
-      - '127.0.0.1:3001:3001'
+      - '127.0.0.1:${ZTG_CONSOLE_PORT:-3001}:3001'
     healthcheck:
       # 200 only while the console's own database answers; the engine being down must not make the console look dead.
       test: ['CMD', 'node', '-e', "fetch('http://localhost:3001/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]

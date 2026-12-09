@@ -165,6 +165,8 @@ client.setAccessToken((await res.json()).access_token);
 await client.fetch('http://localhost:3000/products');
 ```
 
+In a browser, `DpopClient.persistent({ name: 'my-app' })` keeps the key in IndexedDB across reloads (from version 0.1.1).
+
 All options, headers and reason codes: [SDK documentation](packages/guard-sdk/README.md).
 
 ## Add scoring and the console
@@ -176,6 +178,17 @@ The guard works alone. The risk engine adds behaviour scoring, automatic blocks,
 ENGINE_KEY=<the key from your app's .env> docker compose up -d --build --wait redis postgres risk-engine console
 docker compose exec console node scripts/create-operator.ts ana
 ```
+
+**Your project already has its own Redis, or uses ports 5432, 6379 or 3001?** Move this stack's ports and point the engine at your Redis:
+
+```bash
+ZTG_REDIS_PORT=6380 ZTG_POSTGRES_PORT=5433 ZTG_CONSOLE_PORT=3002 \
+ZTG_ENGINE_REDIS_URL=redis://:<your redis password>@host.docker.internal:6379 \
+ENGINE_KEY=<the key from your app's .env> \
+docker compose up -d --build --wait redis postgres risk-engine console
+```
+
+The console is then at <http://localhost:3002>.
 
 Then point your app at the **same Redis** and at the engine:
 
@@ -189,7 +202,7 @@ ENGINE_KEY=<the same key>
 riskEngine: { url: process.env.ENGINE_URL!, apiKey: process.env.ENGINE_KEY! },
 ```
 
-- Stop the Redis from `docker-compose.zero-trust.yml` first: both use port 6379.
+- Use one Redis for the app and the engine. If `docker-compose.zero-trust.yml` is running, stop it, or move this stack's port as above.
 - The engine scores **sessions**. In `full` mode the session id is the token's `sid`. In the other modes, set `sessionId: (req) => ...` using something available before your own guards run, or no session gets scored.
 - If you use `redis.keyPrefix`, give the engine the same value in `REDIS_KEY_PREFIX`.
 - This setup is for your machine. A deployment needs `NODE_ENV=production`, keys of 32+ characters, a different `CONSOLE_KEY`, your own database password, and the engine and console kept off the Internet.
