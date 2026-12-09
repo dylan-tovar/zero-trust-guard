@@ -15,7 +15,7 @@ const valid = {
 const line = (o: object) => JSON.stringify(o);
 
 describe('parseEventLine', () => {
-  it('accepts the PRD example', () => {
+  it('accepts the documented example', () => {
     expect(parseEventLine(line(valid))).toEqual({ ok: true, event: valid });
   });
 

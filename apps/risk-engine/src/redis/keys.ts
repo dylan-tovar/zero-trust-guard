@@ -1,6 +1,6 @@
 /**
  * Every Redis key the engine touches. The first group is the contract the SDK
- * reads (see PRD 1, "Claves de Redis"); the second is the engine's own state.
+ * reads; the second is the engine's own state.
  * The prefix is the same one the SDK is configured with.
  */
 export class Keys {

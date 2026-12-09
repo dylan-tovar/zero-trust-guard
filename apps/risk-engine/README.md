@@ -35,7 +35,7 @@ All endpoints except `/health` need `Authorization: Bearer <ENGINE_KEY>`.
 
 ## Internal API
 
-The console's API (ENG-01). It has its own key, `CONSOLE_KEY`, different from the SDK's: a leaked `ENGINE_KEY` must not be able to lift blocks or change policies. Send `Authorization: Bearer <CONSOLE_KEY>`; without `CONSOLE_KEY` set, or with any other key (the SDK's included), every call answers `401`. It is meant for the private network only: keep it off the Internet (deployment, PRD 6).
+The console's API (ENG-01). It has its own key, `CONSOLE_KEY`, different from the SDK's: a leaked `ENGINE_KEY` must not be able to lift blocks or change policies. Send `Authorization: Bearer <CONSOLE_KEY>`; without `CONSOLE_KEY` set, or with any other key (the SDK's included), every call answers `401`. It is meant for the private network only: keep it off the Internet (deployment).
 
 Every write carries `operator` (1-64 characters) and `reason` (1-500) in its JSON body, or it answers `400`. Each one adds a record to the audit log (`actor: operator:<name>`) in the same transaction as the change. Lists page newest first with `limit` and `before`, and answer `nextBefore` while there is more.
 

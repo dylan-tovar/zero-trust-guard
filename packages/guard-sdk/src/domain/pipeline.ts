@@ -48,7 +48,7 @@ export interface PipelineDeps {
 const AUTH_DPOP = /^DPoP ([^\s]+)$/i;
 
 /**
- * The ordered validation steps (PRD 1). Cheap local checks run before Redis,
+ * The ordered validation steps. Cheap local checks run before Redis,
  * so invalid proofs never create keys. Which failures reject, and which are
  * only recorded as `wouldReject`, depends on the mode:
  *

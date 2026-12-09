@@ -1,6 +1,6 @@
 # console
 
-The operator's window onto the risk engine (PRD 4). Five screens: incidents, active blocks, allowlist and manual blocks, policies, and the audit chain. Operators sign in with their own username and password, review what the engine did and, with a reason, change it.
+The operator's window onto the risk engine. Five screens: incidents, active blocks, allowlist and manual blocks, policies, and the audit chain. Operators sign in with their own username and password, review what the engine did and, with a reason, change it.
 
 It is a Next.js app (App Router, Tailwind v4) that renders on the server. The browser never talks to the engine: every call to `/internal/*` leaves from the console's server with `CONSOLE_KEY`, which exists only in `src/server/env.ts` and `src/server/engine/client.ts`. It is not required for the SDK or the engine to work.
 
@@ -37,7 +37,7 @@ Operators are created only from the command line; there is no sign-up page. `--r
 
 ## Not here
 
-Charts, several roles, sign-up, password recovery and two-factor sign-in. Reaching the console from outside (VPN, tunnel) is a deployment matter (PRD 6): keep it, like the engine's `/internal/*`, off the open Internet. Behind a reverse proxy, the proxy must set `X-Forwarded-For`, which the login lock uses.
+Charts, several roles, sign-up, password recovery and two-factor sign-in. Reaching the console from outside (VPN, tunnel) is a deployment matter: keep it, like the engine's `/internal/*`, off the open Internet. Behind a reverse proxy, the proxy must set `X-Forwarded-For`, which the login lock uses.
 
 ## Tests
 

@@ -8,7 +8,7 @@ export type Counter = (typeof COUNTERS)[number];
 
 /**
  * Cumulative counters kept in Redis, so they survive a restart and are shared
- * by every engine instance. `dropped` is what the PRD calls the lost-events count.
+ * by every engine instance. `dropped` is the count of lost events.
  */
 @Injectable()
 export class StatsService {

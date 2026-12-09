@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { REASON_STATUS, toErrorBody } from './reasons';
 
 describe('reasons', () => {
-  it('maps every reason to the PRD status', () => {
+  it('maps every reason to its HTTP status', () => {
     expect(REASON_STATUS).toEqual({
       invalid_token: 401,
       invalid_dpop: 401,
