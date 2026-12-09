@@ -50,7 +50,7 @@ The module registers `ZeroTrustGuard` globally. Configuration is validated at bo
 | Anti-replay (`jti`) | no | no | enforces (401) |
 | Minimum score per route | records | no | enforces (403) |
 
-"Records" means the request passes and the event carries `would_reject: true` plus `would_reject_reason`. Move up one mode at a time, once the events show the impact.
+"Records" means the request passes and the event carries `would_reject: true` plus `would_reject_reason`. Move up one mode at a time, once the events show the impact: `npx @dylantovar/zero-trust-guard-cli readiness` reads the counters the SDK keeps in Redis and says whether the next step is safe (see [Readiness counters](#readiness-counters)).
 
 ## Full mode
 
@@ -148,6 +148,7 @@ await client.fetch(`${origin}/orders/1`);
 | `rate` | `limit 100`, `windowSeconds 60` | `ipLimit` (default `limit * 10`) is an in-memory per-IP pre-limit |
 | `dpop` | `±60 s`, `jtiTtl 150 s`, `ES256` | the `jti` TTL must cover the whole `iat` window |
 | `onEngineDown` | `fail-closed-sensitive` | |
+| `readiness` | on, 168 h | `false`, or `{ retentionHours }` (1 to 720). Counters for `guard-cli readiness`; see below |
 | `eventSink` | logger, plus the engine when `riskEngine` is set | receives one record per request; a custom sink replaces both |
 | `riskEngine` | | `{ url, apiKey }` of the risk engine: events are sent to `<url>/v1/events`. Empty values mean "no engine" |
 
@@ -180,3 +181,11 @@ docker compose up -d redis
 pnpm --filter @dylantovar/zero-trust-guard test:int   # Redis integration tests
 pnpm --filter demo-api test:e2e                       # end to end through the demo API
 ```
+
+## Readiness counters
+
+By default the guard keeps a few counters in its own Redis, one hash per UTC hour (`<keyPrefix>readiness:YYYYMMDDHH`, expiring after `retentionHours`): requests per route, what the current mode let through but a stricter mode would reject (by reason), what it rejected, and the `Authorization` scheme used (`dpop`, `bearer`, `none`, `other`). They hold no tokens, session ids, IPs or query strings, and routes are bounded: ids collapse to `:id` and past 200 distinct routes the rest count as `OTHER`.
+
+They are added in memory and written in one pipeline every few seconds, never on the request path. If Redis fails, that interval's counts are dropped and requests are not affected. They are written whatever `eventSink` you set. Turn them off with `readiness: false`.
+
+Read them with `npx @dylantovar/zero-trust-guard-cli readiness`.

@@ -12,6 +12,12 @@ function positiveInt(value: number, name: string): number {
   return value;
 }
 
+/** Whole hours, at most 30 days: counters older than that are of no use to a readiness check. */
+function boundedHours(value: number, name: string): number {
+  if (!Number.isInteger(value) || value <= 0 || value > 24 * 30) fail(`${name} must be a whole number of hours between 1 and 720`);
+  return value;
+}
+
 function normalizeOrigin(origin: string): string {
   let url: URL;
   try {
@@ -50,6 +56,11 @@ export function validateOptions(options: ZeroTrustOptions): ResolvedOptions {
     ipLimit: positiveInt(options.rate?.ipLimit ?? limit * 10, 'rate.ipLimit'),
   };
 
+  const readiness =
+    options.readiness === false
+      ? (false as const)
+      : { retentionHours: boundedHours(options.readiness?.retentionHours ?? 168, 'readiness.retentionHours') };
+
   const publicOrigin = options.publicOrigin === undefined ? undefined : normalizeOrigin(options.publicOrigin);
 
   if (options.accessToken) {
@@ -71,6 +82,7 @@ export function validateOptions(options: ZeroTrustOptions): ResolvedOptions {
     onEngineDown: options.onEngineDown ?? 'fail-closed-sensitive',
     eventSink: options.eventSink,
     accessToken: options.accessToken,
+    readiness,
     rate,
     dpop: { iatToleranceSeconds, jtiTtlSeconds, algorithms },
   };

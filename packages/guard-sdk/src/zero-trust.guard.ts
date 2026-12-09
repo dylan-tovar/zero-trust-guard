@@ -12,7 +12,7 @@ import { ZERO_TRUST_OPTIONS, type ResolvedOptions, type ZeroTrustRequest } from 
 import type { Decision, ValidationPipeline } from './domain/pipeline';
 import { REASON_STATUS, toErrorBody } from './domain/reasons';
 import type { RoutePolicy } from './domain/route-policy';
-import type { EventSink, GuardEventRecord } from './ports/event-sink';
+import type { AuthScheme, EventSink, GuardEventRecord } from './ports/event-sink';
 import { resolveRoutePolicy } from './nest/route-policy';
 import { ZERO_TRUST_EVENT_SINK, ZERO_TRUST_PIPELINE } from './nest/tokens';
 import { SDK_VERSION } from './version';
@@ -44,6 +44,14 @@ function pathOf(req: HttpRequestLike): string {
   const url = req.originalUrl ?? req.url ?? '/';
   const cut = url.search(/[?#]/);
   return cut === -1 ? url : url.slice(0, cut);
+}
+
+/** The scheme only: the credential never leaves this function. */
+function authScheme(authorization: string | string[] | undefined): AuthScheme {
+  if (typeof authorization !== 'string' || authorization.length === 0) return 'none';
+  if (/^DPoP\s/i.test(authorization)) return 'dpop';
+  if (/^Bearer\s/i.test(authorization)) return 'bearer';
+  return 'other';
 }
 
 function header(req: HttpRequestLike, name: string): string | string[] | undefined {
@@ -127,6 +135,7 @@ export class ZeroTrustGuard implements CanActivate {
       sid: decision.sid,
       ip: req.ip,
       route_kind: policy.kind,
+      auth_scheme: authScheme(req.headers['authorization']),
       ...(typeof route === 'string' && { route }),
       ...(typeof userAgent === 'string' && { userAgent: userAgent.slice(0, 256) }),
       ...(decision.jkt !== undefined && { jkt: decision.jkt }),

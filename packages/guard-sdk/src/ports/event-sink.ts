@@ -1,6 +1,8 @@
 import type { Reason } from '../domain/reasons';
 import type { ZeroTrustMode } from '../config/options';
 
+export type AuthScheme = 'dpop' | 'bearer' | 'none' | 'other';
+
 /** What the SDK reports for every request, accepted or rejected. */
 export interface GuardEventRecord {
   /** ISO-8601 timestamp. */
@@ -31,6 +33,11 @@ export interface GuardEventRecord {
   readonly userAgent?: string;
   /** The route template, e.g. `/orders/:id`, when the framework exposes it. */
   readonly route?: string;
+  /**
+   * Which `Authorization` scheme the request used. Never the credential itself. It tells how many clients already
+   * speak DPoP before `full` mode starts requiring it.
+   */
+  readonly auth_scheme?: AuthScheme;
   /** Thumbprint of the DPoP key that signed the request, when the proof was valid. */
   readonly jkt?: string;
   readonly sdkVersion?: string;

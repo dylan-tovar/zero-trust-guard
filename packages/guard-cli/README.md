@@ -23,6 +23,35 @@ npx @dylantovar/zero-trust-guard-cli demo down --wipe   # stop it and erase the 
 
 Running `demo` again starts it back and gives `ana` a new password. Use `--no-open` to skip the browser. The compose file lives in `~/.zero-trust-guard/demo`. The images are tagged with the CLI's version, so each CLI always starts the demo it was released with.
 
+## Know when it is safe to move up
+
+```bash
+npx @dylantovar/zero-trust-guard-cli readiness --redis-url redis://localhost:6379
+```
+
+The SDK counts, per route, how many requests a stricter mode would reject, and `readiness` turns those counts into a verdict for each step:
+
+```
+Zero-Trust Guard readiness, last 24 h
+12,480 requests, running in observe
+
+rate-limit     READY    Safe to move to rate-limit: no route would have 1.0% or more of its requests limited or blocked.
+full           NOT YET  Not yet: clients would be rejected on 2 routes.
+  GET /orders/:id                 30%  3744 requests  not DPoP
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--redis-url <url>` | The guard's Redis. Default `$REDIS_URL`, else `redis://localhost:6379` |
+| `--prefix <prefix>` | The guard's `redis.keyPrefix`, if it has one |
+| `--hours <n>` | How far back to look. Default 24, at most 720 |
+| `--json` | The full report as JSON |
+
+- **rate-limit** is judged on requests that would have been limited or blocked. **full** is judged on the share of requests to protected routes (everything not `@Public()`) that use the `DPoP` scheme, plus low trust scores on sensitive routes. A route counts as a blocker from 1% of its requests.
+- The `full` verdict is an **estimate**: in `observe` and `rate-limit` tokens and proofs are not verified, so it reads the `Authorization` header only. Test your clients against `full` on a staging copy before you switch.
+- Below 100 requests it says `UNKNOWN` instead of guessing.
+- It needs an SDK that records readiness (the version that ships it). The counters live in the guard's own Redis for a week; turn them off with `readiness: false` in `ZeroTrustModule.forRoot`.
+
 ## What it does
 
 1. Checks the project is NestJS on Express (Nest 10, 11 or 12) and finds your package manager from its lock file. Anything else: it stops and changes nothing.

@@ -112,7 +112,7 @@ import { MinTrustScore, Public } from '@dylantovar/zero-trust-guard';
 | `rate-limit` | Too many requests (429) and blocked sessions or addresses (403) | No |
 | `full` | All of the above, plus unbound tokens, replays (401) and low scores (403) | **Yes** |
 
-Stay in each mode until its events show no legitimate traffic would be refused.
+Stay in each mode until its events show no legitimate traffic would be refused. Don't guess: `npx @dylantovar/zero-trust-guard-cli readiness` reads the guard's counters and tells you, per step, whether it is safe and which routes block it.
 
 ### With an AI coding agent
 

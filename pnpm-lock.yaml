@@ -439,6 +439,9 @@ importers:
       ignore:
         specifier: ^7.0.17
         version: 7.0.17
+      ioredis:
+        specifier: ^6.1.1
+        version: 6.1.1
       semver:
         specifier: ^7.8.6
         version: 7.8.6

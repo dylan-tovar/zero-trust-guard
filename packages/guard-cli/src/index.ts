@@ -2,6 +2,7 @@
 import { Command, Option } from 'commander';
 import { DEFAULT_DEMO_DIR, DEFAULT_REGISTRY, DEMO_TAG, defaultDemoDeps, runDemo } from './commands/demo.js';
 import { runInit } from './commands/init.js';
+import { defaultReadinessDeps, runReadiness } from './commands/readiness.js';
 import { MODES, parseMode } from './options.js';
 
 const program = new Command()
@@ -26,6 +27,18 @@ program
       cwd: opts.cwd,
       sdkSpec: opts.sdkSpec,
     });
+  });
+
+program
+  .command('readiness')
+  .description('Tell, from the traffic your guard has seen, whether it is safe to move to the next mode')
+  .option('--redis-url <url>', "the guard's Redis (default: $REDIS_URL, else redis://localhost:6379)")
+  .option('--prefix <prefix>', "the guard's redis.keyPrefix", '')
+  .option('--hours <n>', 'how far back to look', (value) => Number(value), 24)
+  .option('--json', 'print the report as JSON', false)
+  .action(async (opts) => {
+    const redisUrl: string = opts.redisUrl ?? process.env.REDIS_URL ?? 'redis://localhost:6379';
+    process.exitCode = await runReadiness({ redisUrl, prefix: opts.prefix, hours: opts.hours, json: opts.json }, defaultReadinessDeps(redisUrl));
   });
 
 const demo = program

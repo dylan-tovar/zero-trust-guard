@@ -105,6 +105,20 @@ describe('ZeroTrustGuard', () => {
     expect(emit.mock.calls[0]![0]).toMatchObject({ would_reject: true, would_reject_reason: 'low_score' });
   });
 
+  it.each([
+    ['DPoP abc.def.ghi', 'dpop'],
+    ['dpop abc', 'dpop'],
+    ['Bearer abc.def.ghi', 'bearer'],
+    ['Basic dXNlcjpwYXNz', 'other'],
+    [undefined, 'none'],
+  ])('reports the auth scheme of %s as %s, never the credential', async (authorization, scheme) => {
+    const { guard, emit, ctx } = setup();
+    await guard.canActivate(ctx(Ctrl.prototype.plain, { headers: { authorization } }));
+    const event = emit.mock.calls[0]![0];
+    expect(event.auth_scheme).toBe(scheme);
+    expect(JSON.stringify(event)).not.toMatch(/abc|dXNlcjpwYXNz/);
+  });
+
   it('a failing sink never breaks the request', async () => {
     const sync = setup(allow, {}, { emit: () => { throw new Error('x'); } });
     expect(await sync.guard.canActivate(sync.ctx(Ctrl.prototype.plain))).toBe(true);

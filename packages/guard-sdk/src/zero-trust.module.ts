@@ -8,6 +8,7 @@ import { validateOptions } from './config/validate-options';
 import { ValidationPipeline } from './domain/pipeline';
 import { ZERO_TRUST_EVENT_SINK, ZERO_TRUST_PIPELINE, ZERO_TRUST_REDIS } from './nest/tokens';
 import { buildEventSink } from './nest/build-event-sink';
+import { withReadiness } from './nest/with-readiness';
 import type { EventSink } from './ports/event-sink';
 import { ZeroTrustGuard } from './zero-trust.guard';
 
@@ -72,8 +73,8 @@ export class ZeroTrustModule implements OnApplicationShutdown {
         },
         {
           provide: ZERO_TRUST_EVENT_SINK,
-          useFactory: (o: ResolvedOptions) => buildEventSink(o),
-          inject: [ZERO_TRUST_OPTIONS],
+          useFactory: (o: ResolvedOptions, redis: Redis) => withReadiness(buildEventSink(o), redis, o),
+          inject: [ZERO_TRUST_OPTIONS, ZERO_TRUST_REDIS],
         },
         {
           provide: ZERO_TRUST_PIPELINE,

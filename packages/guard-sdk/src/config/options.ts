@@ -60,6 +60,12 @@ export interface ZeroTrustOptions {
     /** In-memory pre-limit per IP, applied before any signature work. Default `limit * 10`. */
     readonly ipLimit?: number;
   };
+  /**
+   * Counts, per route, what a stricter mode would reject, so `guard-cli readiness` can tell when moving up is safe.
+   * On by default; it writes a few counters to the guard's Redis every few seconds, never on the request path.
+   * `false` turns it off.
+   */
+  readonly readiness?: false | { readonly retentionHours?: number };
   readonly dpop?: {
     readonly iatToleranceSeconds?: number;
     readonly jtiTtlSeconds?: number;
@@ -77,6 +83,7 @@ export interface ResolvedOptions {
   readonly onEngineDown: EngineDownPolicy;
   readonly eventSink?: EventSink;
   readonly accessToken?: NonNullable<ZeroTrustOptions['accessToken']>;
+  readonly readiness: false | { readonly retentionHours: number };
   readonly rate: { readonly limit: number; readonly windowSeconds: number; readonly ipLimit: number };
   readonly dpop: {
     readonly iatToleranceSeconds: number;
