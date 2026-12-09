@@ -1,6 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { translateError } from '@/i18n';
+import { getI18n } from '@/i18n/server';
 import { authorizeAction, CsrfError } from '@/server/auth/dal';
 import { engine, EngineError, type Actor } from '@/server/engine/client';
 import { field, InputError, parseIp, parsePolicyForm, parseReason, parseTarget, parseTtl, samePolicy } from '@/server/operations';
@@ -12,6 +14,13 @@ import type { ActionState } from './action-state';
  * form is never read.
  */
 async function run(form: FormData, work: (actor: Actor) => Promise<ActionState>, refresh: readonly string[]): Promise<ActionState> {
+  const result = await attempt(form, work, refresh);
+  if (!result.error) return result;
+  const { lang } = await getI18n();
+  return { ...result, error: translateError(result.error, lang) };
+}
+
+async function attempt(form: FormData, work: (actor: Actor) => Promise<ActionState>, refresh: readonly string[]): Promise<ActionState> {
   let operator: string;
   try {
     operator = (await authorizeAction(form)).username;
@@ -39,7 +48,8 @@ export async function unblockAction(_previous: ActionState, form: FormData): Pro
   return run(form, async (actor) => {
     const target = parseTarget(form);
     await engine.unblock(target, actor);
-    return { message: target.kind === 'session' ? 'Session released. Its next request is no longer refused for the block.' : 'Address unblocked.' };
+    const { t } = await getI18n();
+    return { message: target.kind === 'session' ? t.done.sessionReleased : t.done.addressUnblocked };
   }, ['/blocks', '/incidents']);
 }
 
@@ -48,21 +58,22 @@ export async function blockAction(_previous: ActionState, form: FormData): Promi
     const target = parseTarget(form);
     const ttlSeconds = parseTtl(form);
     await engine.block({ ...target, ...(ttlSeconds !== undefined && { ttlSeconds }) }, actor);
-    return { message: `${target.kind === 'ip' ? 'Address' : 'Session'} blocked.` };
+    const { t } = await getI18n();
+    return { message: target.kind === 'ip' ? t.done.addressBlocked : t.done.sessionBlocked };
   }, ['/blocks', '/allowlist']);
 }
 
 export async function allowAction(_previous: ActionState, form: FormData): Promise<ActionState> {
   return run(form, async (actor) => {
     await engine.allow(parseIp(form), actor);
-    return { message: 'Address trusted. The engine counts its events but no longer punishes it.' };
+    return { message: (await getI18n()).t.done.trusted };
   }, ['/allowlist', '/policies']);
 }
 
 export async function disallowAction(_previous: ActionState, form: FormData): Promise<ActionState> {
   return run(form, async (actor) => {
     await engine.disallow(parseIp(form), actor);
-    return { message: 'Address removed from the allowlist.' };
+    return { message: (await getI18n()).t.done.removed };
   }, ['/allowlist', '/policies']);
 }
 
@@ -77,13 +88,14 @@ export async function publishPolicyAction(_previous: ActionState, form: FormData
     const content = parsePolicyForm(form, active);
     if (samePolicy(content, active)) return { error: 'Nothing changed: those are the settings already in force.' };
     const created = await engine.publishPolicy(content, baseVersion, actor);
-    return { message: `Version ${created.version} published. The engine uses it now.` };
+    return { message: (await getI18n()).t.done.published(created.version) };
   }, ['/policies', '/allowlist']);
 }
 
 export async function verifyAuditAction(_previous: ActionState, form: FormData): Promise<ActionState> {
   return run(form, async (actor) => {
     const report = await engine.verifyAudit(actor);
-    return { report, message: report.ok ? 'The chain is intact.' : 'The chain is broken.' };
+    const { t } = await getI18n();
+    return { report, message: report.ok ? t.done.intact : t.done.broken };
   }, ['/audit']);
 }

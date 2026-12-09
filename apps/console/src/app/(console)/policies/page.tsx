@@ -1,27 +1,33 @@
+import { getI18n } from '@/i18n/server';
 import type { Metadata } from 'next';
 import { publishPolicyAction } from '../actions';
 import { ActionForm } from '@/components/action-form';
 import { Badge, EmptyState, Loaded, Pager } from '@/components/ui';
+import { Explainer } from '@/components/explain';
 import { PageHeader } from '@/components/page-header';
-import { RULE_LABELS } from '@/components/rule-label';
+import { formatDuration } from '@/i18n';
 import { formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
 import { RULE_FIELDS, THRESHOLD_FIELDS } from '@/server/operations';
 import { RULE_NAMES, type Policy } from '@/server/engine/types';
 
-export const metadata: Metadata = { title: 'Policies' };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t.policies.title };
+}
 
 export default async function PoliciesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await verifySession();
+  const { t } = await getI18n();
   const before = positiveInt((await searchParams).before);
   return (
     <>
-      <PageHeader title="Policies">Each change is a new version. The newest is the one the engine uses.</PageHeader>
+      <PageHeader title={t.policies.title}>{t.policies.subtitle}</PageHeader>
+      <Explainer what={t.policies.what} why={t.policies.why} how={t.policies.how} />
       <Loaded load={() => engine.policies({ ...(before !== undefined && { before }), limit: 10 })}>
         {(page) =>
           page.items.length === 0 ? (
-            <EmptyState>The engine has not published a policy yet.</EmptyState>
+            <EmptyState>{t.policies.empty}</EmptyState>
           ) : (
             <>
               <ol className="space-y-4">
@@ -41,12 +47,13 @@ export default async function PoliciesPage({ searchParams }: { searchParams: Pro
   );
 }
 
-function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean; csrf: string }) {
+async function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean; csrf: string }) {
+  const { lang, t } = await getI18n();
   return (
     <li className="@container rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="text-base font-semibold">Version {policy.version}</h2>
-        {active ? <Badge tone="ok">Active</Badge> : null}
+        <h2 className="text-base font-semibold">{t.policies.version(policy.version)}</h2>
+        {active ? <Badge tone="ok">{t.policies.active}</Badge> : null}
         <span className="text-sm text-muted">
           {formatTime(policy.createdAt)} · {policy.author}
         </span>
@@ -54,14 +61,14 @@ function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean;
       {policy.reason ? <p className="mt-1 text-sm text-muted">{policy.reason}</p> : null}
       <div className="mt-4 grid gap-4 @lg:grid-cols-2">
         <section>
-          <h3 className="mb-1 text-xs font-medium text-muted">Rules</h3>
+          <h3 className="mb-1 text-xs font-medium text-muted">{t.policies.rules}</h3>
           <table className="w-full text-sm">
-            <thead className="sr-only">
+            <thead className="text-left text-xs text-muted">
               <tr>
-                <th>Rule</th>
-                <th>Points</th>
-                <th>Threshold</th>
-                <th>Window</th>
+                <th>{t.policies.rule}</th>
+                <th>{t.policies.costs}</th>
+                <th>{t.policies.after}</th>
+                <th>{t.policies.within}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -69,10 +76,10 @@ function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean;
                 const rule = policy.rules[name];
                 return (
                   <tr key={name} className={rule.enabled ? '' : 'text-muted'}>
-                    <td className="py-1.5 pr-2">{RULE_LABELS[name]}</td>
-                    <td className="py-1.5 pr-2 tabular-nums">{rule.enabled ? `−${rule.points}` : 'off'}</td>
-                    <td className="py-1.5 pr-2 tabular-nums">≥ {rule.threshold}</td>
-                    <td className="py-1.5 tabular-nums">{rule.windowSeconds} s</td>
+                    <td className="py-1.5 pr-2">{t.rules[name]}</td>
+                    <td className="py-1.5 pr-2 tabular-nums">{rule.enabled ? `−${rule.points}` : t.policies.off}</td>
+                    <td className="py-1.5 pr-2 tabular-nums">{rule.threshold}×</td>
+                    <td className="py-1.5 tabular-nums">{formatDuration(rule.windowSeconds, lang)}</td>
                   </tr>
                 );
               })}
@@ -80,22 +87,22 @@ function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean;
           </table>
         </section>
         <section>
-          <h3 className="mb-1 text-xs font-medium text-muted">Thresholds</h3>
+          <h3 className="mb-1 text-xs font-medium text-muted">{t.policies.blocking}</h3>
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-            <dt>Block below</dt>
+            <dt>{t.policies.blockedBelow}</dt>
             <dd className="tabular-nums">{policy.thresholds.blockBelow}</dd>
-            <dt>Recovery</dt>
+            <dt>{t.policies.earnedBack}</dt>
             <dd className="tabular-nums">
-              +{policy.thresholds.recoveryPoints} / {policy.thresholds.recoveryIntervalSeconds} s
+              {t.policies.every(policy.thresholds.recoveryPoints, formatDuration(policy.thresholds.recoveryIntervalSeconds, lang))}
             </dd>
-            <dt>Address block needs</dt>
+            <dt>{t.policies.addressAfter}</dt>
             <dd className="tabular-nums">
-              {policy.thresholds.ipBlockSessions} sessions / {policy.thresholds.ipBlockWindowSeconds} s
+              {t.policies.sessionsIn(policy.thresholds.ipBlockSessions, formatDuration(policy.thresholds.ipBlockWindowSeconds, lang))}
             </dd>
-            <dt>Address block lasts</dt>
-            <dd className="tabular-nums">{policy.thresholds.ipBlockSeconds} s</dd>
-            <dt>Session block lasts</dt>
-            <dd className="tabular-nums">{policy.thresholds.revocationBlockSeconds} s</dd>
+            <dt>{t.policies.addressLasts}</dt>
+            <dd className="tabular-nums">{formatDuration(policy.thresholds.ipBlockSeconds, lang)}</dd>
+            <dt>{t.policies.sessionLasts}</dt>
+            <dd className="tabular-nums">{formatDuration(policy.thresholds.revocationBlockSeconds, lang)}</dd>
           </dl>
         </section>
       </div>
@@ -105,9 +112,9 @@ function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean;
             action={publishPolicyAction}
             csrf={csrf}
             hidden={{ baseVersion: String(policy.version) }}
-            trigger="Edit these settings…"
-            confirm={`Publish version ${policy.version + 1}`}
-            summary={<p>This creates version {policy.version + 1} and the engine uses it at once (other instances within 30 s). Older versions stay on record.</p>}
+            trigger={t.policies.edit}
+            confirm={t.policies.publish(policy.version + 1)}
+            summary={<p>{t.policies.publishSummary(policy.version + 1)}</p>}
           >
             <PolicyFields policy={policy} />
           </ActionForm>
@@ -119,21 +126,22 @@ function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean;
 
 const number = 'mt-1 block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-sm tabular-nums';
 
-function PolicyFields({ policy }: { policy: Policy }) {
+async function PolicyFields({ policy }: { policy: Policy }) {
+  const { t } = await getI18n();
   return (
     <div className="space-y-5">
       {RULE_NAMES.map((name) => (
         <fieldset key={name} className="rounded-md border border-line p-3">
-          <legend className="px-1 text-sm font-medium">{RULE_LABELS[name]}</legend>
+          <legend className="px-1 text-sm font-medium">{t.rules[name]}</legend>
           <label className="mb-2 flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" name={`rules.${name}.enabled`} defaultChecked={policy.rules[name].enabled} className="size-5" />
-            Enabled
+            {t.policies.enabled}
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {RULE_FIELDS.map(([key, label]) => (
+            {RULE_FIELDS.map(([key]) => (
               <div key={key}>
                 <label htmlFor={`${name}-${key}`} className="text-xs font-medium text-muted">
-                  {label}
+                  {t.policies.ruleFields[key]}
                 </label>
                 <input id={`${name}-${key}`} name={`rules.${name}.${key}`} inputMode="numeric" required defaultValue={policy.rules[name][key]} className={number} />
               </div>
@@ -142,12 +150,12 @@ function PolicyFields({ policy }: { policy: Policy }) {
         </fieldset>
       ))}
       <fieldset className="rounded-md border border-line p-3">
-        <legend className="px-1 text-sm font-medium">Thresholds</legend>
+        <legend className="px-1 text-sm font-medium">{t.policies.thresholds}</legend>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {THRESHOLD_FIELDS.map(([key, label]) => (
+          {THRESHOLD_FIELDS.map(([key]) => (
             <div key={key}>
               <label htmlFor={`t-${key}`} className="text-xs font-medium text-muted">
-                {label}
+                {t.policies.thresholdFields[key]}
               </label>
               <input id={`t-${key}`} name={`thresholds.${key}`} inputMode="numeric" required defaultValue={policy.thresholds[key]} className={number} />
             </div>

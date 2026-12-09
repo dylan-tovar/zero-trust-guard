@@ -2,6 +2,8 @@
 
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { translateError } from '@/i18n';
+import { getI18n } from '@/i18n/server';
 import { authorizeAction } from '@/server/auth/dal';
 import { sessionCookieName, sessionCookieOptions } from '@/server/auth/cookie';
 import { login, logout } from '@/server/auth/service';
@@ -35,10 +37,11 @@ export async function loginAction(_previous: LoginState, formData: FormData): Pr
     { username: field(formData, 'username'), password: field(formData, 'password'), ip: clientIp(h), userAgent: h.get('user-agent') ?? '' },
   );
   if (!result.ok) {
-    return { error: result.reason === 'locked' ? 'Too many failed attempts. Wait a few minutes and try again.' : 'Wrong username or password.' };
+    const { lang } = await getI18n();
+    return { error: translateError(result.reason === 'locked' ? 'Too many failed attempts. Wait a few minutes and try again.' : 'Wrong username or password.', lang) };
   }
   (await cookies()).set(sessionCookieName(), result.token, sessionCookieOptions(result.expiresAt));
-  redirect('/incidents');
+  redirect('/overview');
 }
 
 export async function logoutAction(formData: FormData): Promise<void> {

@@ -7,14 +7,14 @@ export function formatTime(iso: string | null | undefined): string {
 }
 
 /** "in 3 h", "in 12 min", "expired": how long until a block ends. */
-export function formatRemaining(iso: string, now: number = Date.now()): string {
+export function formatRemaining(iso: string, now: number = Date.now(), lang: 'en' | 'es' = 'en'): string {
   const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
   if (Number.isNaN(seconds)) return '—';
-  if (seconds <= 0) return 'ended';
+  if (seconds <= 0) return lang === 'es' ? 'finalizado' : 'ended';
   if (seconds < 90) return `${seconds} s`;
   if (seconds < 5400) return `${Math.round(seconds / 60)} min`;
   if (seconds < 172_800) return `${Math.round(seconds / 3600)} h`;
-  return `${Math.round(seconds / 86_400)} days`;
+  return `${Math.round(seconds / 86_400)} ${lang === 'es' ? 'días' : 'days'}`;
 }
 
 /** Cuts long text from the outside (a path, a user agent) so one record cannot take over the screen. */

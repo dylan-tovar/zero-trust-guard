@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import type { Incident, RuleHit } from '@/server/engine/types';
+import { dictionaries } from '@/i18n';
+import { headline, latestHits } from './explain';
+
+const hit = (rule: RuleHit['rule'], at: string, points = 10): RuleHit => ({ rule, at, points });
+
+const incident = (over: Partial<Incident>): Incident => ({
+  id: 1,
+  score: 50,
+  rules: [],
+  action: 'penalize',
+  policyVersion: 1,
+  createdAt: '2026-01-01T00:02:00.000Z',
+  ...over,
+});
+
+describe('explaining an incident', () => {
+  const rules = [hit('enumeration', '2026-01-01T00:00:00.000Z'), hit('replay', '2026-01-01T00:02:00.000Z')];
+
+  it('separates what just happened from the session history', () => {
+    expect(latestHits(rules).map((h) => h.rule)).toEqual(['replay']);
+  });
+
+  it('keeps every rule that fired on the same event', () => {
+    const same = '2026-01-01T00:02:00.000Z';
+    expect(latestHits([hit('enumeration', same), hit('repeatedFailures', same)])).toHaveLength(2);
+    expect(latestHits([])).toEqual([]);
+  });
+
+  it('says what happened in plain words, from the newest rule only', () => {
+    expect(headline(incident({ rules }), dictionaries.en)).toBe('A request that was already used was sent again');
+  });
+
+  it('explains an address block, which carries no rules', () => {
+    expect(headline(incident({ action: 'block_ip' }), dictionaries.en)).toBe('Several blocked sessions came from the same address');
+  });
+});

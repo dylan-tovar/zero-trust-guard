@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useI18n } from '@/i18n/client';
 import { loginAction, type LoginState } from './actions';
 
 const input =
@@ -8,17 +9,18 @@ const input =
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
+  const { t } = useI18n();
   return (
     <form action={action} className="space-y-4">
       <div>
         <label htmlFor="username" className="text-sm font-medium">
-          Username
+          {t.login.username}
         </label>
         <input id="username" name="username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={64} className={input} />
       </div>
       <div>
         <label htmlFor="password" className="text-sm font-medium">
-          Password
+          {t.login.password}
         </label>
         <input id="password" name="password" type="password" autoComplete="current-password" required maxLength={1024} className={input} />
       </div>
@@ -32,7 +34,7 @@ export function LoginForm() {
         disabled={pending}
         className="min-h-11 w-full rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-strong disabled:opacity-60"
       >
-        {pending ? 'Signing in…' : 'Sign in'}
+        {pending ? t.login.pending : t.login.submit}
       </button>
     </form>
   );

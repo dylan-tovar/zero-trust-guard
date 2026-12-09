@@ -112,9 +112,11 @@ services:
       - path: .env
         required: false
     environment:
-      # The image runs in production mode: the key must be long, and cookies are Secure (browsers accept
-      # them on http://localhost). Operators are created with: docker compose exec console node scripts/create-operator.ts <username>
+      # The image runs in production mode, so the key must be long. This stack is plain HTTP on 127.0.0.1 and
+      # Safari does not keep Secure cookies there, hence the opt-out: never set it on a deployment.
+      # Operators are created with: docker compose exec console node scripts/create-operator.ts <username>
       NODE_ENV: production
+      CONSOLE_INSECURE_COOKIE: 'true'
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
       ENGINE_URL: http://risk-engine:4000
       CONSOLE_KEY: ${CONSOLE_KEY:-ztg-dev-console-key-0123456789abcdef}

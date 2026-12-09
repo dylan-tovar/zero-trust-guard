@@ -1,3 +1,5 @@
+import { getI18n } from '@/i18n/server';
+import { LangProvider } from '@/i18n/client';
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
@@ -15,9 +17,12 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Every page renders per request: the Content-Security-Policy nonce is made by the proxy for each one.
   await connection();
+  const { lang } = await getI18n();
   return (
-    <html lang="en">
-      <body className="min-h-svh">{children}</body>
+    <html lang={lang}>
+      <body className="min-h-svh">
+        <LangProvider lang={lang}>{children}</LangProvider>
+      </body>
     </html>
   );
 }

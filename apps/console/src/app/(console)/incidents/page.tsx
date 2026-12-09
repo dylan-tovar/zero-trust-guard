@@ -1,63 +1,87 @@
+import { getI18n } from '@/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ACTION_LABELS, ACTION_TONES, RULE_LABELS } from '@/components/rule-label';
+import { Explainer, LabLink, ScoreMeter } from '@/components/explain';
+import { ACTION_TONES } from '@/components/rule-label';
 import { Badge, EmptyState, Field, FilterForm, Loaded, Pager, SelectField, Untrusted } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
+import { headline, latestHits } from '@/lib/explain';
 import { first, formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
-import { INCIDENT_ACTIONS, type IncidentAction } from '@/server/engine/types';
+import { INCIDENT_ACTIONS } from '@/server/engine/types';
 
-export const metadata: Metadata = { title: 'Incidents' };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t.incidents.title };
+}
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function IncidentsPage({ searchParams }: { searchParams: Params }) {
   await verifySession();
+  const { t } = await getI18n();
   const raw = await searchParams;
   const action = INCIDENT_ACTIONS.find((a) => a === first(raw.action));
   const filter = { sid: first(raw.sid), ip: first(raw.ip), action, from: first(raw.from), to: first(raw.to) };
   const before = positiveInt(raw.before);
+  // Only for drawing the line on the meter: without it the incidents still show.
+  const blockBelow = await engine.policies({ limit: 1 }).then(
+    (page) => page.items[0]?.thresholds.blockBelow,
+    () => undefined,
+  );
 
   return (
     <>
-      <PageHeader title="Incidents">Sessions the engine penalized or blocked, newest first, with the rules that took points.</PageHeader>
+      <PageHeader title={t.incidents.title}>{t.incidents.subtitle}</PageHeader>
+      <Explainer
+        what={t.incidents.what}
+        why={t.incidents.why}
+        how={
+          <>
+            <LabLink />
+            {t.incidents.how}
+          </>
+        }
+      />
       <FilterForm clear="/incidents">
-        <Field label="Session" name="sid" defaultValue={filter.sid} />
-        <Field label="Address" name="ip" defaultValue={filter.ip} />
-        <SelectField label="Outcome" name="action" value={action} options={[['', 'Any'], ...INCIDENT_ACTIONS.map((a) => [a, ACTION_LABELS[a]] as const)]} />
+        <Field label={t.common.session} name="sid" defaultValue={filter.sid} />
+        <Field label={t.common.address} name="ip" defaultValue={filter.ip} />
+        <SelectField label={t.incidents.outcome} name="action" value={action} options={[['', t.common.any], ...INCIDENT_ACTIONS.map((a) => [a, t.actions[a]] as const)]} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="From" name="from" type="date" defaultValue={filter.from} />
-          <Field label="To" name="to" type="date" defaultValue={filter.to} />
+          <Field label={t.incidents.from} name="from" type="date" defaultValue={filter.from} />
+          <Field label={t.incidents.to} name="to" type="date" defaultValue={filter.to} />
         </div>
       </FilterForm>
       <Loaded load={() => engine.incidents({ ...filter, ...(before !== undefined && { before }), limit: 25 })}>
         {(page) =>
           page.items.length === 0 ? (
-            <EmptyState>No incidents match. When the engine penalizes a session, it shows up here.</EmptyState>
+            <EmptyState>{t.incidents.empty}</EmptyState>
           ) : (
             <>
-              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+              <ul className="space-y-3">
                 {page.items.map((incident) => (
                   <li key={incident.id}>
-                    <Link href={`/incidents/${incident.id}`} className="grid min-h-11 gap-x-6 gap-y-1 px-4 py-3 hover:bg-canvas md:grid-cols-[11rem_1fr_auto] md:items-center">
-                      <span className="text-sm text-muted">{formatTime(incident.createdAt)}</span>
-                      <span className="grid min-w-0 gap-1">
-                        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                          {incident.sid ? <Untrusted max={40}>{incident.sid}</Untrusted> : <span className="text-muted">no session</span>}
-                          {incident.ip ? <Untrusted max={45}>{incident.ip}</Untrusted> : null}
-                        </span>
-                        <span className="flex flex-wrap gap-1">
-                          {incident.rules.map((hit, i) => (
-                            <Badge key={`${hit.rule}-${i}`}>
-                              {RULE_LABELS[hit.rule] ?? hit.rule} {hit.points > 0 ? `−${hit.points}` : ''}
-                            </Badge>
-                          ))}
-                        </span>
+                    <Link href={`/incidents/${incident.id}`} className="block rounded-lg border border-line bg-surface p-4 hover:border-brand">
+                      <span className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="min-w-0 font-semibold">{headline(incident, t)}</span>
+                        <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>
                       </span>
-                      <span className="flex items-center gap-3">
-                        <span className="text-sm tabular-nums text-muted">score {incident.score}</span>
-                        <Badge tone={ACTION_TONES[incident.action as IncidentAction] ?? 'neutral'}>{ACTION_LABELS[incident.action as IncidentAction] ?? incident.action}</Badge>
+                      {latestHits(incident.rules).map((hit) => (
+                        <span key={hit.rule} className="mt-1 block max-w-prose text-sm text-muted">
+                          <strong className="text-danger">{t.incidents.minusPoints(hit.points)}.</strong> {t.stories[hit.rule]?.why}
+                        </span>
+                      ))}
+                      <span className="mt-3 block max-w-md">
+                        <ScoreMeter score={incident.score} blockBelow={blockBelow} />
+                      </span>
+                      <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                        <span>{formatTime(incident.createdAt)}</span>
+                        {incident.sid ? (
+                          <span>
+                            {t.common.session} <Untrusted max={13}>{incident.sid}</Untrusted>
+                          </span>
+                        ) : null}
+                        <span className="font-medium text-brand">{t.incidents.full}</span>
                       </span>
                     </Link>
                   </li>

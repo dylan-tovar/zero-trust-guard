@@ -79,7 +79,7 @@
 - **Confirmation is a `<details>`** (button, then summary and reason), not `window.confirm`: it can say what will happen, collects the reason, and works before the page's scripts load.
 - **A policy edit is a new version on top of the one loaded.** The action re-reads the active version and refuses if it moved; the allowlist is kept from it, since it has its own screen.
 - **Errors shown are the console's words.** The engine's body and network errors can hold addresses, paths or the key; only a short plain-text explanation of a refused change is passed on.
-- **The image runs in production mode** (Secure cookie, 32+ character key). The dev key in compose is now 32+ characters, for the engine as well, so both agree.
+- **The image runs in production mode** (32+ character key). The local Compose stack sets `CONSOLE_INSECURE_COOKIE=true`, because Safari does not keep Secure cookies on `http://localhost`; deployments keep the Secure cookie. The dev key in compose is now 32+ characters, for the engine as well, so both agree.
 - **Behind a reverse proxy the login lock uses `X-Forwarded-For`.** The console is not meant to be reachable any other way; if it were, a client could choose its own address and dodge the per-address limit (the per-username limit still holds).
 
 

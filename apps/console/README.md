@@ -21,6 +21,7 @@ Operators are created only from the command line; there is no sign-up page. `--r
 | `ENGINE_URL` | The risk engine, on the private network. |
 | `CONSOLE_KEY` | Sent as `Authorization: Bearer` to `/internal/*`. |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | A session ends after this much inactivity (30) or this long in total (8). |
+| `CONSOLE_INSECURE_COOKIE` | `true` drops `Secure` and the `__Host-` prefix from the session cookie. Only for plain HTTP on your own machine; the Compose stack sets it. |
 
 ## How it keeps its promises
 

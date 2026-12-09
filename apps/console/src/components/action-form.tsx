@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useId, type ReactNode } from 'react';
+import { useI18n } from '@/i18n/client';
 import type { ActionState } from '@/app/(console)/action-state';
 
 type Action = (previous: ActionState, form: FormData) => Promise<ActionState>;
@@ -38,6 +39,7 @@ export function ActionForm({
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
   const reasonId = useId();
+  const { t } = useI18n();
   return (
     <details className="group min-w-0">
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium hover:bg-canvas [&::-webkit-details-marker]:hidden">
@@ -52,7 +54,7 @@ export function ActionForm({
         {children}
         <div>
           <label className="text-xs font-medium text-muted" htmlFor={reasonId}>
-            Reason (goes into the audit log)
+            {t.common.reason}
           </label>
           <textarea
             id={reasonId}
@@ -64,7 +66,7 @@ export function ActionForm({
           />
         </div>
         <button type="submit" disabled={pending} className={`min-h-11 rounded-md px-4 text-sm font-semibold disabled:opacity-60 ${TONES[tone]}`}>
-          {pending ? 'Working…' : confirm}
+          {pending ? t.common.working : confirm}
         </button>
         <Result state={state} />
       </form>
@@ -73,6 +75,7 @@ export function ActionForm({
 }
 
 function Result({ state }: { state: ActionState }) {
+  const { t } = useI18n();
   if (state.error) {
     return (
       <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
@@ -88,13 +91,13 @@ function Result({ state }: { state: ActionState }) {
       {state.report ? (
         <>
           <p className="mt-1">
-            {state.report.records} records and {state.report.anchors} anchors checked.
+            {t.common.checked(state.report.records, state.report.anchors)}
           </p>
           {state.report.failures.length > 0 ? (
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {state.report.failures.slice(0, 50).map((f, i) => (
                 <li key={`${f.seq}-${i}`}>
-                  Record #{f.seq}: {f.message}
+                  {t.common.record(f.seq)}: {f.message}
                 </li>
               ))}
             </ul>

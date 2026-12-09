@@ -1,3 +1,5 @@
+import { getI18n } from '@/i18n/server';
+import { translateError } from '@/i18n';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { EngineError } from '@/server/engine/client';
@@ -30,8 +32,9 @@ export function EmptyState({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border border-dashed border-line-strong bg-surface p-6 text-sm text-muted">{children}</div>;
 }
 
-export function ErrorState({ error }: { error: unknown }) {
-  const message = error instanceof EngineError ? error.message : 'Something went wrong while reading from the engine.';
+export async function ErrorState({ error }: { error: unknown }) {
+  const { lang, t } = await getI18n();
+  const message = error instanceof EngineError ? translateError(error.message, lang) : t.common.readError;
   return (
     <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
       {message}
@@ -50,19 +53,20 @@ export async function Loaded<T>({ load, children }: { load: () => Promise<T>; ch
   return <>{children(data)}</>;
 }
 
-export function Pager({ older, newest }: { older?: string; newest?: string }) {
+export async function Pager({ older, newest }: { older?: string; newest?: string }) {
+  const { t } = await getI18n();
   if (!older && !newest) return null;
   const link = 'inline-flex min-h-11 items-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium hover:bg-canvas';
   return (
-    <nav aria-label="Pages" className="mt-4 flex flex-wrap gap-2">
+    <nav aria-label={t.common.pages} className="mt-4 flex flex-wrap gap-2">
       {newest ? (
         <Link href={newest} className={link}>
-          Back to the newest
+          {t.common.newest}
         </Link>
       ) : null}
       {older ? (
         <Link href={older} className={link}>
-          Older
+          {t.common.older}
         </Link>
       ) : null}
     </nav>
@@ -100,16 +104,17 @@ export function SelectField({ label, name, value, options }: { label: string; na
 }
 
 /** A filter form that reloads the page with the filters in the address, so a view can be shared and bookmarked. */
-export function FilterForm({ children, clear }: { children: ReactNode; clear: string }) {
+export async function FilterForm({ children, clear }: { children: ReactNode; clear: string }) {
+  const { t } = await getI18n();
   return (
     <form method="get" className="mb-5 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
       {children}
       <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
         <button type="submit" className="min-h-11 rounded-md bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-strong">
-          Filter
+          {t.common.filter}
         </button>
         <Link href={clear} className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted hover:text-ink">
-          Clear
+          {t.common.clear}
         </Link>
       </div>
     </form>
