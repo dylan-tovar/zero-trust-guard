@@ -3,8 +3,8 @@
 export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange', 'rateAbuse'] as const;
 export type RuleName = (typeof RULE_NAMES)[number];
 
-export type IncidentAction = 'penalize' | 'block_session' | 'block_ip';
-export const INCIDENT_ACTIONS: readonly IncidentAction[] = ['penalize', 'block_session', 'block_ip'];
+export type IncidentAction = 'penalize' | 'block_session' | 'block_ip' | 'restrict_user';
+export const INCIDENT_ACTIONS: readonly IncidentAction[] = ['penalize', 'block_session', 'block_ip', 'restrict_user'];
 
 export interface RuleHit {
   rule: RuleName;
@@ -18,6 +18,8 @@ export interface Incident {
   id: number;
   sid?: string;
   ip?: string;
+  /** The user an account restriction applies to. */
+  userId?: string;
   score: number;
   rules: RuleHit[];
   action: IncidentAction;
@@ -55,6 +57,10 @@ export interface Thresholds {
   ipBlockSessions: number;
   ipBlockWindowSeconds: number;
   ipBlockSeconds: number;
+  userBlockSessions: number;
+  userBlockWindowSeconds: number;
+  userRestrictedScore: number;
+  userRestrictedSeconds: number;
   dedupeTtlSeconds: number;
 }
 

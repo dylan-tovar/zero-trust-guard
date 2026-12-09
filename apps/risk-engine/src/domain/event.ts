@@ -12,6 +12,8 @@ export interface GuardEvent {
   readonly ts: string;
   /** Absent when the request did not pass authentication. */
   readonly sid?: string;
+  /** The user of the session, when the SDK verified the token. */
+  readonly sub?: string;
   readonly ip?: string;
   readonly userAgent?: string;
   readonly method: string;
@@ -32,6 +34,8 @@ export interface GuardEvent {
 export type ParsedEvent = { readonly ok: true; readonly event: GuardEvent } | { readonly ok: false; readonly error: string };
 
 export const ID = /^[A-Za-z0-9_.-]{1,128}$/;
+/** A user id comes from the application's own tokens: any printable ASCII without spaces. */
+const SUBJECT = /^[\x21-\x7E]{1,256}$/;
 const MAX_LINE_BYTES = 16 * 1024;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -60,6 +64,7 @@ export function parseEventLine(line: string): ParsedEvent {
   const eventId = str('eventId', (v) => ID.test(v), true);
   const ts = str('ts', (v) => !Number.isNaN(Date.parse(v)), true);
   const sid = str('sid', (v) => ID.test(v), false);
+  const sub = str('sub', (v) => SUBJECT.test(v), false);
   const ip = str('ip', (v) => isIP(v) !== 0, false);
   const method = str('method', (v) => /^[A-Z]{3,10}$/.test(v), true);
   const route = str('route', (v) => v.length <= 2048, false);
@@ -74,7 +79,7 @@ export function parseEventLine(line: string): ParsedEvent {
     return { ok: false, error: 'userAgent is invalid' };
   }
 
-  for (const value of [eventId, ts, sid, ip, method, route, path, reason, jkt, mode, sdkVersion]) {
+  for (const value of [eventId, ts, sid, sub, ip, method, route, path, reason, jkt, mode, sdkVersion]) {
     if (value instanceof Error) return { ok: false, error: value.message };
   }
 
@@ -96,6 +101,7 @@ export function parseEventLine(line: string): ParsedEvent {
       path: path as string,
       status,
       ...(sid !== undefined && { sid: sid as string }),
+      ...(sub !== undefined && { sub: sub as string }),
       ...(ip !== undefined && { ip: ip as string }),
       ...(typeof userAgentRaw === 'string' && userAgentRaw !== '' && { userAgent: userAgentRaw.slice(0, 512) }),
       ...(route !== undefined && { route: route as string }),

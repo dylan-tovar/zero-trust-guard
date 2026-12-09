@@ -11,11 +11,13 @@ export interface RuleHit {
   readonly detail?: Record<string, unknown>;
 }
 
-export type IncidentAction = 'penalize' | 'block_session' | 'block_ip';
+export type IncidentAction = 'penalize' | 'block_session' | 'block_ip' | 'restrict_user';
 
 export interface NewIncident {
   readonly sid?: string;
   readonly ip?: string;
+  /** The user an account restriction applies to. */
+  readonly userId?: string;
   readonly score: number;
   readonly rules: readonly RuleHit[];
   readonly action: IncidentAction;
@@ -31,6 +33,7 @@ interface IncidentRow {
   id: string;
   sid: string | null;
   ip: string | null;
+  user_id: string | null;
   score: number;
   rules: RuleHit[];
   action: IncidentAction;
@@ -42,6 +45,7 @@ const toIncident = (r: IncidentRow): Incident => ({
   id: Number(r.id),
   ...(r.sid !== null && { sid: r.sid }),
   ...(r.ip !== null && { ip: r.ip }),
+  ...(r.user_id !== null && { userId: r.user_id }),
   score: r.score,
   rules: r.rules,
   action: r.action,
@@ -66,9 +70,17 @@ export class IncidentRepository {
 
   async insert(incident: NewIncident, q: Queryable = this.db): Promise<Incident> {
     const { rows } = await q.query<IncidentRow>(
-      `INSERT INTO engine.incidents (sid, ip, score, rules, action, policy_version)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [incident.sid ?? null, incident.ip ?? null, incident.score, JSON.stringify(incident.rules), incident.action, incident.policyVersion],
+      `INSERT INTO engine.incidents (sid, ip, user_id, score, rules, action, policy_version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [
+        incident.sid ?? null,
+        incident.ip ?? null,
+        incident.userId ?? null,
+        incident.score,
+        JSON.stringify(incident.rules),
+        incident.action,
+        incident.policyVersion,
+      ],
     );
     return toIncident(rows[0]!);
   }

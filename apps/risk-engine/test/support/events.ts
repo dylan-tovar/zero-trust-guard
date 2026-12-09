@@ -4,6 +4,7 @@ let counter = 0;
 
 export interface EventInput {
   sid?: string;
+  sub?: string;
   ip?: string;
   userAgent?: string;
   method?: string;
@@ -19,6 +20,7 @@ export const eventLine = (e: EventInput = {}): string =>
     eventId: e.eventId ?? `e_${(counter += 1)}_${Math.random().toString(36).slice(2, 8)}`,
     ts: new Date().toISOString(),
     sid: e.sid,
+    sub: e.sub,
     ip: e.ip ?? '203.0.113.7',
     userAgent: e.userAgent ?? 'purple-bench/1',
     method: e.method ?? 'GET',

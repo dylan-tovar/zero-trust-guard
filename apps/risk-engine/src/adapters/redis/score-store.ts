@@ -9,13 +9,13 @@ import { KEYS, REDIS } from '../../redis/redis.module.js';
  * two events) can never lose an update, and a revoked session stays revoked.
  *
  * KEYS: 1 session hash, 2 score, 3 block sid, 4 recovery queue
- * ARGV: 1 points, 2 now (ms), 3 block below, 4 score ttl (s), 5 block ttl (s), 6 recovery interval (ms), 7 sid
+ * ARGV: 1 points, 2 now (ms), 3 block below, 4 score ttl (s), 5 block ttl (s), 6 recovery interval (ms), 7 sid, 8 highest score the session may have
  */
 const PENALIZE = `
 if redis.call('HGET', KEYS[1], 'revoked') == '1' then
   return {'ignored', tonumber(redis.call('HGET', KEYS[1], 'score') or '0')}
 end
-local score = tonumber(redis.call('HGET', KEYS[1], 'score') or '100') - tonumber(ARGV[1])
+local score = math.min(tonumber(redis.call('HGET', KEYS[1], 'score') or '100'), tonumber(ARGV[8])) - tonumber(ARGV[1])
 if score < 0 then score = 0 end
 redis.call('HSET', KEYS[1], 'score', score, 'last', ARGV[2])
 if score < tonumber(ARGV[3]) then
@@ -86,8 +86,11 @@ export class ScoreStore {
     this.runRecover = commands.ztgRecover.bind(redis);
   }
 
-  /** Subtracts `points` and, if the score falls below the threshold, blocks and revokes in the same step. */
-  async penalize(sid: string, points: number, policy: Policy, nowMs: number): Promise<{ outcome: PenalizeOutcome; score: number }> {
+  /**
+   * Subtracts `points` and, if the score falls below the threshold, blocks and revokes in the same step.
+   * `cap` is the highest score the session may start from: lower than 100 for a restricted account.
+   */
+  async penalize(sid: string, points: number, policy: Policy, nowMs: number, cap = 100): Promise<{ outcome: PenalizeOutcome; score: number }> {
     const t = policy.thresholds;
     const [outcome, score] = await this.runPenalize(
       this.keys.session(sid),
@@ -101,6 +104,7 @@ export class ScoreStore {
       t.revocationBlockSeconds,
       t.recoveryIntervalSeconds * 1000,
       sid,
+      cap,
     );
     return { outcome, score: Number(score) };
   }
@@ -151,6 +155,32 @@ export class ScoreStore {
       .exec();
     if (Number(results?.[2]?.[1]) < t.ipBlockSessions) return false;
     return (await this.redis.set(this.keys.blockIp(ip), '1', 'EX', t.ipBlockSeconds, 'NX')) === 'OK';
+  }
+
+  /** The highest score the account's sessions may have; 100 when it is not restricted. */
+  async scoreCap(sub: string): Promise<number> {
+    const cap = await this.redis.get(this.keys.restrictSub(sub));
+    return cap === null ? 100 : Number(cap);
+  }
+
+  /**
+   * Remembers that a session of `sub` was blocked, and restricts the account once enough of them were
+   * recently. Restricts rather than blocks: a stolen password must not lock its owner out.
+   * Returns `true` when the account was newly restricted.
+   */
+  async registerBlockedUserSession(sub: string, sid: string, policy: Policy, nowMs: number): Promise<boolean> {
+    const t = policy.thresholds;
+    if (t.userBlockSessions === 0) return false;
+    const key = this.keys.userBlockedSessions(sub);
+    const results = await this.redis
+      .multi()
+      .zadd(key, nowMs, sid)
+      .zremrangebyscore(key, '-inf', nowMs - t.userBlockWindowSeconds * 1000)
+      .zcard(key)
+      .expire(key, t.userBlockWindowSeconds)
+      .exec();
+    if (Number(results?.[2]?.[1]) < t.userBlockSessions) return false;
+    return (await this.redis.set(this.keys.restrictSub(sub), t.userRestrictedScore, 'EX', t.userRestrictedSeconds, 'NX')) === 'OK';
   }
 
   /**

@@ -37,7 +37,7 @@ export const es: Dictionary = {
     technical: 'Datos técnicos',
   },
   login: { title: 'Iniciar sesión', subtitle: 'Inicia sesión en la consola.', username: 'Usuario', password: 'Contraseña', submit: 'Entrar', pending: 'Entrando…', noSignUp: 'Los operadores los crea un administrador. No hay registro.' },
-  actions: { penalize: 'Penalizada', block_session: 'Sesión bloqueada', block_ip: 'Dirección bloqueada' },
+  actions: { penalize: 'Penalizada', block_session: 'Sesión bloqueada', block_ip: 'Dirección bloqueada', restrict_user: 'Usuario restringido' },
   rules: { replay: 'Prueba repetida', enumeration: 'Enumeración', repeatedFailures: 'Fallos repetidos', networkChange: 'Cambio de red', rateAbuse: 'Abuso del límite de peticiones' },
   stories: {
     replay: { happened: 'Se reenvió una petición que ya había sido usada', why: 'Cada petición lleva una prueba de un solo uso. Verla dos veces significa que alguien capturó el tráfico y lo reenvió.' },
@@ -46,6 +46,7 @@ export const es: Dictionary = {
     networkChange: { happened: 'La misma sesión empezó a llegar desde otro lugar', why: 'Otra dirección u otro dispositivo a mitad de sesión puede significar que la sesión cambió de manos.' },
     rateAbuse: { happened: 'La sesión siguió chocando con el límite de peticiones', why: 'Una ráfaga puede ser un clic impaciente. Insistir después de ser frenado, no.' },
     ipBlock: 'Varias sesiones bloqueadas venían de la misma dirección',
+    userRestriction: 'Al mismo usuario le bloquearon varias sesiones',
     other: 'El motor actuó sobre esta sesión',
   },
   overview: {
@@ -88,6 +89,7 @@ export const es: Dictionary = {
       penalize: 'La sesión perdió puntos, pero puede seguir.',
       block_session: 'La sesión se quedó sin confianza: sus peticiones ahora se rechazan.',
       block_ip: 'Todas las peticiones de esta dirección ahora se rechazan.',
+      restrict_user: 'Las sesiones nuevas de este usuario arrancan con menos confianza: las acciones sensibles se rechazan hasta que termine la restricción.',
     },
   },
   blocks: {
@@ -173,6 +175,10 @@ export const es: Dictionary = {
       ipBlockSessions: 'Sesiones para bloquear una dirección',
       ipBlockWindowSeconds: 'Ventana para esas sesiones (s)',
       ipBlockSeconds: 'Duración del bloqueo de dirección (s)',
+      userBlockSessions: 'Sesiones bloqueadas para restringir un usuario (0 = desactivado)',
+      userBlockWindowSeconds: 'Ventana para esas sesiones (s)',
+      userRestrictedScore: 'Puntaje máximo de un usuario restringido',
+      userRestrictedSeconds: 'Duración de la restricción de usuario (s)',
       revocationBlockSeconds: 'Duración del bloqueo de sesión (s)',
       scoreTtlSeconds: 'Memoria del puntaje (s)',
       dedupeTtlSeconds: 'Memoria de eventos repetidos (s)',

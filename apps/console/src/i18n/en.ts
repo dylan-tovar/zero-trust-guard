@@ -35,7 +35,7 @@ export const en = {
     technical: 'Technical data',
   },
   login: { title: 'Sign in', subtitle: 'Sign in to the console.', username: 'Username', password: 'Password', submit: 'Sign in', pending: 'Signing in…', noSignUp: 'Operators are created by an administrator. There is no sign-up.' },
-  actions: { penalize: 'Penalized', block_session: 'Session blocked', block_ip: 'Address blocked' },
+  actions: { penalize: 'Penalized', block_session: 'Session blocked', block_ip: 'Address blocked', restrict_user: 'User restricted' },
   rules: { replay: 'Replayed proof', enumeration: 'Enumeration', repeatedFailures: 'Repeated failures', networkChange: 'Network change', rateAbuse: 'Rate-limit abuse' },
   stories: {
     replay: { happened: 'A request that was already used was sent again', why: 'Each request carries a one-time proof. Seeing it twice means someone captured the traffic and resent it.' },
@@ -44,6 +44,7 @@ export const en = {
     networkChange: { happened: 'The same session started coming from somewhere else', why: 'A different address or device in mid-session can mean the session changed hands.' },
     rateAbuse: { happened: 'The session kept hitting the rate limit', why: 'One burst can be impatient clicking. Insisting after being slowed down is not.' },
     ipBlock: 'Several blocked sessions came from the same address',
+    userRestriction: 'The same user kept getting sessions blocked',
     other: 'The engine acted on this session',
   },
   overview: {
@@ -86,6 +87,7 @@ export const en = {
       penalize: 'The session lost points but can keep going.',
       block_session: 'The session ran out of trust: its requests are now refused.',
       block_ip: 'Every request from this address is now refused.',
+      restrict_user: 'New sessions of this user start with less trust: sensitive actions are refused until the restriction ends.',
     },
   },
   blocks: {
@@ -171,6 +173,10 @@ export const en = {
       ipBlockSessions: 'Sessions to block an address',
       ipBlockWindowSeconds: 'Window for those sessions (s)',
       ipBlockSeconds: 'Address block duration (s)',
+      userBlockSessions: 'Blocked sessions to restrict a user (0 = off)',
+      userBlockWindowSeconds: 'Window for those sessions (s)',
+      userRestrictedScore: 'Highest score of a restricted user',
+      userRestrictedSeconds: 'User restriction duration (s)',
       revocationBlockSeconds: 'Session block duration (s)',
       scoreTtlSeconds: 'Score memory (s)',
       dedupeTtlSeconds: 'Repeated-event memory (s)',

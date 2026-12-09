@@ -2,6 +2,10 @@
 
 The analyst behind `@dylantovar/zero-trust-guard`. It works in the background, never on the request path: it ingests the SDK's events, scores each session from 0 to 100, blocks and revokes the critical ones, keeps an audit trail that cannot be rewritten silently, and sends a signed webhook when it blocks.
 
+## Repeat offenders
+
+A blocked session can simply log in again, so the engine also remembers the user (`sub`, sent by the SDK in `full` mode). When `userBlockSessions` of their sessions (3) are blocked within `userBlockWindowSeconds` (24 h), it writes `restrict:sub:{sub}`: their sessions cannot score above `userRestrictedScore` (50) for `userRestrictedSeconds` (24 h). The account is restricted, not blocked, so a stolen password cannot lock its owner out. A policy stored before this existed keeps it off (`userBlockSessions: 0`) until an operator turns it on.
+
 ## How it scores
 
 Every session starts at 100 and loses points through five rules. Each rule fires at most once per window, so one burst costs its points once. The values below are the default policy, calibrated with `purple-bench` ([results](../../docs/bench/README.md)); they live in PostgreSQL (`engine.policies`, append-only, versioned). Defaults apply to a new database: a policy already stored keeps its values, and loads a newer rule switched off until an operator publishes it.
@@ -68,7 +72,7 @@ See `env.example`. The engine fails at boot, listing every problem, when a setti
 
 ## Webhook
 
-When the engine blocks a session or an address, it can send a signed alert to `WEBHOOK_URL`. The body is JSON: `type`, `incidentId`, `action` (`block_session` or `block_ip`), `sid`, `ip`, `score`, the `rules` that took points (with when and why), `policyVersion` and `at`.
+When the engine blocks a session or an address, or restricts a user, it can send a signed alert to `WEBHOOK_URL`. The body is JSON: `type` (`block` or `user_restricted`), `incidentId`, `action` (`block_session`, `block_ip` or `restrict_user`), `sid`, `ip`, `score`, the `rules` that took points (with when and why), `policyVersion` and `at`. A `user_restricted` alert adds `sub` and `expiresAt`: a good moment to ask that user for a second factor or a new password at their next login.
 
 Every request carries:
 

@@ -16,6 +16,9 @@ export class Keys {
   blockIp(ip: string): string {
     return `${this.prefix}block:ip:${ip}`;
   }
+  restrictSub(sub: string): string {
+    return `${this.prefix}restrict:sub:${sub}`;
+  }
   get heartbeat(): string {
     return `${this.prefix}engine:heartbeat`;
   }
@@ -54,6 +57,10 @@ export class Keys {
   /** Sessions blocked from one IP recently (sorted set: sid -> time). */
   ipBlockedSessions(ip: string): string {
     return `${this.prefix}engine:ipsess:${ip}`;
+  }
+  /** Sessions of one user blocked recently (sorted set: sid -> time). */
+  userBlockedSessions(sub: string): string {
+    return `${this.prefix}engine:usersess:${sub}`;
   }
   /** Blocks applied in Redis whose incident and audit record are not yet in PostgreSQL (sid -> JSON). */
   get pendingBlocks(): string {

@@ -1,4 +1,4 @@
-import { DEFAULT_POLICY, completeStoredRules, validatePolicyContent } from './policy.js';
+import { DEFAULT_POLICY, completeStoredRules, completeStoredThresholds, validatePolicyContent } from './policy.js';
 
 describe('validatePolicyContent', () => {
   it('accepts the default policy', () => {
@@ -57,6 +57,13 @@ describe('completeStoredRules', () => {
   it('leaves a missing original rule missing, so the policy is still refused', () => {
     const { replay: __, ...broken } = older;
     expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: completeStoredRules(broken) })).toEqual(['rules.replay is missing']);
+  });
+
+  it('loads a policy stored before account memory existed with it switched off', () => {
+    const { userBlockSessions, userBlockWindowSeconds, userRestrictedScore, userRestrictedSeconds, ...old } = DEFAULT_POLICY.thresholds;
+    const stored = completeStoredThresholds(old);
+    expect(stored).toMatchObject({ userBlockSessions: 0, userRestrictedScore: 50 });
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, thresholds: stored })).toEqual([]);
   });
 
   it('does not let a new policy omit the rule', () => {

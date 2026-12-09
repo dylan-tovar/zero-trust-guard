@@ -54,7 +54,7 @@ export class WebhookNotifier implements BlockNotifier, OnApplicationShutdown {
   }
 
   private async deliver(alert: BlockAlert): Promise<void> {
-    const body = JSON.stringify({ type: 'block', ...alert });
+    const body = JSON.stringify({ type: alert.action === 'restrict_user' ? 'user_restricted' : 'block', ...alert });
     // One id for every attempt, so the receiver can tell a retry from a new alert.
     const deliveryId = randomUUID();
     let lastError = '';

@@ -24,6 +24,12 @@ export interface Thresholds {
   readonly ipBlockSessions: number;
   readonly ipBlockWindowSeconds: number;
   readonly ipBlockSeconds: number;
+  /** An account is restricted when this many of its sessions were blocked within the window. 0 switches it off. */
+  readonly userBlockSessions: number;
+  readonly userBlockWindowSeconds: number;
+  /** The highest score a restricted account's sessions can have. */
+  readonly userRestrictedScore: number;
+  readonly userRestrictedSeconds: number;
   /** How long an event id is remembered to drop repeats. */
   readonly dedupeTtlSeconds: number;
 }
@@ -70,6 +76,10 @@ export const DEFAULT_POLICY: PolicyContent = {
     ipBlockSessions: 3,
     ipBlockWindowSeconds: 3600,
     ipBlockSeconds: 3600,
+    userBlockSessions: 3,
+    userBlockWindowSeconds: 86_400,
+    userRestrictedScore: 50,
+    userRestrictedSeconds: 86_400,
     dedupeTtlSeconds: 3600,
   },
   allowlist: { ips: [] },
@@ -91,6 +101,19 @@ export function completeStoredRules(rules: unknown): unknown {
   const complete: Record<string, unknown> = { ...rules };
   for (const name of ADDED_RULES) complete[name] ??= { ...DEFAULT_POLICY.rules[name], enabled: false };
   return complete;
+}
+
+/** Settings added after the first release, with the value that keeps them switched off. */
+const ADDED_THRESHOLDS = {
+  userBlockSessions: 0,
+  userBlockWindowSeconds: DEFAULT_POLICY.thresholds.userBlockWindowSeconds,
+  userRestrictedScore: DEFAULT_POLICY.thresholds.userRestrictedScore,
+  userRestrictedSeconds: DEFAULT_POLICY.thresholds.userRestrictedSeconds,
+} satisfies Partial<Thresholds>;
+
+/** Like `completeStoredRules`, for thresholds a stored policy predates. */
+export function completeStoredThresholds(thresholds: unknown): unknown {
+  return isObject(thresholds) ? { ...ADDED_THRESHOLDS, ...thresholds } : thresholds;
 }
 
 /** Checks a policy before it is stored or used. Returns every problem found; empty means valid. */
@@ -132,12 +155,16 @@ export function validatePolicyContent(input: unknown): string[] {
       'recoveryIntervalSeconds',
       'ipBlockWindowSeconds',
       'ipBlockSeconds',
+      'userBlockWindowSeconds',
+      'userRestrictedSeconds',
       'dedupeTtlSeconds',
     ] as const) {
       if (!isInt(thresholds[key], 1)) problems.push(`thresholds.${key} must be an integer of at least 1`);
     }
     if (!isInt(thresholds.recoveryPoints, 0, 100)) problems.push('thresholds.recoveryPoints must be an integer from 0 to 100');
     if (!isInt(thresholds.ipBlockSessions, 1)) problems.push('thresholds.ipBlockSessions must be an integer of at least 1');
+    if (!isInt(thresholds.userBlockSessions, 0)) problems.push('thresholds.userBlockSessions must be an integer of at least 0');
+    if (!isInt(thresholds.userRestrictedScore, 0, 100)) problems.push('thresholds.userRestrictedScore must be an integer from 0 to 100');
   }
 
   if (!isObject(allowlist) || !Array.isArray(allowlist.ips) || allowlist.ips.some((ip) => typeof ip !== 'string' || isIP(ip) === 0)) {

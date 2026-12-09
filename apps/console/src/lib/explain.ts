@@ -12,6 +12,7 @@ export function latestHits(rules: readonly RuleHit[]): RuleHit[] {
 
 export function headline(incident: Incident, t: Dictionary): string {
   if (incident.action === 'block_ip') return t.stories.ipBlock;
+  if (incident.action === 'restrict_user') return t.stories.userRestriction;
   const [hit] = latestHits(incident.rules);
   return (hit && t.stories[hit.rule]?.happened) ?? t.stories.other;
 }

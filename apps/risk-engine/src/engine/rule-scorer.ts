@@ -33,7 +33,8 @@ export class RuleScorer implements EventScorer {
     if (firings.length === 0) return;
 
     const points = firings.reduce((sum, f) => sum + f.points, 0);
-    const { outcome, score } = await this.scores.penalize(sid, points, policy, now.getTime());
+    const cap = event.sub ? await this.scores.scoreCap(event.sub) : 100;
+    const { outcome, score } = await this.scores.penalize(sid, points, policy, now.getTime(), cap);
     if (outcome === 'ignored') return;
 
     const hits = firings.map((f) => ({ rule: f.rule, points: f.points, at: f.at, detail: f.detail as Record<string, unknown> }));
@@ -52,6 +53,16 @@ export class RuleScorer implements EventScorer {
       at: now.toISOString(),
       expiresAt: expiresAt(policy.thresholds.revocationBlockSeconds),
     });
+    if (event.sub && (await this.scores.registerBlockedUserSession(event.sub, sid, policy, now.getTime()))) {
+      await this.enforcement.userRestricted({
+        sub: event.sub,
+        sid,
+        ...(event.ip && { ip: event.ip }),
+        score: policy.thresholds.userRestrictedScore,
+        policyVersion: policy.version,
+        expiresAt: expiresAt(policy.thresholds.userRestrictedSeconds),
+      });
+    }
     if (event.ip && (await this.scores.registerBlockedSession(event.ip, sid, policy, now.getTime()))) {
       await this.enforcement.ipBlocked({
         ip: event.ip,

@@ -43,6 +43,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
           <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>
           <span>{t.incidents.outcomes[incident.action]}</span>
         </p>
+        {incident.userId && <p className="mb-3 break-all font-mono text-sm">{incident.userId}</p>}
         <ScoreMeter score={incident.score} />
       </div>
 

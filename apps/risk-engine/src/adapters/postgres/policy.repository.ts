@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService, type Queryable } from '../../database/database.service.js';
-import { DEFAULT_POLICY, completeStoredRules, validatePolicyContent, type Policy, type PolicyContent } from '../../domain/policy.js';
+import { DEFAULT_POLICY, completeStoredRules, completeStoredThresholds, validatePolicyContent, type Policy, type PolicyContent } from '../../domain/policy.js';
 
 interface PolicyRow {
   version: number;
@@ -16,7 +16,7 @@ interface PolicyRow {
 const POLICY_LOCK = 72_840_010;
 
 function toPolicy(row: PolicyRow): Policy {
-  const content = { rules: completeStoredRules(row.rules), thresholds: row.thresholds, allowlist: row.allowlist };
+  const content = { rules: completeStoredRules(row.rules), thresholds: completeStoredThresholds(row.thresholds), allowlist: row.allowlist };
   // A row edited by hand must stop the engine, not silently score with garbage.
   const problems = validatePolicyContent(content);
   if (problems.length > 0) throw new Error(`policy v${row.version} is invalid: ${problems.join('; ')}`);

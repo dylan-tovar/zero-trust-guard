@@ -42,6 +42,21 @@ describe('block webhook (integration)', () => {
     }
   });
 
+  it('tells the application which user was restricted, and until when', async () => {
+    const receiver = await startReceiver();
+    const t = await bootWith(receiver.url);
+    try {
+      for (const sid of ['w_u1', 'w_u2', 'w_u3']) await send(t, { sid, sub: 'auth0|42', status: 401, reason: 'replay' });
+      await eventually(() => expect(receiver.requests.map((r) => JSON.parse(r.body).type)).toContain('user_restricted'));
+      const alert = receiver.requests.map((r) => JSON.parse(r.body)).find((a) => a.type === 'user_restricted');
+      expect(alert).toMatchObject({ action: 'restrict_user', sub: 'auth0|42', score: 50 });
+      expect(Date.parse(alert.expiresAt)).toBeGreaterThan(Date.now());
+    } finally {
+      await t.close();
+      await receiver.close();
+    }
+  });
+
   it('does not sign with a different secret', async () => {
     const receiver = await startReceiver();
     const t = await bootWith(receiver.url);

@@ -47,6 +47,18 @@ export interface IpBlockRecord {
   readonly expiresAt: string;
 }
 
+export interface UserRestrictionRecord {
+  readonly sub: string;
+  /** The blocked session that tipped the account over. */
+  readonly sid: string;
+  readonly ip?: string;
+  /** The highest score the account's sessions can now have. */
+  readonly score: number;
+  readonly policyVersion: number;
+  /** ISO time when Redis lets the restriction go. */
+  readonly expiresAt: string;
+}
+
 /**
  * Writes to PostgreSQL what the engine already did in Redis: sessions,
  * incidents and audit records, in one transaction each. Redis acts first, so
@@ -134,6 +146,38 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
       });
     } catch (error) {
       this.logger.error({ message: 'could not record an ip block', ip: b.ip, error: (error as Error).message });
+    }
+  }
+
+  async userRestricted(r: UserRestrictionRecord): Promise<void> {
+    try {
+      const at = new Date();
+      const where = { sid: r.sid, ...(r.ip && { ip: r.ip }) };
+      const incident = await this.db.transaction(async (tx) => {
+        const row = await this.incidents.insert(
+          { ...where, userId: r.sub, score: r.score, rules: [], action: 'restrict_user', policyVersion: r.policyVersion },
+          tx,
+        );
+        await this.audit.record(tx, {
+          actor: 'engine',
+          action: 'restrict_user',
+          content: { incidentId: row.id, sub: r.sub, triggeredBy: r.sid, score: r.score, expiresAt: r.expiresAt, policyVersion: r.policyVersion },
+        });
+        return row;
+      });
+      await this.notifier.notify({
+        incidentId: incident.id,
+        action: 'restrict_user',
+        ...where,
+        sub: r.sub,
+        score: r.score,
+        rules: [],
+        policyVersion: r.policyVersion,
+        at: at.toISOString(),
+        expiresAt: r.expiresAt,
+      });
+    } catch (error) {
+      this.logger.error({ message: 'could not record an account restriction', sid: r.sid, error: (error as Error).message });
     }
   }
 

@@ -3,7 +3,7 @@ import { IncidentRepository, type Incident, type IncidentAction } from '../adapt
 import { ConsoleKeyGuard } from './console-key.guard.js';
 import { optionalDate, optionalInt, optionalOneOf, optionalText } from './query.js';
 
-const ACTIONS: readonly IncidentAction[] = ['penalize', 'block_session', 'block_ip'];
+const ACTIONS: readonly IncidentAction[] = ['penalize', 'block_session', 'block_ip', 'restrict_user'];
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
