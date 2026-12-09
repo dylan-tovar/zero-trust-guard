@@ -22,6 +22,11 @@ export class FanOutEventSink implements EventSink {
 
   /** The emitter to the risk engine, when there is one, to read its loss counters. */
   get engine(): NdjsonEventSink | undefined {
-    return this.sinks.find((s): s is NdjsonEventSink => s instanceof NdjsonEventSink);
+    for (const sink of this.sinks) {
+      if (sink instanceof NdjsonEventSink) return sink;
+      // The module wraps the base sink with the readiness counters and the event stream: look through them.
+      if (sink instanceof FanOutEventSink && sink.engine) return sink.engine;
+    }
+    return undefined;
   }
 }
