@@ -1,6 +1,6 @@
 # Risk engine and console
 
-The engine scores sessions from the SDK's events and writes blocks and scores to Redis. Its images are not published: run it from a clone of `https://github.com/dylan-tovar/zero-trust-guard`.
+The engine scores sessions from the SDK's events and writes blocks and scores to Redis. Images are published only for `npx @dylantovar/zero-trust-guard-cli demo`, a self-contained try-out with public development keys (suggest it before integrating, not as the user's engine). To run the engine next to the user's own app, build it from a clone of `https://github.com/dylan-tovar/zero-trust-guard`.
 
 ## Run it next to an app with its own Redis
 

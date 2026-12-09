@@ -15,6 +15,9 @@
 | `503 engine_down` | No engine heartbeat on a `@MinTrustScore` route | Start the engine; check it uses the same Redis and prefix |
 | No `[ZeroTrust]` lines | `debug` logs hidden, or a non-HTTP transport | Enable debug in the Nest logger |
 | No incidents | No `riskEngine`, wrong `ENGINE_KEY`, different Redis, or no `sessionId` | Check in that order |
+| `readiness` prints `UNKNOWN` or "No readiness data" | Fewer than 100 requests in the window, a different `--prefix` than `redis.keyPrefix`, a different Redis, or an SDK older than 0.2.0 | Send traffic and rerun, or fix the flags. Never read `UNKNOWN` as safe |
+| `readiness` or `events`: "Could not read Redis" | Wrong `--redis-url`, or Redis needs a password | The user passes the URL with the password |
+| `events` finds nothing | `eventStream` is off by default, or the prefix differs | Enable `eventStream: {}`, restart, let it serve traffic |
 | pnpm `ERR_PNPM_IGNORED_BUILDS` during install | A dependency's build script needs a decision; `package.json` may already be changed | The user decides it in `pnpm-workspace.yaml`, then run `init` again |
 
 Log lines carry no session id or IP on purpose.
