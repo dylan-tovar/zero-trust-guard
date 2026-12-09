@@ -69,7 +69,7 @@ describe('the user of an event', () => {
     expect(parseEventLine(line(sub))).toMatchObject({ ok: true, event: { sub } });
   });
 
-  it.each(['', 'x'.repeat(257), 'line\nbreak'])('refuses an empty, oversized or multi-line one', (sub) => {
+  it.each(['', 'x'.repeat(257), 'line\nbreak', 'broken\ud800'])('refuses an empty, oversized, multi-line or malformed one', (sub) => {
     expect(parseEventLine(line(sub))).toEqual({ ok: false, error: 'sub is invalid' });
   });
 });

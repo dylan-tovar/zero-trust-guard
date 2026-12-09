@@ -55,6 +55,7 @@ describe('NdjsonEventSink', () => {
       const { sink, lines } = setup();
       sink.emit(record({ eventId: 'e_1', sub: 'x'.repeat(257) }));
       sink.emit(record({ eventId: 'e_2', sub: 'line\nbreak' }));
+      sink.emit(record({ eventId: 'e_3', sub: 'broken\ud800' }));
       await sink.flush();
       expect(lines(0).filter((l) => 'sub' in l)).toEqual([]);
       expect(warn.mock.calls.filter(([m]) => String(m).includes('user id'))).toHaveLength(1);

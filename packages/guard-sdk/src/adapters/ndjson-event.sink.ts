@@ -32,8 +32,8 @@ export interface NdjsonSinkStats {
 }
 
 const ID = /^[A-Za-z0-9_.-]{1,128}$/;
-/** What the engine accepts as a user id: up to 256 characters, none of them a control character. */
-const SUBJECT = /^\P{Cc}{1,256}$/u;
+/** What the engine accepts as a user id: up to 256 characters, no control characters or unpaired surrogates. */
+const SUBJECT = /^[^\p{Cc}\p{Cs}]{1,256}$/u;
 const MAX_BACKOFF_MS = 30_000;
 const REPORT_EVERY_MS = 60_000;
 
@@ -199,7 +199,7 @@ export class NdjsonEventSink implements EventSink {
     if (sub !== undefined && !SUBJECT.test(sub)) {
       if (!this.warnedSub) {
         this.warnedSub = true;
-        this.logger.warn('a user id is empty, longer than 256 characters or has control characters; the risk engine cannot remember that user');
+        this.logger.warn('a user id is empty, longer than 256 characters or has invalid characters; the risk engine cannot remember that user');
       }
       sub = undefined;
     }
