@@ -1,0 +1,22 @@
+{
+  "name": "zero-trust-guard-keycloak-example",
+  "private": true,
+  "type": "module",
+  "description": "Zero-Trust Guard in full mode, with Keycloak issuing the DPoP-bound tokens",
+  "scripts": {
+    "api": "tsx src/main.ts",
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "@dylantovar/zero-trust-guard": "^0.1.1",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "jose": "^6.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  }
+}

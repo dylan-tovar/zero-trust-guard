@@ -161,6 +161,8 @@ async login(@Headers('dpop') proof: string) {
 
 A complete working login, with refresh tokens, is in [`apps/demo-api`](apps/demo-api).
 
+Already use Keycloak? It can issue these tokens itself, with no login code of yours: see [`examples/keycloak`](examples/keycloak).
+
 **3. Your clients sign every request.**
 
 ```ts
