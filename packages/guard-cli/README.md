@@ -50,7 +50,7 @@ full           NOT YET  Not yet: clients would be rejected on 2 routes.
 - **rate-limit** is judged on requests that would have been limited or blocked. **full** is judged on the share of requests to protected routes (everything not `@Public()`) that use the `DPoP` scheme, plus low trust scores on sensitive routes. A route counts as a blocker from 1% of its requests.
 - The `full` verdict is an **estimate**: in `observe` and `rate-limit` tokens and proofs are not verified, so it reads the `Authorization` header only. Test your clients against `full` on a staging copy before you switch.
 - Below 100 requests it says `UNKNOWN` instead of guessing.
-- It needs an SDK that records readiness (the version that ships it). The counters live in the guard's own Redis for a week; turn them off with `readiness: false` in `ZeroTrustModule.forRoot`.
+- It needs an SDK that records readiness (0.2.0 or later). The counters live in the guard's own Redis for a week; turn them off with `readiness: false` in `ZeroTrustModule.forRoot`.
 
 ## What it does
 
