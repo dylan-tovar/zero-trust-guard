@@ -1,6 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { DEFAULT_POLICY, completeStoredRules, completeStoredThresholds, validatePolicyContent } from './policy.js';
 
 describe('validatePolicyContent', () => {
+  it('keeps the policy file published with the bench results equal to the default', () => {
+    const file = new URL('../../../../docs/bench/policy-tuned.json', import.meta.url);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(DEFAULT_POLICY);
+  });
+
   it('accepts the default policy', () => {
     expect(validatePolicyContent(DEFAULT_POLICY)).toEqual([]);
   });

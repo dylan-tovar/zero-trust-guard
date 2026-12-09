@@ -13,8 +13,14 @@
     "recoveryPoints": 5,
     "recoveryIntervalSeconds": 60,
     "ipBlockSessions": 3,
+    "ipBlockMinShare": 50,
+    "ipBlockMaxAccounts": 20,
     "ipBlockWindowSeconds": 3600,
     "ipBlockSeconds": 3600,
+    "userBlockSessions": 3,
+    "userBlockWindowSeconds": 86400,
+    "userRestrictedScore": 50,
+    "userRestrictedSeconds": 86400,
     "dedupeTtlSeconds": 3600
   },
   "allowlist": { "ips": [] }

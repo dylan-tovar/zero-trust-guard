@@ -8,7 +8,7 @@ An office, a university or a mobile network puts many users behind one IP. The e
 
 ## Repeat offenders
 
-A blocked session can simply log in again, so the engine also remembers the user (`sub`, sent by the SDK in `full` mode). When `userBlockSessions` of their sessions (3) are blocked within `userBlockWindowSeconds` (24 h), it writes `restrict:sub:{sub}`: their sessions cannot score above `userRestrictedScore` (50) for `userRestrictedSeconds` (24 h). The account is restricted, not blocked, so a stolen password cannot lock its owner out. A policy stored before this existed keeps it off (`userBlockSessions: 0`) until an operator turns it on.
+A blocked session can simply log in again, so the engine also remembers the user (`sub`, sent by the SDK in `full` mode). When `userBlockSessions` of their sessions (3) are blocked within `userBlockWindowSeconds` (24 h), it writes `restrict:sub:{sub}`: their sessions cannot score above `userRestrictedScore` (50) for `userRestrictedSeconds` (24 h). The account is restricted, not blocked, so a stolen password cannot lock its owner out. A policy stored before this existed keeps it off (`userBlockSessions: 0`) until an operator turns it on. Publishing a policy through the API requires every threshold, these included.
 
 ## How it scores
 
