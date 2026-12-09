@@ -147,6 +147,7 @@ export class ValidationPipeline {
       state = await store.checkAndRecord({
         ip: req.ip,
         sid,
+        sub,
         jti,
         rate: { limit: options.rate.limit, windowSeconds: options.rate.windowSeconds },
         jtiTtlSeconds: options.dpop.jtiTtlSeconds,
@@ -166,7 +167,9 @@ export class ValidationPipeline {
 
     // 6. Route score (sensitive routes only; rate-limit mode does not use it).
     if (policy.kind === 'sensitive' && mode !== 'rate-limit') {
-      const effective = state.score ?? (state.engineAlive ? 100 : null);
+      const own = state.score ?? (state.engineAlive ? 100 : null);
+      // A restricted account cannot start over with a new session: its cap wins over a better score.
+      const effective = own === null ? null : Math.min(own, state.restrictedScore ?? own);
       score = effective;
       if (effective === null) {
         if (options.onEngineDown === 'fail-open') degraded = true;

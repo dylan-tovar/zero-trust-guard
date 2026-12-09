@@ -145,6 +145,7 @@ export class ZeroTrustGuard implements CanActivate {
       would_reject_reason: decision.wouldRejectReason,
       degraded: decision.degraded ?? false,
       sid: decision.sid,
+      ...(decision.sub !== undefined && { sub: decision.sub }),
       ip: req.ip,
       route_kind: policy.kind,
       auth_scheme: authScheme(req.headers['authorization']),

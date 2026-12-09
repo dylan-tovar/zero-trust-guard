@@ -32,6 +32,8 @@ export interface NdjsonSinkStats {
 }
 
 const ID = /^[A-Za-z0-9_.-]{1,128}$/;
+/** What the engine accepts as a user id: printable ASCII, no spaces. */
+const SUBJECT = /^[\x21-\x7E]{1,256}$/;
 const MAX_BACKOFF_MS = 30_000;
 const REPORT_EVERY_MS = 60_000;
 
@@ -196,6 +198,7 @@ export class NdjsonEventSink implements EventSink {
       eventId: r.eventId ?? randomUUID(),
       ts: r.ts,
       ...(sid !== undefined && { sid }),
+      ...(r.sub !== undefined && SUBJECT.test(r.sub) && { sub: r.sub }),
       ...(r.ip !== undefined && isIP(r.ip) !== 0 && { ip: r.ip }),
       ...(r.userAgent !== undefined && { userAgent: r.userAgent }),
       method: r.method,

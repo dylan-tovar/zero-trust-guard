@@ -24,7 +24,7 @@ const goodReq: PipelineRequest = {
 
 function setup(
   mode: ZeroTrustMode,
-  o: { state?: StateCheckResult | Error; token?: boolean | { jkt?: string; sid?: string }; proof?: DpopResult; options?: Partial<ZeroTrustOptions> } = {},
+  o: { state?: StateCheckResult | Error; token?: boolean | { jkt?: string; sid?: string; sub?: string }; proof?: DpopResult; options?: Partial<ZeroTrustOptions> } = {},
 ) {
   const options = validateOptions({
     redis: { url: 'redis://x' },
@@ -272,5 +272,30 @@ describe('IP pre-limit', () => {
     await pipeline.run(goodReq, lowRisk);
     expect(await pipeline.run(goodReq, lowRisk)).toMatchObject({
       outcome: 'allow', wouldReject: true, wouldRejectReason: 'rate_limited' });
+  });
+});
+
+describe('account restriction', () => {
+  const restricted: StateCheckResult = { status: 'ok', score: null, engineAlive: true, restrictedScore: 50 };
+
+  it('looks up the restriction of the token subject and reports it', async () => {
+    const { pipeline, calls } = setup('full', { token: { sub: 'user-1' } });
+    expect(await pipeline.run(goodReq, lowRisk)).toMatchObject({ outcome: 'allow', sub: 'user-1' });
+    expect(calls[0]).toMatchObject({ sub: 'user-1' });
+  });
+
+  it('caps a new session of a restricted account on sensitive routes', async () => {
+    const { pipeline } = setup('full', { token: { sub: 'user-1' }, state: restricted });
+    expect(await pipeline.run(goodReq, sensitive)).toMatchObject({ outcome: 'reject', reason: 'low_score' });
+  });
+
+  it('still lets a restricted account use low-risk routes', async () => {
+    const { pipeline } = setup('full', { token: { sub: 'user-1' }, state: restricted });
+    expect(await pipeline.run(goodReq, lowRisk)).toMatchObject({ outcome: 'allow' });
+  });
+
+  it('never raises a score that is already lower than the cap', async () => {
+    const { pipeline } = setup('full', { token: { sub: 'user-1' }, state: { status: 'ok', score: 20, engineAlive: true, restrictedScore: 50 } });
+    expect(await pipeline.run(goodReq, { kind: 'sensitive', minScore: 30 })).toMatchObject({ outcome: 'reject', reason: 'low_score' });
   });
 });

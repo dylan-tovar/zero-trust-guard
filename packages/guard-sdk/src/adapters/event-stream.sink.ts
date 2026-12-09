@@ -13,7 +13,7 @@ export interface EventStreamSinkOptions {
   readonly keyPrefix?: string;
   /** Approximate cap on the stream length: Redis trims the oldest entries past it. Default 10000. */
   readonly maxLen?: number;
-  /** Keep `ip`, `sid`, `userAgent` and `jkt`. Default false. */
+  /** Keep `ip`, `sid`, `sub`, `userAgent` and `jkt`. Default false. */
   readonly includeIdentifiers?: boolean;
   /** How often the buffered events are written. Default 2000. */
   readonly flushIntervalMs?: number;
@@ -29,7 +29,7 @@ export interface EventStreamSinkStats {
 
 export const eventStreamKey = (keyPrefix: string): string => `${keyPrefix}events`;
 
-const IDENTIFIERS = ['ip', 'sid', 'userAgent', 'jkt'] as const;
+const IDENTIFIERS = ['ip', 'sid', 'sub', 'userAgent', 'jkt'] as const;
 
 /** The record as stored: the same fields the SDK reports, minus the ones that identify a person unless asked for. */
 export function serializeEvent(event: GuardEventRecord, includeIdentifiers: boolean): string {

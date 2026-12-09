@@ -168,7 +168,9 @@ The engine keys its state by session id and accepts `A-Z a-z 0-9 _ . -` (up to 1
 
 ## Redis keys
 
-All keys carry your `keyPrefix`. The SDK writes `jti:{jkt}:{jti}` and `rate:sid:{sid}` (or `rate:ip:{ip}`). The risk engine writes `block:ip:{ip}`, `block:sid:{sid}`, `score:sid:{sid}` and `engine:heartbeat`. Block and score keys are plain Redis keys: any tool can set them.
+All keys carry your `keyPrefix`. The SDK writes `jti:{jkt}:{jti}` and `rate:sid:{sid}` (or `rate:ip:{ip}`). The risk engine writes `block:ip:{ip}`, `block:sid:{sid}`, `score:sid:{sid}`, `restrict:sub:{sub}` and `engine:heartbeat`. Block, score and restriction keys are plain Redis keys: any tool can set them.
+
+**Repeat offenders.** In `full` mode each event carries the token's `sub`. When the engine sees several sessions of one user blocked, it writes `restrict:sub:{sub}`, a cap on that user's score: a new login cannot start over at 100. Sensitive routes that ask for more than the cap answer `low_score`; the rest keep working. The key expires on its own.
 
 ## Limits
 
@@ -196,7 +198,7 @@ Read them with `npx @dylantovar/zero-trust-guard-cli readiness`.
 The counters say how many requests a stricter mode would reject. To see *which* ones, turn on the stream: `eventStream: {}` keeps the last events in a Redis Stream (`<keyPrefix>events`) in the guard's own Redis.
 
 - **Capped.** `maxLen` (default 10000) is approximate: Redis trims the oldest entries past it, so memory never grows with traffic.
-- **No identifiers.** `ip`, `sid`, `userAgent` and `jkt` are left out unless you set `includeIdentifiers: true`. Tokens, proofs and query strings never reach any sink.
+- **No identifiers.** `ip`, `sid`, `sub`, `userAgent` and `jkt` are left out unless you set `includeIdentifiers: true`. Tokens, proofs and query strings never reach any sink.
 - **Off the request path.** Events are buffered in memory and written in one pipeline every couple of seconds. If Redis fails, or the buffer (5000 events) fills, events are dropped and requests are not affected. It is a window onto recent traffic, not an audit log.
 - **Off by default**, and written whatever `eventSink` you set.
 

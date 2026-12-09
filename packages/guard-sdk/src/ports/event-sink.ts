@@ -19,6 +19,8 @@ export interface GuardEventRecord {
   /** Allowed only because the failure policy says to fail open. */
   readonly degraded: boolean;
   readonly sid?: string;
+  /** The user of the token. Only in full mode, where the token is verified; the engine remembers repeat offenders by it. */
+  readonly sub?: string;
   readonly ip?: string;
   readonly route_kind: 'public' | 'sensitive' | 'low-risk';
   /** Unique per request. Lets the risk engine drop an event that arrives twice. */

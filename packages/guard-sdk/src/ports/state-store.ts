@@ -1,6 +1,8 @@
 export interface StateCheckInput {
   readonly ip?: string;
   readonly sid?: string;
+  /** The user of a verified token (full mode), to look up a restriction on the account. */
+  readonly sub?: string;
   /** Key thumbprint and proof id. Both present only when anti-replay applies (full mode). */
   readonly jti?: { readonly jkt: string; readonly id: string };
   readonly rate: { readonly limit: number; readonly windowSeconds: number };
@@ -15,6 +17,8 @@ export type StateCheckResult =
       readonly score: number | null;
       /** Whether the engine's heartbeat key is alive. */
       readonly engineAlive: boolean;
+      /** Highest score the engine allows the account right now; absent when it is not restricted. */
+      readonly restrictedScore?: number;
     };
 
 /** Thrown when Redis cannot answer (down, timeout, protocol error). */

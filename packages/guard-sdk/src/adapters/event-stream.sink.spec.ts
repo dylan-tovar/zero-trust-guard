@@ -5,7 +5,7 @@ import { EventStreamSink, type EventStreamRedis } from './event-stream.sink';
 const event = (over: Partial<GuardEventRecord> = {}): GuardEventRecord => ({
   ts: '2026-12-09T14:05:00Z', mode: 'observe', method: 'GET', path: '/orders/1', decision: 'allow',
   would_reject: true, would_reject_reason: 'dpop_required', degraded: false, route_kind: 'sensitive',
-  ip: '10.0.0.1', sid: 's1', userAgent: 'curl', jkt: 'abc', ...over,
+  ip: '10.0.0.1', sid: 's1', userAgent: 'curl', jkt: 'abc', sub: 'user-1', ...over,
 });
 
 function fakeRedis(mode: 'ok' | 'down' | 'partial' = 'ok') {
@@ -39,7 +39,7 @@ describe('EventStreamSink', () => {
     expect(sink.stats).toEqual({ written: 2, dropped: 0 });
   });
 
-  it('leaves out ip, sid, userAgent and jkt unless includeIdentifiers is true', async () => {
+  it('leaves out ip, sid, sub, userAgent and jkt unless includeIdentifiers is true', async () => {
     for (const include of [false, true]) {
       const { redis, added } = fakeRedis();
       const sink = new EventStreamSink(redis, { includeIdentifiers: include });
@@ -50,6 +50,7 @@ describe('EventStreamSink', () => {
       expect(stored.would_reject_reason).toBe('dpop_required');
       expect('ip' in stored).toBe(include);
       expect('userAgent' in stored).toBe(include);
+      expect('sub' in stored).toBe(include);
     }
   });
 

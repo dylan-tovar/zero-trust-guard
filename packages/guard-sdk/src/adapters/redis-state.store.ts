@@ -7,6 +7,8 @@ import {
 } from '../ports/state-store';
 import { GUARD_SCRIPT } from './guard-script';
 
+type GuardReply = [status: string, score?: string, heartbeat?: number, cap?: string];
+
 type GuardCommand = (
   blockIp: string,
   blockSid: string,
@@ -14,12 +16,14 @@ type GuardCommand = (
   rate: string,
   score: string,
   heartbeat: string,
+  restriction: string,
   window: number,
   limit: number,
   jtiTtl: number,
   useJti: 0 | 1,
   useSid: 0 | 1,
-) => Promise<[string, string?, number?]>;
+  useSub: 0 | 1,
+) => Promise<GuardReply>;
 
 /**
  * A client that fails fast: the guard sits on the request path, so a Redis
@@ -67,7 +71,7 @@ export class RedisStateStore implements StateStore {
     private readonly redis: Redis,
     private readonly keyPrefix = '',
   ) {
-    redis.defineCommand('zeroTrustGuard', { numberOfKeys: 6, lua: GUARD_SCRIPT });
+    redis.defineCommand('zeroTrustGuard', { numberOfKeys: 7, lua: GUARD_SCRIPT });
     this.run = (redis as unknown as { zeroTrustGuard: GuardCommand }).zeroTrustGuard.bind(redis);
   }
 
@@ -79,7 +83,7 @@ export class RedisStateStore implements StateStore {
     const rateKey = sid ? `${p}rate:sid:${sid}` : `${p}rate:ip:${ip}`;
     const jtiKey = input.jti ? `${p}jti:${input.jti.jkt}:${input.jti.id}` : `${p}jti:-`;
 
-    let reply: [string, string?, number?];
+    let reply: GuardReply;
     try {
       reply = await this.run(
         `${p}block:ip:${ip}`,
@@ -88,19 +92,31 @@ export class RedisStateStore implements StateStore {
         rateKey,
         `${p}score:sid:${sid ?? '-'}`,
         `${p}engine:heartbeat`,
+        `${p}restrict:sub:${input.sub ?? '-'}`,
         input.rate.windowSeconds,
         input.rate.limit,
         input.jtiTtlSeconds,
         input.jti ? 1 : 0,
         sid ? 1 : 0,
+        input.sub ? 1 : 0,
       );
     } catch (error) {
       throw new StateUnavailableError(error);
     }
 
-    const [status, score, heartbeat] = reply;
+    const [status, score, heartbeat, cap] = reply;
     if (status !== 'ok') return { status } as StateCheckResult;
-    const parsed = score === undefined || score === '' ? NaN : Number(score);
-    return { status: 'ok', score: Number.isFinite(parsed) ? parsed : null, engineAlive: heartbeat === 1 };
+    const restrictedScore = toNumber(cap);
+    return {
+      status: 'ok',
+      score: toNumber(score),
+      engineAlive: heartbeat === 1,
+      ...(restrictedScore !== null && { restrictedScore }),
+    };
   }
+}
+
+function toNumber(value: string | undefined): number | null {
+  const parsed = value === undefined || value === '' ? NaN : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }

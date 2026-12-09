@@ -42,6 +42,15 @@ describe('NdjsonEventSink', () => {
   afterEach(() => vi.useRealTimers());
 
   describe('what it sends', () => {
+    it('sends the user of the session, and leaves out one the engine would refuse', async () => {
+      const { sink, lines } = setup();
+      sink.emit(record({ eventId: 'e_1', sub: 'auth0|42' }));
+      sink.emit(record({ eventId: 'e_2', sub: 'has a space' }));
+      await sink.flush();
+      expect(lines(0)[0]).toMatchObject({ sub: 'auth0|42' });
+      expect(lines(0)[1]).not.toHaveProperty('sub');
+    });
+
     it('posts NDJSON, one event per line, authenticated with the engine key', async () => {
       const { sink, calls, lines } = setup();
       sink.emit(record({ eventId: 'e_1' }));

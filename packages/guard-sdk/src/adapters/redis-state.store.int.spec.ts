@@ -39,6 +39,14 @@ describe('RedisStateStore (real Redis)', () => {
     });
   });
 
+  it('reads the restriction the engine set on the account, and only for that account', async () => {
+    await redis.set(`${prefix}restrict:sub:auth0|42`, '50', 'EX', 30);
+    const input = { ip: '1.1.1.1', sid: 's1', rate, jtiTtlSeconds: 150 };
+    expect(await store.checkAndRecord({ ...input, sub: 'auth0|42' })).toMatchObject({ status: 'ok', restrictedScore: 50 });
+    expect(await store.checkAndRecord({ ...input, sub: 'someone-else' })).not.toHaveProperty('restrictedScore');
+    expect(await store.checkAndRecord(input)).not.toHaveProperty('restrictedScore');
+  });
+
   it('reads the score and the heartbeat published by the engine', async () => {
     await redis.set(`${prefix}score:sid:s1`, '42');
     await redis.set(`${prefix}engine:heartbeat`, '1', 'EX', 30);
