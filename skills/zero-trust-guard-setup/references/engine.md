@@ -1,18 +1,16 @@
 # Risk engine and console
 
-The engine scores sessions from the SDK's events and writes blocks and scores to Redis. Images are published only for `npx @dylantovar/zero-trust-guard-cli demo`, a self-contained try-out with public development keys, up in about a minute (suggest it before integrating, not as the user's engine). It needs ports 3000, 3001 and 4000 free: stop another stack that uses them first. To run the engine next to the user's own app, build it from a clone of `https://github.com/dylan-tovar/zero-trust-guard`.
+The engine scores sessions from the SDK's events and writes blocks and scores to Redis. `npx @dylantovar/zero-trust-guard-cli demo` is a self-contained try-out with public development keys, up in about a minute (suggest it before integrating, not as the user's engine). It needs ports 3000, 3001 and 4000 free: stop another stack that uses them first.
 
-## Run it next to an app with its own Redis
+## Run it next to the user's app
 
 ```bash
-ZTG_REDIS_PORT=6380 ZTG_POSTGRES_PORT=5433 ZTG_CONSOLE_PORT=3002 \
-ZTG_ENGINE_REDIS_URL=redis://:<password>@host.docker.internal:6379 \
-ENGINE_KEY=<same key as the app> \
-docker compose up -d --build --wait redis postgres risk-engine console
-docker compose exec console node scripts/create-operator.ts <username>
+npx @dylantovar/zero-trust-guard-cli deploy        # add --redis-url '<url>' if the app has its own Redis
+docker compose -f docker-compose.zero-trust.prod.yml --env-file .env.zero-trust up -d --wait
+docker compose -f docker-compose.zero-trust.prod.yml --env-file .env.zero-trust exec console node scripts/create-operator.ts <username>
 ```
 
-The user runs these: they carry secrets and create a password. The demo API port is 3000 and the engine's 4000.
+`deploy` writes the Compose file and `.env.zero-trust` with random secrets. Never read or print that file: tell the user which values to copy into the app (`ENGINE_KEY`, and `REDIS_PASSWORD` inside `REDIS_URL`). The user runs the operator command: it creates a password. For a Redis on the same machine the URL uses `host.docker.internal`.
 
 ## App side
 
@@ -28,6 +26,6 @@ sessionId: ..., // see assets/session-id.ts
 
 In a test environment, with a test account, request 10 different resources that answer 404 within a minute (the default rule fires at 8). Expect an incident in the console, and in `rate-limit` or `full` mode a `403` once the session is blocked. In `observe` nothing is rejected.
 
-## Not for production as is
+## In production
 
-This Compose stack uses development defaults. A deployment needs `NODE_ENV=production`, keys of 32+ characters, a separate `CONSOLE_KEY`, a real database password, no `CONSOLE_INSECURE_COOKIE`, and engine and console off the Internet. It is a single instance with an in-memory event queue.
+Ports listen on `127.0.0.1` only. Reaching the console from elsewhere needs an SSH tunnel or an HTTPS proxy. HTTPS, backups and upgrades: `https://github.com/dylan-tovar/zero-trust-guard/blob/main/docs/DEPLOY.md`. It is a single instance with an in-memory event queue.

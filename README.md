@@ -188,41 +188,31 @@ All options, headers and reason codes: [SDK documentation](packages/guard-sdk/RE
 
 ## Add scoring and the console
 
-The guard works alone. The risk engine adds behaviour scoring, automatic blocks, audit and the console. Images are published only for the [demo](#try-it-in-a-minute), so to run the engine next to your own app, build it from a clone of this repository:
+The guard works alone. The risk engine adds behaviour scoring, automatic blocks, audit and the console. One command writes a production setup into your project, with random keys:
 
 ```bash
-# in the zero-trust-guard clone
-ENGINE_KEY=<the key from your app's .env> docker compose up -d --build --wait redis postgres risk-engine console
-docker compose exec console node scripts/create-operator.ts ana
+npx @dylantovar/zero-trust-guard-cli deploy
+docker compose -f docker-compose.zero-trust.prod.yml --env-file .env.zero-trust up -d --wait
+docker compose -f docker-compose.zero-trust.prod.yml --env-file .env.zero-trust exec console node scripts/create-operator.ts ana
 ```
 
-**Your project already has its own Redis, or uses ports 5432, 6379 or 3001?** Move this stack's ports and point the engine at your Redis:
-
-```bash
-ZTG_REDIS_PORT=6380 ZTG_POSTGRES_PORT=5433 ZTG_CONSOLE_PORT=3002 \
-ZTG_ENGINE_REDIS_URL=redis://:<your redis password>@host.docker.internal:6379 \
-ENGINE_KEY=<the key from your app's .env> \
-docker compose up -d --build --wait redis postgres risk-engine console
-```
-
-The console is then at <http://localhost:3002>.
+The console is then at <http://localhost:3001>. If your app already has a Redis, add `--redis-url`. HTTPS, backups and upgrades: [deployment guide](docs/DEPLOY.md).
 
 Then point your app at the **same Redis** and at the engine:
 
 ```bash
 REDIS_URL=redis://localhost:6379
 ENGINE_URL=http://localhost:4000
-ENGINE_KEY=<the same key>
+ENGINE_KEY=<ENGINE_KEY from .env.zero-trust>
 ```
 
 ```ts
 riskEngine: { url: process.env.ENGINE_URL!, apiKey: process.env.ENGINE_KEY! },
 ```
 
-- Use one Redis for the app and the engine. If `docker-compose.zero-trust.yml` is running, stop it, or move this stack's port as above.
+- Use one Redis for the app and the engine. With the bundled one, `REDIS_URL` needs its password: `redis://:<REDIS_PASSWORD>@localhost:6379`. If `docker-compose.zero-trust.yml` is running, stop it first: both use port 6379.
 - The engine scores **sessions**. In `full` mode the session id is the token's `sid`. In the other modes, set `sessionId: (req) => ...` using something available before your own guards run, or no session gets scored.
 - If you use `redis.keyPrefix`, give the engine the same value in `REDIS_KEY_PREFIX`.
-- This setup is for your machine. A deployment needs `NODE_ENV=production`, keys of 32+ characters, a different `CONSOLE_KEY`, your own database password, and the engine and console kept off the Internet.
 
 Scoring rules and webhooks: [risk engine](apps/risk-engine/README.md). Operator screens: [console](apps/console/README.md).
 

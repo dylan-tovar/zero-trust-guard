@@ -23,6 +23,22 @@ npx @dylantovar/zero-trust-guard-cli demo down --wipe   # stop it and erase the 
 
 Running `demo` again starts it back and gives `ana` a new password. Use `--no-open` to skip the browser. The compose file lives in `~/.zero-trust-guard/demo`. The images are tagged with the CLI's version, so each CLI always starts the demo it was released with.
 
+## Deploy the engine and console
+
+```bash
+npx @dylantovar/zero-trust-guard-cli deploy
+```
+
+Writes `docker-compose.zero-trust.prod.yml` (images pinned to the CLI's version) and `.env.zero-trust` (random keys, readable only by you, added to `.gitignore`). It does not run Docker. Run it again with a newer CLI to upgrade: secrets are never changed.
+
+| Option | |
+| --- | --- |
+| `--redis-url <url>` | Use your app's Redis instead of the bundled one. |
+| `--dry-run` | Show what would change without writing. |
+| `--cwd <dir>` | Where to write the files. |
+
+HTTPS, backups and upgrades: [deployment guide](https://github.com/dylan-tovar/zero-trust-guard/blob/main/docs/DEPLOY.md).
+
 ## Know when it is safe to move up
 
 ```bash
