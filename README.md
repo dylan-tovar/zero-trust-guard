@@ -201,16 +201,16 @@ The console is then at <http://localhost:3001>. If your app already has a Redis,
 Then point your app at the **same Redis** and at the engine:
 
 ```bash
-REDIS_URL=redis://localhost:6379
+REDIS_URL=redis://:<REDIS_PASSWORD>@localhost:6379
 ENGINE_URL=http://localhost:4000
-ENGINE_KEY=<ENGINE_KEY from .env.zero-trust>
+ENGINE_KEY=<ENGINE_KEY>
 ```
 
 ```ts
 riskEngine: { url: process.env.ENGINE_URL!, apiKey: process.env.ENGINE_KEY! },
 ```
 
-- Use one Redis for the app and the engine. With the bundled one, `REDIS_URL` needs its password: `redis://:<REDIS_PASSWORD>@localhost:6379`. If `docker-compose.zero-trust.yml` is running, stop it first: both use port 6379.
+- Use one Redis for the app and the engine. The values in `<>` are in `.env.zero-trust`. If `docker-compose.zero-trust.yml` is running, stop it first: both use port 6379.
 - The engine scores **sessions**. In `full` mode the session id is the token's `sid`. In the other modes, set `sessionId: (req) => ...` using something available before your own guards run, or no session gets scored.
 - If you use `redis.keyPrefix`, give the engine the same value in `REDIS_KEY_PREFIX`.
 

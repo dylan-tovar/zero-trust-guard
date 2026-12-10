@@ -114,6 +114,13 @@ describe('deploy', () => {
     expect(Object.keys(variables(text)).sort()).toEqual(['CONSOLE_KEY', 'ENGINE_KEY', 'POSTGRES_PASSWORD', 'REDIS_PASSWORD']);
   });
 
+  it('reads lines written with `export`, so it never generates a second value for a secret', async () => {
+    const lines = ['ENGINE_KEY', 'CONSOLE_KEY', 'POSTGRES_PASSWORD', 'REDIS_PASSWORD'].map((name) => `export ${name}=${'k'.repeat(40)}`);
+    const root = await makeProject({ [ENV_FILE]: `${lines.join('\n')}\n` });
+    await deploy(root);
+    expect(await read(root, ENV_FILE)).toBe(`${lines.join('\n')}\n`);
+  });
+
   it('uses your own Redis with --redis-url, and remembers it on the next run', async () => {
     const root = await makeProject({});
     const url = 'redis://:p%40ss@redis.internal:6379';

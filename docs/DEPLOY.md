@@ -37,6 +37,8 @@ REDIS_URL=redis://:<REDIS_PASSWORD>@localhost:6379
 npx @dylantovar/zero-trust-guard-cli@latest deploy --redis-url 'redis://:<password>@redis.internal:6379'
 ```
 
+Switching an installation that is already running? Start it with `ztg up -d --wait --remove-orphans` so the bundled Redis stops. To go back to the bundled one, delete `ZTG_REDIS_URL` from `.env.zero-trust` and run `deploy` again.
+
 For a Redis on the same machine use `host.docker.internal`, not `localhost`. On Linux that Redis must also listen on the Docker bridge, not only on `127.0.0.1`.
 
 **Your app runs in Docker too?** Add it to the network `zero-trust-guard-prod_default` and use `http://risk-engine:4000` and `redis:6379`.
@@ -68,20 +70,28 @@ Every port listens on `127.0.0.1` only. Keep it that way and pick one:
 
 ## Back up
 
+Backups go outside your project, so they never end up in git. Copy the audit file **before** the database: a database newer than its audit copy is fine, the opposite is not.
+
 ```bash
-ztg exec -T postgres pg_dump -U ztg -Fc ztg > ztg.dump          # incidents, rules, audit log, operators
-ztg cp risk-engine:/app/data ./ztg-audit-anchor                 # the audit chain's copy outside the database
+backup=~/ztg-backups/$(date +%Y%m%d-%H%M%S) && mkdir -p -m 700 "$backup"
+ztg exec -T risk-engine cat /app/data/audit-anchor.ndjson > "$backup/audit-anchor.ndjson"   # the audit chain's copy outside the database
+ztg exec -T postgres pg_dump -U ztg -Fc ztg > "$backup/ztg.dump"                            # incidents, rules, audit log, operators
+cp .env.zero-trust "$backup/"
 ```
 
-Take both together and keep `.env.zero-trust` with them.
+## Restore
 
-To restore the database:
+Restore **both** files from the same backup: restoring only the database makes the audit verification fail.
 
 ```bash
+backup=~/ztg-backups/<date>
 ztg stop console risk-engine
-ztg exec -T postgres pg_restore -U ztg -d ztg --clean --if-exists < ztg.dump
+ztg exec -T postgres pg_restore -U ztg -d ztg --clean --if-exists < "$backup/ztg.dump"
+ztg run --rm --no-deps -T --entrypoint sh risk-engine -c 'cat > /app/data/audit-anchor.ndjson' < "$backup/audit-anchor.ndjson"
 ztg up -d --wait
 ```
+
+Redis is not part of the backup: blocks and scores in force stay as they are until they expire or you lift them.
 
 ## Upgrade
 

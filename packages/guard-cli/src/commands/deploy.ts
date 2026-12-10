@@ -44,8 +44,9 @@ const read = (path: string) => readFile(path, 'utf8').catch((error: NodeJS.Errno
   throw error;
 });
 
-const lineOf = (name: string) => new RegExp(`^[ \\t]*${name}[ \\t]*=(.*)$`, 'm');
-const valueOf = (text: string, name: string) => lineOf(name).exec(text)?.[1]?.trim().replace(/^["']|["']$/g, '');
+// Compose also accepts `export NAME=value`.
+const lineOf = (name: string) => new RegExp(`^([ \\t]*(?:export[ \\t]+)?)${name}[ \\t]*=(.*)$`, 'm');
+const valueOf = (text: string, name: string) => lineOf(name).exec(text)?.[2]?.trim().replace(/^["']|["']$/g, '');
 const append = (text: string, lines: readonly string[]) => `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}${lines.join('\n')}\n`;
 
 /** Why `url` cannot be the Redis of the containers, or `undefined` when it can. */
@@ -69,7 +70,7 @@ async function planEnvFile(root: string, current: string | undefined, redisUrl: 
   const added: string[] = [];
   const missing = (name: string) => !valueOf(text, name);
   const set = (name: string, value: string) => {
-    text = lineOf(name).test(text) ? text.replace(lineOf(name), () => `${name}=${value}`) : append(text, [`${name}=${value}`]);
+    text = lineOf(name).test(text) ? text.replace(lineOf(name), (_, prefix: string) => `${prefix}${name}=${value}`) : append(text, [`${name}=${value}`]);
     added.push(name);
   };
 
