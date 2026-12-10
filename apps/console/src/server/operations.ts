@@ -43,9 +43,10 @@ export function parseTarget(form: FormData): { kind: Exclude<BlockKind, 'user'>;
 /** What an operator can lift: also an account restriction, which only the engine creates. */
 export function parseReleaseTarget(form: FormData): { kind: BlockKind; value: string } {
   if (field(form, 'kind') !== 'user') return parseTarget(form);
+  // Length in code points, as the engine counts it.
   // Not trimmed: the user id comes from the application's tokens and may start or end with a space.
   const value = field(form, 'value');
-  if (value.length === 0 || value.length > MAX_USER_ID || hasControlCharacters(value)) throw new InputError('That value is not valid.');
+  if (value.length === 0 || Array.from(value).length > MAX_USER_ID || hasControlCharacters(value)) throw new InputError('That value is not valid.');
   return { kind: 'user', value };
 }
 

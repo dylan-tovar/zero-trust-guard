@@ -95,7 +95,7 @@ export const es: Dictionary = {
   },
   blocks: {
     title: 'Bloqueos activos',
-    subtitle: 'Sesiones y direcciones bloqueadas ahora, con el motivo y cuándo termina cada bloqueo.',
+    subtitle: 'Sesiones y direcciones bloqueadas y usuarios restringidos, con el motivo y cuándo termina cada caso.',
     what: 'Quién está afuera en este momento, por qué y por cuánto tiempo.',
     why: 'Un bloqueo es la consecuencia de perder toda la confianza. Una persona puede levantarlo si fue un error, y el motivo queda registrado.',
     how: ': repite una petición, espera poco más de un minuto y repítela otra vez con la misma sesión.',

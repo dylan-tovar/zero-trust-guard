@@ -95,8 +95,12 @@ describe('memory of repeat offenders (integration)', () => {
     expect(await restriction('auth0|mallory')).toBeNull();
   });
 
-  it('answers 404 when the user is not restricted', async () => {
-    expect((await lift('alice')).status).toBe(404);
+  it('answers 404 when the user is not restricted, and keeps what was counted', async () => {
+    for (const sid of ['s_b1', 's_b2']) await blockSession(t, 'bob', sid, '198.51.100.30');
+    expect((await lift('bob')).status).toBe(404);
+    await blockSession(t, 'bob', 's_b3', '198.51.100.30');
+    expect(await restriction('bob')).toBe('50');
+    expect((await lift('bob')).status).toBe(200);
   });
 
   it('lifts a restriction of a user whose id has spaces, slashes and accents', async () => {

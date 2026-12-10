@@ -33,6 +33,9 @@ describe('parseReleaseTarget', () => {
     expect(parseReleaseTarget(form({ kind: 'user', value: ' José Pérez ' }))).toEqual({ kind: 'user', value: ' José Pérez ' });
     expect(parseReleaseTarget(form({ kind: 'ip', value: ' 10.0.0.1 ' }))).toEqual({ kind: 'ip', value: '10.0.0.1' });
   });
+  it('counts characters like the engine does, so an id full of emoji can still be lifted', () => {
+    expect(parseReleaseTarget(form({ kind: 'user', value: '\u{1F600}'.repeat(256) })).kind).toBe('user');
+  });
   it('refuses an empty, long or control-character user id', () => {
     for (const value of ['', 'x'.repeat(257), 'a\nb']) expect(() => parseReleaseTarget(form({ kind: 'user', value }))).toThrow(InputError);
   });

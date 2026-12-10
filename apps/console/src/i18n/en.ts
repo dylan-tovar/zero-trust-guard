@@ -93,7 +93,7 @@ export const en = {
   },
   blocks: {
     title: 'Active blocks',
-    subtitle: 'Sessions and addresses blocked right now, with the reason and when each block ends.',
+    subtitle: 'Blocked sessions and addresses, and restricted users, with the reason and when each one ends.',
     what: 'Who is locked out right now, why, and for how long.',
     why: 'A block is the consequence of losing all trust. A person can lift it if it was a mistake, and the reason is recorded.',
     how: ': replay a request, wait just over a minute and replay again with the same session.',

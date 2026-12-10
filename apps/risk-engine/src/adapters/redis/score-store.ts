@@ -208,11 +208,13 @@ export class ScoreStore {
 
   /**
    * Lifts an account restriction and forgets the blocked sessions that led to it, so the next one does not
-   * restrict the account again. Returns `true` when the account was still restricted.
+   * restrict the account again. Without a restriction nothing changes: what was counted stays counted.
+   * Returns `true` when the account was still restricted.
    */
   async releaseUser(sub: string): Promise<boolean> {
-    const results = await this.redis.multi().del(this.keys.restrictSub(sub)).del(this.keys.userBlockedSessions(sub)).exec();
-    return Number(results?.[0]?.[1]) === 1;
+    // One script, so the count is never kept after the restriction is gone, nor dropped without one.
+    const script = "if redis.call('del', KEYS[1]) == 0 then return 0 end redis.call('del', KEYS[2]) return 1";
+    return (await this.redis.eval(script, 2, this.keys.restrictSub(sub), this.keys.userBlockedSessions(sub))) === 1;
   }
 
   /**
