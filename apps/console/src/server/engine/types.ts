@@ -27,7 +27,7 @@ export interface Incident {
   createdAt: string;
 }
 
-export type BlockKind = 'session' | 'ip';
+export type BlockKind = 'session' | 'ip' | 'user';
 
 export interface Block {
   id: number;

@@ -1,5 +1,6 @@
 import { send, settled, type EventInput } from './support/events.js';
 import { eventually } from './support/eventually.js';
+import { internal } from './support/internal.js';
 import { REFERENCE_POLICY } from './support/reference-policy.js';
 import { bootTestEngine, type TestEngine } from './support/test-engine.js';
 
@@ -60,6 +61,50 @@ describe('memory of repeat offenders (integration)', () => {
   it('ignores events without a user', async () => {
     for (const sid of ['s_n1', 's_n2', 's_n3']) await blockSession(t, undefined, sid, '198.51.100.9');
     expect(await t.redis.keys(`${t.redisPrefix}restrict:*`)).toEqual([`${t.redisPrefix}restrict:sub:auth0|mallory`]);
+  });
+
+  const intent = { operator: 'ana', reason: 'checked with the owner' };
+  const userBlocks = async () => (await internal(t, 'GET', '/blocks?kind=user')).body.items;
+  const lift = (sub: string) => internal(t, 'DELETE', `/blocks/user/${encodeURIComponent(sub)}`, { body: intent });
+
+  it('lists the restriction with the other blocks, linked to its incident', async () => {
+    await eventually(async () => {
+      expect(await userBlocks()).toMatchObject([
+        { kind: 'user', value: 'auth0|mallory', source: 'engine', reason: 'blocked_sessions_of_one_user', releasedAt: null },
+      ]);
+    });
+    const [block] = await userBlocks();
+    expect((await internal(t, 'GET', `/incidents/${block.incidentId}`)).body).toMatchObject({ action: 'restrict_user' });
+  });
+
+  it('refuses to restrict a user by hand', async () => {
+    const res = await internal(t, 'POST', '/blocks', { body: { ...intent, kind: 'user', value: 'alice' } });
+    expect(res.status).toBe(400);
+    expect(await restriction('alice')).toBeNull();
+  });
+
+  it('lifts a restriction, records who did it, and starts the count again', async () => {
+    const res = await lift('auth0|mallory');
+    expect([res.status, res.body]).toEqual([200, { released: true }]);
+    expect(await restriction('auth0|mallory')).toBeNull();
+    expect(await userBlocks()).toEqual([]);
+    const audited = await t.db.pool.query("SELECT actor, content FROM engine.audit_log WHERE action = 'unblock'");
+    expect(audited.rows).toMatchObject([{ actor: 'operator:ana', content: { kind: 'user', value: 'auth0|mallory' } }]);
+    // One more blocked session is the first of a new count, not the next of the old one.
+    await blockSession(t, 'auth0|mallory', 's_m5', '198.51.100.5');
+    expect(await restriction('auth0|mallory')).toBeNull();
+  });
+
+  it('answers 404 when the user is not restricted', async () => {
+    expect((await lift('alice')).status).toBe(404);
+  });
+
+  it('lifts a restriction of a user whose id has spaces, slashes and accents', async () => {
+    const sub = 'José Pérez/admin';
+    for (const sid of ['s_j1', 's_j2', 's_j3']) await blockSession(t, sub, sid, '198.51.100.20');
+    await eventually(async () => expect(await userBlocks()).toMatchObject([{ value: sub }]));
+    expect((await lift(sub)).status).toBe(200);
+    expect(await restriction(sub)).toBeNull();
   });
 });
 

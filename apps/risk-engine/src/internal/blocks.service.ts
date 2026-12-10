@@ -5,7 +5,7 @@ import { SessionRepository } from '../adapters/postgres/session.repository.js';
 import { ScoreStore } from '../adapters/redis/score-store.js';
 import { AuditTrail } from '../audit/audit-trail.js';
 import { DatabaseService } from '../database/database.service.js';
-import { ID } from '../domain/event.js';
+import { ID, SUBJECT } from '../domain/event.js';
 import { PolicyProvider } from '../engine/policy-provider.js';
 import type { WriteIntent } from './write-intent.js';
 
@@ -13,7 +13,7 @@ export const MANUAL_BLOCK_REASON = 'manual_block';
 export const MIN_TTL_SECONDS = 60;
 export const MAX_TTL_SECONDS = 30 * 24 * 3600;
 
-/** Normalizes the target of a block: a session id, or an IP address in the form the SDK looks it up. */
+/** Normalizes the target of a block: a session id, an IP address in the form the SDK looks it up, or a user id. */
 export function parseTarget(kind: string, value: string): { kind: BlockKind; value: string } {
   if (kind === 'session') {
     if (!ID.test(value)) throw new BadRequestException('not a valid session id');
@@ -23,7 +23,11 @@ export function parseTarget(kind: string, value: string): { kind: BlockKind; val
     if (isIP(value) === 0) throw new BadRequestException('not a valid IP address');
     return { kind, value };
   }
-  throw new BadRequestException('kind must be session or ip');
+  if (kind === 'user') {
+    if (!SUBJECT.test(value)) throw new BadRequestException('not a valid user id');
+    return { kind, value };
+  }
+  throw new BadRequestException('kind must be session, ip or user');
 }
 
 const actorOf = (intent: WriteIntent): string => `operator:${intent.operator}`;
@@ -48,6 +52,8 @@ export class BlocksService {
   }
 
   async block(target: { kind: BlockKind; value: string }, intent: WriteIntent, ttlSeconds?: number): Promise<Block> {
+    // Only the engine restricts accounts; an operator can lift a restriction, not create one.
+    if (target.kind === 'user') throw new BadRequestException('kind must be session or ip');
     const policy = this.policies.current();
     // A trusted address is observed but never punished, by hand either.
     if (target.kind === 'ip' && policy.allowlist.ips.includes(target.value)) {
@@ -80,10 +86,16 @@ export class BlocksService {
 
   /**
    * Lifts a block. For a session this also releases the revocation (the history stays), so its next request is
-   * not refused for being blocked and it starts again from 100.
+   * not refused for being blocked and it starts again from 100. For a user it lifts the restriction and forgets
+   * the blocked sessions counted so far.
    */
   async release(target: { kind: BlockKind; value: string }, intent: WriteIntent): Promise<{ released: true }> {
-    const refusing = target.kind === 'session' ? await this.scores.releaseSession(target.value) : await this.scores.releaseIp(target.value);
+    const release = {
+      session: (value: string) => this.scores.releaseSession(value),
+      ip: (value: string) => this.scores.releaseIp(value),
+      user: (value: string) => this.scores.releaseUser(value),
+    };
+    const refusing = await release[target.kind](target.value);
     const now = new Date();
     await this.db.transaction(async (tx) => {
       const lifted = await this.blocks.release(target.kind, target.value, intent.operator, intent.reason, now, tx);

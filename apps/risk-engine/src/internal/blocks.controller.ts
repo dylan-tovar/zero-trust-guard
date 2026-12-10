@@ -5,7 +5,7 @@ import { BlocksService, MAX_TTL_SECONDS, MIN_TTL_SECONDS, parseTarget } from './
 import { ConsoleKeyGuard } from './console-key.guard.js';
 import { parseWriteIntent } from './write-intent.js';
 
-const KINDS: readonly BlockKind[] = ['session', 'ip'];
+const KINDS: readonly BlockKind[] = ['session', 'ip', 'user'];
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 

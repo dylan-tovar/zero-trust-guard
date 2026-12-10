@@ -6,6 +6,7 @@ export class InputError extends Error {}
 
 export const MAX_REASON = 500;
 const MAX_VALUE = 200;
+const MAX_USER_ID = 256;
 const MIN_TTL = 60;
 const MAX_TTL = 30 * 24 * 3600;
 
@@ -30,13 +31,22 @@ export function parseReason(form: FormData): string {
   return reason;
 }
 
-export function parseTarget(form: FormData): { kind: BlockKind; value: string } {
+export function parseTarget(form: FormData): { kind: Exclude<BlockKind, 'user'>; value: string } {
   const kind = field(form, 'kind');
   if (kind !== 'session' && kind !== 'ip') throw new InputError('Choose whether to block a session or an address.');
   const value = field(form, 'value').trim();
   if (value.length === 0) throw new InputError(kind === 'ip' ? 'Write the address.' : 'Write the session id.');
   if (value.length > MAX_VALUE || hasControlCharacters(value)) throw new InputError('That value is not valid.');
   return { kind, value };
+}
+
+/** What an operator can lift: also an account restriction, which only the engine creates. */
+export function parseReleaseTarget(form: FormData): { kind: BlockKind; value: string } {
+  if (field(form, 'kind') !== 'user') return parseTarget(form);
+  // Not trimmed: the user id comes from the application's tokens and may start or end with a space.
+  const value = field(form, 'value');
+  if (value.length === 0 || value.length > MAX_USER_ID || hasControlCharacters(value)) throw new InputError('That value is not valid.');
+  return { kind: 'user', value };
 }
 
 export function parseIp(form: FormData, name = 'ip'): string {

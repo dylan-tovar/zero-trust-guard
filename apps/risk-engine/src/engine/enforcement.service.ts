@@ -163,6 +163,10 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
           action: 'restrict_user',
           content: { incidentId: row.id, sub: r.sub, triggeredBy: r.sid, score: r.score, expiresAt: r.expiresAt, policyVersion: r.policyVersion },
         });
+        await this.blocks.insert(
+          { kind: 'user', value: r.sub, source: 'engine', reason: 'blocked_sessions_of_one_user', incidentId: row.id, expiresAt: new Date(r.expiresAt) },
+          tx,
+        );
         return row;
       });
       await this.notifier.notify({

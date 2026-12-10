@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService, type Queryable } from '../../database/database.service.js';
 
-export type BlockKind = 'session' | 'ip';
+/** `user` is an account restriction: not refused outright, but listed and lifted like a block. */
+export type BlockKind = 'session' | 'ip' | 'user';
 export type BlockSource = 'engine' | 'manual';
 
 export interface NewBlock {

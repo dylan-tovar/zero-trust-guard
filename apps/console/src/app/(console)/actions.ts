@@ -5,7 +5,7 @@ import { translateError } from '@/i18n';
 import { getI18n } from '@/i18n/server';
 import { authorizeAction, CsrfError } from '@/server/auth/dal';
 import { engine, EngineError, type Actor } from '@/server/engine/client';
-import { field, InputError, parseIp, parsePolicyForm, parseReason, parseTarget, parseTtl, samePolicy } from '@/server/operations';
+import { field, InputError, parseIp, parsePolicyForm, parseReason, parseReleaseTarget, parseTarget, parseTtl, samePolicy } from '@/server/operations';
 import type { ActionState } from './action-state';
 
 /**
@@ -46,10 +46,11 @@ async function attempt(form: FormData, work: (actor: Actor) => Promise<ActionSta
 
 export async function unblockAction(_previous: ActionState, form: FormData): Promise<ActionState> {
   return run(form, async (actor) => {
-    const target = parseTarget(form);
+    const target = parseReleaseTarget(form);
     await engine.unblock(target, actor);
     const { t } = await getI18n();
-    return { message: target.kind === 'session' ? t.done.sessionReleased : t.done.addressUnblocked };
+    const done = { session: t.done.sessionReleased, ip: t.done.addressUnblocked, user: t.done.restrictionLifted };
+    return { message: done[target.kind] };
   }, ['/blocks', '/incidents']);
 }
 

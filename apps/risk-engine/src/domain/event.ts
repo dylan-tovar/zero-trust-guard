@@ -39,7 +39,7 @@ export const ID = /^[A-Za-z0-9_.-]{1,128}$/;
  * Redis key, after a fixed prefix. Control characters are refused, and so are unpaired surrogates, which
  * PostgreSQL cannot store.
  */
-const SUBJECT = /^[^\p{Cc}\p{Cs}]{1,256}$/u;
+export const SUBJECT = /^[^\p{Cc}\p{Cs}]{1,256}$/u;
 const MAX_LINE_BYTES = 16 * 1024;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

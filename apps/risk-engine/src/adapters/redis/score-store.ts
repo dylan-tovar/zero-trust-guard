@@ -207,6 +207,15 @@ export class ScoreStore {
   }
 
   /**
+   * Lifts an account restriction and forgets the blocked sessions that led to it, so the next one does not
+   * restrict the account again. Returns `true` when the account was still restricted.
+   */
+  async releaseUser(sub: string): Promise<boolean> {
+    const results = await this.redis.multi().del(this.keys.restrictSub(sub)).del(this.keys.userBlockedSessions(sub)).exec();
+    return Number(results?.[0]?.[1]) === 1;
+  }
+
+  /**
    * An operator blocks a session. The `revoked` flag stops the engine from scoring it meanwhile, as for an
    * automatic block, and the block lasts `ttlSeconds`.
    */

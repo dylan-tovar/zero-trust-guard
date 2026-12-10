@@ -152,9 +152,16 @@ describe('console actions (integration)', () => {
     });
 
     it('refuses an invalid target before asking the engine', async () => {
-      expect(await unblock({ kind: 'user' })).toMatchObject({ error: expect.any(String) });
+      expect(await unblock({ kind: 'everything' })).toMatchObject({ error: expect.any(String) });
       expect(await unblock({ value: '' })).toMatchObject({ error: expect.any(String) });
       expect(seen).toEqual([]);
+    });
+
+    it('lifts a user restriction, but never creates one', async () => {
+      expect((await unblock({ kind: 'user', value: 'José Pérez/admin' })).message).toMatch(/restriction lifted/i);
+      expect(seen[0]).toMatchObject({ method: 'DELETE', url: '/internal/blocks/user/Jos%C3%A9%20P%C3%A9rez%2Fadmin' });
+      expect(await actions.blockAction({}, form({ csrf, kind: 'user', value: 'alice', reason: 'x' }))).toMatchObject({ error: expect.any(String) });
+      expect(seen).toHaveLength(1);
     });
 
     it('blocks by hand with the duration in seconds', async () => {

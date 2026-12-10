@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InputError, MAX_REASON, parseIp, parsePolicyForm, parseReason, parseTarget, parseTtl, samePolicy } from './operations.ts';
+import { InputError, MAX_REASON, parseIp, parsePolicyForm, parseReason, parseReleaseTarget, parseTarget, parseTtl, samePolicy } from './operations.ts';
 import { RULE_NAMES, type Policy } from './engine/types.ts';
 
 const form = (entries: Record<string, string>) => {
@@ -25,6 +25,16 @@ describe('parseTarget', () => {
   });
   it('refuses an empty, long or control-character value', () => {
     for (const value of ['', '  ', 'x'.repeat(201), 'a\nb', 'a\u0000b']) expect(() => parseTarget(form({ kind: 'ip', value }))).toThrow(InputError);
+  });
+});
+
+describe('parseReleaseTarget', () => {
+  it('also accepts a user, keeping the id exactly as it is', () => {
+    expect(parseReleaseTarget(form({ kind: 'user', value: ' José Pérez ' }))).toEqual({ kind: 'user', value: ' José Pérez ' });
+    expect(parseReleaseTarget(form({ kind: 'ip', value: ' 10.0.0.1 ' }))).toEqual({ kind: 'ip', value: '10.0.0.1' });
+  });
+  it('refuses an empty, long or control-character user id', () => {
+    for (const value of ['', 'x'.repeat(257), 'a\nb']) expect(() => parseReleaseTarget(form({ kind: 'user', value }))).toThrow(InputError);
   });
 });
 

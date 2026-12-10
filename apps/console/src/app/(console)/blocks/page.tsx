@@ -20,7 +20,7 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
   const session = await verifySession();
   const { lang, t } = await getI18n();
   const raw = await searchParams;
-  const kind = (['session', 'ip'] as const).find((k): k is BlockKind => k === first(raw.kind));
+  const kind = (['session', 'ip', 'user'] as const).find((k): k is BlockKind => k === first(raw.kind));
   const before = positiveInt(raw.before);
 
   return (
@@ -37,7 +37,7 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
         }
       />
       <FilterForm clear="/blocks">
-        <SelectField label={t.blocks.kind} name="kind" value={kind} options={[['', t.common.any], ['session', t.blocks.sessions], ['ip', t.blocks.addresses]]} />
+        <SelectField label={t.blocks.kind} name="kind" value={kind} options={[['', t.common.any], ['session', t.blocks.sessions], ['ip', t.blocks.addresses], ['user', t.blocks.users]]} />
       </FilterForm>
       <Loaded load={() => engine.blocks({ ...(kind && { kind }), ...(before !== undefined && { before }), limit: 25 })}>
         {(page) =>
@@ -46,10 +46,16 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
           ) : (
             <>
               <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-                {page.items.map((block) => (
+                {page.items.map((block) => {
+                  const text = {
+                    session: { badge: t.common.session, trigger: t.blocks.unblockSession, confirm: t.blocks.unblock, summary: t.blocks.sessionSummary },
+                    ip: { badge: t.common.address, trigger: t.blocks.unblockAddress, confirm: t.blocks.unblock, summary: t.blocks.addressSummary },
+                    user: { badge: t.blocks.restrictedUser, trigger: t.blocks.liftRestriction, confirm: t.blocks.lift, summary: t.blocks.userSummary },
+                  }[block.kind];
+                  return (
                   <li key={block.id} className="grid gap-x-6 gap-y-2 px-4 py-3 md:grid-cols-[6rem_1fr_14rem] md:items-start">
                     <span>
-                      <Badge tone={block.kind === 'ip' ? 'danger' : 'warn'}>{block.kind === 'ip' ? t.common.address : t.common.session}</Badge>
+                      <Badge tone={block.kind === 'ip' ? 'danger' : 'warn'}>{text.badge}</Badge>
                     </span>
                     <span className="grid min-w-0 gap-1 text-sm">
                       <Untrusted max={80}>{block.value}</Untrusted>
@@ -60,6 +66,8 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
                           t.blocks.lowScore
                         ) : block.reason === 'blocked_sessions_from_one_address' ? (
                           t.blocks.manySessions
+                        ) : block.reason === 'blocked_sessions_of_one_user' ? (
+                          t.blocks.repeatOffender
                         ) : (
                           <Untrusted max={80}>{block.reason}</Untrusted>
                         )}
@@ -74,20 +82,19 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
                         action={unblockAction}
                         csrf={session.csrfToken}
                         hidden={{ kind: block.kind, value: block.value }}
-                        trigger={block.kind === 'session' ? t.blocks.unblockSession : t.blocks.unblockAddress}
-                        confirm={t.blocks.unblock}
+                        trigger={text.trigger}
+                        confirm={text.confirm}
                         summary={
                           <p>
-                            {block.kind === 'session'
-                              ? t.blocks.sessionSummary
-                              : t.blocks.addressSummary}{' '}
+                            {text.summary}{' '}
                             <Untrusted max={60}>{block.value}</Untrusted>
                           </p>
                         }
                       />
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
               <Pager
                 {...(page.nextBefore !== undefined && { older: `/blocks${query({ kind, before: page.nextBefore })}` })}
