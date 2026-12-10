@@ -106,9 +106,9 @@ describe('ZeroTrustGuard', () => {
   });
 
   it.each([
-    ['DPoP abc.def.ghi', 'dpop'],
-    ['dpop abc', 'dpop'],
-    ['Bearer abc.def.ghi', 'bearer'],
+    ['DPoP xyz.def.ghi', 'dpop'],
+    ['dpop xyz', 'dpop'],
+    ['Bearer xyz.def.ghi', 'bearer'],
     ['Basic dXNlcjpwYXNz', 'other'],
     [undefined, 'none'],
   ])('reports the auth scheme of %s as %s, never the credential', async (authorization, scheme) => {
@@ -116,7 +116,8 @@ describe('ZeroTrustGuard', () => {
     await guard.canActivate(ctx(Ctrl.prototype.plain, { headers: { authorization } }));
     const event = emit.mock.calls[0]![0];
     expect(event.auth_scheme).toBe(scheme);
-    expect(JSON.stringify(event)).not.toMatch(/abc|dXNlcjpwYXNz/);
+    // The credential must not be hex: the random event id would match it now and then.
+    expect(JSON.stringify(event)).not.toMatch(/xyz|dXNlcjpwYXNz/);
   });
 
   it('a failing sink never breaks the request', async () => {
