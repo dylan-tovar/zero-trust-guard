@@ -97,7 +97,11 @@ async function PolicyCard({ policy, active, csrf }: { policy: Policy; active: bo
             </dd>
             <dt>{t.policies.addressAfter}</dt>
             <dd className="tabular-nums">
-              {t.policies.sessionsIn(policy.thresholds.ipBlockSessions, formatDuration(policy.thresholds.ipBlockWindowSeconds, lang))}
+              {t.policies.addressRule(
+                policy.thresholds.ipBlockSessions,
+                formatDuration(policy.thresholds.ipBlockWindowSeconds, lang),
+                policy.thresholds.ipBlockMinShare,
+              )}
             </dd>
             <dt>{t.policies.addressLasts}</dt>
             <dd className="tabular-nums">{formatDuration(policy.thresholds.ipBlockSeconds, lang)}</dd>

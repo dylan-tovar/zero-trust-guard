@@ -29,3 +29,15 @@ describe('languages', () => {
     expect(shape(dictionaries.es)).toEqual(shape(dictionaries.en));
   });
 });
+
+describe('the address rule summary', () => {
+  it('counts sessions when the share check is off, as the engine does', () => {
+    expect(dictionaries.en.policies.addressRule(3, '1 h', 0)).toBe('3 blocked sessions in 1 h');
+    expect(dictionaries.es.policies.addressRule(3, '1 h', 0)).toBe('3 sesiones bloqueadas en 1 h');
+  });
+
+  it('counts users and names the share when the check is on', () => {
+    expect(dictionaries.en.policies.addressRule(3, '1 h', 50)).toBe('3 blocked users in 1 h, if they are at least 50% of its users');
+    expect(dictionaries.es.policies.addressRule(3, '1 h', 50)).toBe('3 usuarios bloqueados en 1 h, si son al menos el 50 % de sus usuarios');
+  });
+});
