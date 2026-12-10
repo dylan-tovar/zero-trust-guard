@@ -23,14 +23,14 @@ function colorizeDiff(patch: string): string[] {
  * Human-readable plan. Secret actions never show their content; everything
  * else shows a diff. Returns lines so callers can print or test them.
  */
-export function renderPreview(root: string, actions: readonly FileAction[], install: InstallPlan): string[] {
+export function renderPreview(root: string, actions: readonly FileAction[], install?: InstallPlan, diffs = true): string[] {
   const lines: string[] = [`  ${chalk.bold('Planned changes')}`, ''];
   const pathOf = (action: FileAction) => relative(root, action.path) || action.path;
   const width = Math.max(7, ...actions.map((action) => pathOf(action).length));
 
-  if (install.status === 'run') {
+  if (install?.status === 'run') {
     lines.push(`  ${chalk.green('+')} ${'install'.padEnd(6)}  ${'packages'.padEnd(width)}  ${chalk.gray(`${install.command} ${install.args!.join(' ')}`)}`);
-  } else {
+  } else if (install) {
     lines.push(`  ${chalk.gray('=')} ${'install'.padEnd(6)}  ${'packages'.padEnd(width)}  ${chalk.gray(`skipped: ${install.note}`)}`);
   }
 
@@ -39,7 +39,7 @@ export function renderPreview(root: string, actions: readonly FileAction[], inst
     if (action.status === 'skip' && action.note) lines.push(`      ${chalk.gray(action.note)}`);
   }
 
-  for (const action of actions) {
+  for (const action of diffs ? actions : actions.filter((a) => a.status === 'manual')) {
     const path = pathOf(action);
     if (action.status === 'create' || action.status === 'update') {
       lines.push('', `  ${chalk.bold(path)}`);

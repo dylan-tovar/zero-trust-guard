@@ -2,6 +2,7 @@
 import chalk from 'chalk';
 import { Command, Option } from 'commander';
 import { DEFAULT_DEMO_DIR, DEFAULT_REGISTRY, DEMO_TAG, defaultDemoDeps, runDemo } from './commands/demo.js';
+import { defaultDeployDeps, runDeploy } from './commands/deploy.js';
 import { defaultEventsDeps, parseSince, runEvents } from './commands/events.js';
 import { runInit } from './commands/init.js';
 import { defaultReadinessDeps, runReadiness } from './commands/readiness.js';
@@ -29,6 +30,7 @@ ${chalk.bold('Examples')}
   ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli demo        ${chalk.dim('try it in about a minute, needs Docker')}
   ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli init        ${chalk.dim('add the guard to this project')}
   ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli readiness   ${chalk.dim('is it safe to move to the next mode?')}
+  ${chalk.dim('$')} npx @dylantovar/zero-trust-guard-cli deploy      ${chalk.dim('engine and console for production')}
 `,
   );
 
@@ -80,6 +82,21 @@ program
     process.exitCode = await runEvents(
       { redisUrl, prefix: opts.prefix, sinceMinutes: parseSince(opts.since), wouldReject: opts.wouldReject, reason: opts.reason, route: opts.route, limit: opts.limit, json: opts.json },
       defaultEventsDeps(redisUrl),
+    );
+  });
+
+program
+  .command('deploy')
+  .description('Write a production Compose file and secrets for the risk engine and console (run again to upgrade)')
+  .option('--redis-url <url>', "use your app's Redis instead of the bundled one")
+  .option('--dry-run', 'show what would change without writing anything', false)
+  .option('--cwd <dir>', 'where to write the files', process.cwd())
+  .addOption(new Option('--registry <registry>', 'image registry (for testing)').default(DEFAULT_REGISTRY).hideHelp())
+  .addOption(new Option('--tag <tag>', 'image tag (for testing)').default(DEMO_TAG).hideHelp())
+  .action(async (opts) => {
+    process.exitCode = await runDeploy(
+      { cwd: opts.cwd, redisUrl: opts.redisUrl, dryRun: opts.dryRun, registry: opts.registry, tag: opts.tag },
+      defaultDeployDeps(),
     );
   });
 
