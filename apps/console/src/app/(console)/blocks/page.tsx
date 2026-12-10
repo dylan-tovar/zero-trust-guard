@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { unblockAction } from '../actions';
 import { ActionForm } from '@/components/action-form';
 import { Badge, EmptyState, FilterForm, Loaded, Pager, SelectField, Untrusted } from '@/components/ui';
-import { Explainer, LabLink } from '@/components/explain';
+import { Explainer, hasLab, LabLink } from '@/components/explain';
 import { PageHeader } from '@/components/page-header';
 import { first, formatRemaining, formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
@@ -30,10 +30,12 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
         what={t.blocks.what}
         why={t.blocks.why}
         how={
-          <>
-            <LabLink />
-            {t.blocks.how}
-          </>
+          hasLab() && (
+            <>
+              <LabLink />
+              {t.blocks.how}
+            </>
+          )
         }
       />
       <FilterForm clear="/blocks">

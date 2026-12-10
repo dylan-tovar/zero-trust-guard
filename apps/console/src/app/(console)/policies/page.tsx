@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { publishPolicyAction } from '../actions';
 import { ActionForm } from '@/components/action-form';
 import { Badge, EmptyState, Loaded, Pager } from '@/components/ui';
-import { Explainer } from '@/components/explain';
+import { Explainer, hasLab } from '@/components/explain';
 import { PageHeader } from '@/components/page-header';
 import { formatDuration } from '@/i18n';
 import { formatTime, positiveInt, query } from '@/lib/format';
@@ -23,7 +23,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title={t.policies.title}>{t.policies.subtitle}</PageHeader>
-      <Explainer what={t.policies.what} why={t.policies.why} how={t.policies.how} />
+      <Explainer what={t.policies.what} why={t.policies.why} how={hasLab() && t.policies.how} />
       <Loaded load={() => engine.policies({ ...(before !== undefined && { before }), limit: 10 })}>
         {(page) =>
           page.items.length === 0 ? (

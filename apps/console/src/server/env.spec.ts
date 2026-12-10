@@ -4,6 +4,13 @@ import { validateEnv } from './env.ts';
 const base = { DATABASE_URL: 'postgresql://u:p@localhost/db', ENGINE_URL: 'http://engine:4000/', CONSOLE_KEY: 'a-long-enough-key' };
 
 describe('validateEnv', () => {
+  it('has no lab unless LAB_URL says where it is', () => {
+    expect(validateEnv(base).LAB_URL).toBeUndefined();
+    expect(validateEnv({ ...base, LAB_URL: '' }).LAB_URL).toBeUndefined();
+    expect(validateEnv({ ...base, LAB_URL: 'http://localhost:3000/lab' }).LAB_URL).toBe('http://localhost:3000/lab');
+    expect(() => validateEnv({ ...base, LAB_URL: 'javascript:alert(1)' })).toThrow(/LAB_URL/);
+  });
+
   it('applies defaults, trims the trailing slash of the engine URL and treats empty variables as unset', () => {
     const env = validateEnv({ ...base, SESSION_IDLE_MINUTES: '', MIGRATIONS_DIR: '' });
     expect(env).toMatchObject({ NODE_ENV: 'development', ENGINE_URL: 'http://engine:4000', SESSION_IDLE_MINUTES: 30, SESSION_MAX_HOURS: 8 });

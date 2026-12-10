@@ -1,7 +1,7 @@
 import { getI18n } from '@/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Explainer, LabLink, ScoreMeter } from '@/components/explain';
+import { Explainer, hasLab, LabLink, ScoreMeter } from '@/components/explain';
 import { ACTION_TONES } from '@/components/rule-label';
 import { Badge, EmptyState, Field, FilterForm, Loaded, Pager, SelectField, Untrusted } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
@@ -37,10 +37,12 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pa
         what={t.incidents.what}
         why={t.incidents.why}
         how={
-          <>
-            <LabLink />
-            {t.incidents.how}
-          </>
+          hasLab() && (
+            <>
+              <LabLink />
+              {t.incidents.how}
+            </>
+          )
         }
       />
       <FilterForm clear="/incidents">

@@ -11,6 +11,8 @@ export interface ConsoleEnv {
   /** A session ends this long after it began, active or not. */
   readonly SESSION_MAX_HOURS: number;
   readonly MIGRATIONS_DIR: string | undefined;
+  /** The demo's attack lab. Only set where the demo API runs: without it the console shows no link to the lab. */
+  readonly LAB_URL: string | undefined;
 }
 
 type Raw = Record<string, string | undefined>;
@@ -51,6 +53,9 @@ export function validateEnv(raw: Raw): ConsoleEnv {
   if (!key || key.length < 8) problems.push('CONSOLE_KEY (required, at least 8 characters)');
   else if (nodeEnv === 'production' && key.length < 32) problems.push('CONSOLE_KEY (must have at least 32 characters in production)');
 
+  const labUrl = text('LAB_URL');
+  if (labUrl && !/^https?:\/\/[^\s]+$/.test(labUrl)) problems.push('LAB_URL (must be an http or https URL)');
+
   const env: ConsoleEnv = {
     NODE_ENV: nodeEnv as ConsoleEnv['NODE_ENV'],
     DATABASE_URL: databaseUrl ?? '',
@@ -59,6 +64,7 @@ export function validateEnv(raw: Raw): ConsoleEnv {
     SESSION_IDLE_MINUTES: integer('SESSION_IDLE_MINUTES', 30, 1, 24 * 60),
     SESSION_MAX_HOURS: integer('SESSION_MAX_HOURS', 8, 1, 24 * 30),
     MIGRATIONS_DIR: text('MIGRATIONS_DIR'),
+    LAB_URL: labUrl,
   };
   if (problems.length > 0) throw new Error(`Invalid environment: ${problems.join('; ')}`);
   return env;

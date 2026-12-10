@@ -52,7 +52,7 @@ It starts everything from prebuilt images, creates the console user `ana` with a
 - Ports are published on `127.0.0.1` only, because these accounts and development keys are public.
 - Stop it with `npx @dylantovar/zero-trust-guard-cli demo down`. Add `--wipe` to erase the data too.
 
-Prefer to build from source? Clone the repository, run `docker compose up -d --build --wait`, then `docker compose exec console node scripts/create-operator.ts ana` (it asks for a password, 12+ characters). `docker compose down -v` erases everything.
+Prefer to build from source? Clone the repository, run `ZTG_LAB_URL=http://localhost:3000/lab docker compose up -d --build --wait`, then `docker compose exec console node scripts/create-operator.ts ana` (it asks for a password, 12+ characters). `docker compose down -v` erases everything.
 
 ## Add it to your API
 

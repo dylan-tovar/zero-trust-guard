@@ -1,7 +1,6 @@
 import { getI18n } from '@/i18n/server';
+import { env } from '@/server/env';
 import type { ReactNode } from 'react';
-
-const LAB_URL = 'http://localhost:3000/lab';
 
 /** The trust left in a session, from 0 to 100, with the line below which it is blocked. */
 export async function ScoreMeter({ score, blockBelow }: { score: number; blockBelow?: number | undefined }) {
@@ -26,18 +25,23 @@ export async function ScoreMeter({ score, blockBelow }: { score: number; blockBe
   );
 }
 
-/** What a screen is for, in three answers, before any data. */
-export async function Explainer({ what, why, how }: { what: ReactNode; why: ReactNode; how: ReactNode }) {
+/** Whether there is a lab to send people to: only where the demo runs. */
+export const hasLab = (): boolean => env().LAB_URL !== undefined;
+
+/** What a screen is for, in up to three answers, before any data. Without `how` there is nothing to try. */
+export async function Explainer({ what, why, how }: { what: ReactNode; why: ReactNode; how?: ReactNode }) {
   const { t } = await getI18n();
   return (
-    <dl className="mb-6 grid gap-4 border-l-4 border-brand bg-surface p-4 text-sm md:grid-cols-3">
+    <dl className={`mb-6 grid gap-4 border-l-4 border-brand bg-surface p-4 text-sm ${how ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
       {(
         [
           [t.common.what, what],
           [t.common.why, why],
           [t.common.tryIt, how],
         ] as const
-      ).map(([term, text]) => (
+      )
+        .filter(([, text]) => Boolean(text))
+        .map(([term, text]) => (
         <div key={term} className="min-w-0">
           <dt className="font-semibold">{term}</dt>
           <dd className="mt-1 text-muted">{text}</dd>
@@ -49,8 +53,10 @@ export async function Explainer({ what, why, how }: { what: ReactNode; why: Reac
 
 export async function LabLink({ children }: { children?: ReactNode }) {
   const { t } = await getI18n();
+  const url = env().LAB_URL;
+  if (url === undefined) return null;
   return (
-    <a href={LAB_URL} target="_blank" rel="noreferrer" className="font-medium text-brand underline">
+    <a href={url} target="_blank" rel="noreferrer" className="font-medium text-brand underline">
       {children ?? t.common.openLab}
     </a>
   );

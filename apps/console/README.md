@@ -7,7 +7,7 @@ It is a Next.js app (App Router, Tailwind v4) that renders on the server. The br
 ## Run it
 
 ```bash
-docker compose up -d --build --wait      # everything: engine, demo and console
+ZTG_LAB_URL=http://localhost:3000/lab docker compose up -d --build --wait      # everything: engine, demo and console
 docker compose exec console node scripts/create-operator.ts ana   # asks for a password (12+ characters)
 ```
 
@@ -21,6 +21,7 @@ Operators are created only from the command line; there is no sign-up page. `--r
 | `ENGINE_URL` | The risk engine, on the private network. |
 | `CONSOLE_KEY` | Sent as `Authorization: Bearer` to `/internal/*`. |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | A session ends after this much inactivity (30) or this long in total (8). |
+| `LAB_URL` | The demo's attack lab. Set it only where the demo API runs; without it the console shows no link to the lab. With Compose: `ZTG_LAB_URL`. |
 | `CONSOLE_INSECURE_COOKIE` | `true` drops `Secure` and the `__Host-` prefix from the session cookie. Only for plain HTTP on your own machine; the Compose stack sets it. |
 
 ## How it keeps its promises

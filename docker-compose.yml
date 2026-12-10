@@ -124,6 +124,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-ztg}:${POSTGRES_PASSWORD:-ztg-dev-only}@postgres:5432/${POSTGRES_DB:-ztg}
       ENGINE_URL: http://risk-engine:4000
       CONSOLE_KEY: ${CONSOLE_KEY:-ztg-dev-console-key-0123456789abcdef}
+      # Set it only when the demo API runs too (ZTG_LAB_URL=http://localhost:3000/lab): the console then links to it.
+      LAB_URL: ${ZTG_LAB_URL:-}
       PORT: 3001
       HOSTNAME: 0.0.0.0
     ports:

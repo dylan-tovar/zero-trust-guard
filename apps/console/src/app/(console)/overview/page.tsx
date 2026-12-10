@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LabLink } from '@/components/explain';
+import { hasLab, LabLink } from '@/components/explain';
 import { PageHeader } from '@/components/page-header';
 import { Loaded } from '@/components/ui';
 import { formatDuration } from '@/i18n';
@@ -67,14 +67,16 @@ export default async function OverviewPage() {
         }
       </Loaded>
 
-      <p className="mt-6 text-sm">
-        <LabLink>{t.overview.lab}</LabLink>
-        {t.overview.then}{' '}
-        <Link href="/incidents" className="font-medium text-brand underline">
-          {t.nav.incidents}
-        </Link>
-        .
-      </p>
+      {hasLab() && (
+        <p className="mt-6 text-sm">
+          <LabLink>{t.overview.lab}</LabLink>
+          {t.overview.then}{' '}
+          <Link href="/incidents" className="font-medium text-brand underline">
+            {t.nav.incidents}
+          </Link>
+          .
+        </p>
+      )}
     </>
   );
 }
