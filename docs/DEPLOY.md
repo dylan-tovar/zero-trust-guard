@@ -21,6 +21,8 @@ alias ztg='docker compose -f docker-compose.zero-trust.prod.yml --env-file .env.
 | `docker-compose.zero-trust.prod.yml` | The services, pinned to one version. `deploy` rewrites it, so put your changes in an override file. | Yes |
 | `.env.zero-trust` | Random keys and passwords, readable only by you. `deploy` never changes one that exists. | **No**. Back it up somewhere safe. |
 
+**Do not lose `.env.zero-trust`.** The database keeps the password it was created with, so `deploy` stops if it finds an installation without that file. On a fresh checkout of your project, copy the file back before running it.
+
 ## Connect your app
 
 Copy these from `.env.zero-trust` into your app's environment. Your app and the engine must use the **same Redis**.

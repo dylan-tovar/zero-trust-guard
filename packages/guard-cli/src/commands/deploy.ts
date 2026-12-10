@@ -128,6 +128,13 @@ export async function runDeploy(options: DeployOptions, deps: DeployDeps): Promi
   // Once an external Redis is chosen, a later run keeps it without being told again.
   const bundledRedis = options.redisUrl === undefined && !valueOf(currentEnv ?? '', 'ZTG_REDIS_URL');
   const upgrade = (await read(join(root, COMPOSE_FILE))) !== undefined;
+  // The database keeps the password it was created with: a new one would lock the services out of it.
+  if (upgrade && !valueOf(currentEnv ?? '', 'POSTGRES_PASSWORD')) {
+    deps.error(`${sym.fail} ${COMPOSE_FILE} is already here, but ${ENV_FILE} with its database password is not.`);
+    deps.error(`  Restore ${ENV_FILE} from your backup (or copy it from the server that runs the stack) and run this again.`);
+    deps.error(`  Only if this was never started, delete ${COMPOSE_FILE} to begin from scratch.`);
+    return 1;
+  }
   const actions = [
     // The ignore rule first, so the secrets never exist in a tracked state.
     await planGitignore(root),

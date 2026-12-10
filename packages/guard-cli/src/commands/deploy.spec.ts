@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, it } from 'vitest';
@@ -103,6 +103,20 @@ describe('deploy', () => {
     expect(await read(root, ENV_FILE)).toBe(before);
     expect((await compose(root)).services.console.image).toBe('ghcr.io/dylan-tovar/ztg-console:10.0.0');
     expect(output).toContain('ztg-console:9.9.9');
+  });
+
+  it.each([
+    ['the env file is gone', async (root: string) => rm(join(root, ENV_FILE))],
+    ['it lost the database password', async (root: string) => writeFile(join(root, ENV_FILE), `ENGINE_KEY=${'k'.repeat(40)}\n`)],
+  ])('stops instead of inventing new secrets for an existing install when %s', async (_, lose) => {
+    const root = await makeProject({});
+    await deploy(root);
+    await lose(root);
+    const before = await treeHash(root);
+    const { code, output } = await deploy(root);
+    expect(code).toBe(1);
+    expect(await treeHash(root)).toBe(before);
+    expect(output).toContain(`Restore ${ENV_FILE}`);
   });
 
   it('adds only the secrets that are missing', async () => {
