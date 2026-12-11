@@ -22,6 +22,8 @@ export const en = {
     any: 'Any',
     session: 'Session',
     address: 'Address',
+    sessionId: 'Session id',
+    ipAddress: 'IP address',
     openLab: 'Open the attack lab',
     what: 'What you see here',
     why: 'Why it matters',

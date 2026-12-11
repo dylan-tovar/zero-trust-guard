@@ -8,8 +8,8 @@ import { IncidentsChart, type HeatView } from '@/components/incidents-chart';
 import { ArrowUpRightIcon, ChevronRightIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { ACTION_TONES } from '@/components/rule-label';
-import { Badge, Card, CARD, Loaded, Untrusted } from '@/components/ui';
-import { blockReason, headline, unblockText } from '@/lib/explain';
+import { Badge, Card, CARD, Loaded, TrustBar, Untrusted } from '@/components/ui';
+import { blockReason, incidentTitle, unblockText } from '@/lib/explain';
 import { hourlyCounts, weekdayHourGrid } from '@/lib/incident-stats';
 import { formatAgo, formatRemaining, first } from '@/lib/format';
 import { formatDuration } from '@/i18n';
@@ -248,13 +248,14 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                     </thead>
                     <tbody className="divide-y divide-line">
                       {incidents.items.slice(0, 6).map((incident) => {
-                        const blocked = incident.score < blockBelow;
+                        const { title, detail } = incidentTitle(incident, t);
                         return (
                           <tr key={incident.id} className="transition-colors hover:bg-raised">
                             <td className="min-w-0 px-5 py-3.5">
                               <Link href={`/incidents/${incident.id}`} className="block max-w-[28ch] truncate font-medium md:max-w-none">
-                                {headline(incident, t)}
+                                {title}
                               </Link>
+                              <span className="mt-0.5 hidden max-w-prose truncate text-xs text-muted md:block">{detail}</span>
                               <span className="mt-0.5 block text-xs text-muted sm:hidden">{formatAgo(incident.createdAt, now, lang)}</span>
                             </td>
                             <td className="hidden px-3 py-3.5 md:table-cell">
@@ -264,13 +265,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                               <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>
                             </td>
                             <td className="hidden px-3 py-3.5 lg:table-cell">
-                              <span className="flex items-center gap-3">
-                                <svg aria-hidden="true" className="block h-1.5 w-28 overflow-hidden rounded-full">
-                                  <rect width="100%" height="100%" className="fill-raised" />
-                                  <rect width={`${Math.min(100, Math.max(0, incident.score))}%`} height="100%" className={blocked ? 'fill-danger-bar' : 'fill-warn-bar'} />
-                                </svg>
-                                <strong className={`tabular-nums ${blocked ? 'text-danger' : 'text-warn'}`}>{incident.score}</strong>
-                              </span>
+                              <TrustBar score={incident.score} blockBelow={blockBelow} />
                             </td>
                             <td className="hidden whitespace-nowrap px-5 py-3.5 text-muted sm:table-cell">{formatAgo(incident.createdAt, now, lang)}</td>
                           </tr>

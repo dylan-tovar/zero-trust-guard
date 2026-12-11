@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { EngineError } from '@/server/engine/client';
 import { shorten } from '@/lib/format';
 import { FIELD } from '@/components/field-class';
-import { ShieldIcon } from '@/components/icons';
+import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '@/components/icons';
 
 const TONES = {
   neutral: 'bg-raised text-muted ring-line-strong',
@@ -39,6 +39,20 @@ export function Untrusted({ children, max = 120 }: { children: string; max?: num
     <code className="min-w-0 break-all font-mono text-[0.8125rem] text-ink/90" title={children.length > max ? shorten(children, 400) : undefined}>
       {shorten(children, max)}
     </code>
+  );
+}
+
+/** How much trust a session has left, out of 100: red below the block threshold, amber above it. */
+export function TrustBar({ score, blockBelow }: { score: number; blockBelow: number }) {
+  const blocked = score < blockBelow;
+  return (
+    <span className="flex items-center gap-3">
+      <svg aria-hidden="true" className="block h-1.5 w-28 shrink-0 overflow-hidden rounded-full">
+        <rect width="100%" height="100%" className="fill-raised" />
+        <rect width={`${Math.min(100, Math.max(0, score))}%`} height="100%" className={blocked ? 'fill-danger-bar' : 'fill-warn-bar'} />
+      </svg>
+      <strong className={`tabular-nums ${blocked ? 'text-danger' : 'text-warn'}`}>{score}</strong>
+    </span>
   );
 }
 
@@ -77,17 +91,19 @@ export async function Loaded<T>({ load, children }: { load: () => Promise<T>; ch
 export async function Pager({ older, newest }: { older?: string; newest?: string }) {
   const { t } = await getI18n();
   if (!older && !newest) return null;
-  const link = 'inline-flex min-h-11 items-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium transition-colors hover:border-brand hover:text-brand';
+  const link = 'inline-flex min-h-11 items-center gap-2 rounded-md border border-line-strong bg-surface px-4 text-sm font-medium transition-colors hover:border-brand hover:text-brand';
   return (
     <nav aria-label={t.common.pages} className="mt-5 flex flex-wrap gap-2">
       {newest ? (
         <Link href={newest} className={link}>
+          <ArrowLeftIcon width={16} height={16} />
           {t.common.newest}
         </Link>
       ) : null}
       {older ? (
         <Link href={older} className={link}>
           {t.common.older}
+          <ArrowRightIcon width={16} height={16} />
         </Link>
       ) : null}
     </nav>
@@ -98,7 +114,7 @@ export { FIELD };
 
 export function Field({ label, name, defaultValue, placeholder, type = 'text' }: { label: string; name: string; defaultValue?: string | undefined; placeholder?: string; type?: string }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 lg:flex-1">
       <label htmlFor={name} className="text-xs font-medium text-muted">
         {label}
       </label>
@@ -109,7 +125,7 @@ export function Field({ label, name, defaultValue, placeholder, type = 'text' }:
 
 export function SelectField({ label, name, value, options }: { label: string; name: string; value?: string | undefined; options: readonly (readonly [string, string])[] }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 lg:flex-1">
       <label htmlFor={name} className="text-xs font-medium text-muted">
         {label}
       </label>
@@ -128,9 +144,9 @@ export function SelectField({ label, name, value, options }: { label: string; na
 export async function FilterForm({ children, clear }: { children: ReactNode; clear: string }) {
   const { t } = await getI18n();
   return (
-    <form method="get" className={`mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4 ${CARD}`}>
+    <form method="get" className={`mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:flex lg:items-end ${CARD}`}>
       {children}
-      <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
+      <div className="flex items-end gap-2 sm:col-span-2">
         <button type="submit" className="min-h-11 rounded-md bg-brand px-5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong">
           {t.common.filter}
         </button>

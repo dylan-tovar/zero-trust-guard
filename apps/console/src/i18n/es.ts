@@ -24,6 +24,8 @@ export const es: Dictionary = {
     any: 'Cualquiera',
     session: 'Sesión',
     address: 'Dirección',
+    sessionId: 'ID de sesión',
+    ipAddress: 'Dirección IP',
     openLab: 'Abre el laboratorio de ataques',
     what: 'Qué estás viendo',
     why: 'Por qué importa',

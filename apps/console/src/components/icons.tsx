@@ -94,6 +94,11 @@ export const ArrowUpRightIcon = (p: P) => (
     <path d="M7 17 17 7M8 7h9v9" />
   </Icon>
 );
+export const ArrowRightIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+);
 export const ChevronRightIcon = (p: P) => (
   <Icon {...p}>
     <path d="m9 6 6 6-6 6" />

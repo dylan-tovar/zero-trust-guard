@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Incident, RuleHit } from '@/server/engine/types';
 import { dictionaries } from '@/i18n';
-import { headline, latestHits, pointsLabel } from './explain';
+import { headline, incidentTitle, latestHits, pointsLabel } from './explain';
 
 const hit = (rule: RuleHit['rule'], at: string, points = 10): RuleHit => ({ rule, at, points });
 
@@ -39,5 +39,14 @@ describe('explaining an incident', () => {
 
   it('explains an address block, which carries no rules', () => {
     expect(headline(incident({ action: 'block_ip' }), dictionaries.en)).toBe('Several blocked sessions came from the same address');
+  });
+
+  it('titles an incident with the rule that just fired and keeps the story as its detail', () => {
+    expect(incidentTitle(incident({ rules }), dictionaries.en)).toEqual({ title: 'Replayed proof', detail: 'A request that was already used was sent again' });
+  });
+
+  it('titles address and user incidents by their outcome, since they carry no rules', () => {
+    expect(incidentTitle(incident({ action: 'block_ip' }), dictionaries.en)).toEqual({ title: 'Address blocked', detail: 'Several blocked sessions came from the same address' });
+    expect(incidentTitle(incident({ action: 'restrict_user' }), dictionaries.es).title).toBe(dictionaries.es.actions.restrict_user);
   });
 });

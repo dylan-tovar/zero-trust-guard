@@ -17,6 +17,14 @@ export function headline(incident: Incident, t: Dictionary): string {
   return (hit && t.stories[hit.rule]?.happened) ?? t.stories.other;
 }
 
+/** A short title and the plain-words story under it: the rule that just fired, or the outcome for address and user incidents. */
+export function incidentTitle(incident: Incident, t: Dictionary): { title: string; detail: string } {
+  const detail = headline(incident, t);
+  if (incident.action === 'block_ip' || incident.action === 'restrict_user') return { title: t.actions[incident.action], detail };
+  const [hit] = latestHits(incident.rules);
+  return { title: (hit && t.rules[hit.rule]) ?? t.actions[incident.action], detail };
+}
+
 export function pointsLabel(points: number, t: Dictionary): string {
   return points > 0 ? t.incidents.minusPoints(points) : t.incidents.noPoints;
 }
