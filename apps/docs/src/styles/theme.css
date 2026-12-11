@@ -121,3 +121,13 @@
 .sl-markdown-content :is(th, td) code:not(:where(.not-content *)) {
   white-space: nowrap;
 }
+
+/* Section titles are quiet labels, like the console's: small, muted and spaced, so the links stand out. */
+.sidebar-content .large,
+.right-sidebar-panel h2 {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
