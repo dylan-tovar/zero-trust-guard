@@ -16,7 +16,11 @@ export default defineConfig({
       editLink: { baseUrl: 'https://github.com/dylan-tovar/zero-trust-guard/edit/main/apps/docs/' },
       // Fails the build on a broken internal link or anchor.
       plugins: [starlightLinksValidator()],
-      sidebar: [{ label: 'Start', items: [{ autogenerate: { directory: 'start' } }] }],
+      sidebar: [
+        { label: 'Start', items: [{ autogenerate: { directory: 'start' } }] },
+        { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
+        { label: 'Architecture', items: [{ autogenerate: { directory: 'architecture' } }] },
+      ],
     }),
   ],
 });
