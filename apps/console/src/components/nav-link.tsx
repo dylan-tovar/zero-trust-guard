@@ -12,13 +12,11 @@ export function NavLink({ href, icon, children, badge }: { href: string; icon: R
     <Link
       href={href}
       aria-current={current ? 'page' : undefined}
-      className="group relative inline-flex min-h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted transition-colors hover:bg-raised hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink"
+      className="group inline-flex min-h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted transition-colors hover:bg-raised hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink"
     >
       <span className="text-muted transition-colors group-hover:text-ink group-aria-[current=page]:text-brand">{icon}</span>
       {children}
       {badge ? <span className="ml-auto">{badge}</span> : null}
-      {/* Marks the current section by shape as well as by colour. */}
-      <span aria-hidden="true" className="absolute inset-y-2 left-0 hidden w-0.5 rounded-full bg-brand group-aria-[current=page]:block" />
     </Link>
   );
 }

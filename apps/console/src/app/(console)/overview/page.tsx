@@ -8,7 +8,7 @@ import { IncidentsChart, type HeatView } from '@/components/incidents-chart';
 import { ChevronRightIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { ACTION_TONES } from '@/components/rule-label';
-import { Badge, Card, CARD, EmptyState, Loaded, Untrusted } from '@/components/ui';
+import { Badge, Card, CARD, Loaded, Untrusted } from '@/components/ui';
 import { blockReason, headline, unblockText } from '@/lib/explain';
 import { hourlyCounts, weekdayHourGrid } from '@/lib/incident-stats';
 import { formatAgo, formatRemaining, first } from '@/lib/format';
@@ -16,13 +16,11 @@ import { formatDuration } from '@/i18n';
 import { getI18n } from '@/i18n/server';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
-import { RULE_NAMES } from '@/server/engine/types';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.nav.overview };
 }
 
-const STEPS = ['request', 'guard', 'score', 'block'] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The ranges the header offers, and how far back each one reads. */
 const RANGES = { '24h': DAY_MS, '7d': 7 * DAY_MS, '30d': 30 * DAY_MS } as const;
@@ -281,71 +279,6 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                   </table>
                 )}
               </section>
-
-              <section aria-labelledby="how-it-works" className="mb-10">
-                <h2 id="how-it-works" className="text-lg font-semibold">
-                  {t.overview.howTitle}
-                </h2>
-                <p className="mb-5 mt-1 max-w-prose text-sm leading-relaxed text-muted">{t.overview.subtitle}</p>
-                {/* A real sequence: each step hands over to the next, so they are numbered and joined by a line. */}
-                <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
-                  {STEPS.map((step, i) => (
-                    <li key={step} className="relative min-w-0 lg:pr-6">
-                      <span className="relative z-10 grid size-8 place-items-center rounded-full border border-line-strong bg-raised text-sm font-semibold text-brand">{i + 1}</span>
-                      {i < STEPS.length - 1 ? <span aria-hidden="true" className="absolute left-10 right-2 top-4 hidden h-px bg-line-strong lg:block" /> : null}
-                      <h3 className="mt-3 text-sm font-semibold">{t.overview.steps[step].title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-muted">{t.overview.steps[step].text}</p>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-
-              <section aria-labelledby="rule-costs">
-                <h2 id="rule-costs" className="text-lg font-semibold">
-                  {t.overview.costs}
-                </h2>
-                {policy ? (
-                  <>
-                    <p className="mb-4 mt-1 max-w-prose text-sm leading-relaxed text-muted">
-                      {t.overview.costsIntro(policy.thresholds.blockBelow, policy.thresholds.recoveryPoints, formatDuration(policy.thresholds.recoveryIntervalSeconds, lang))}
-                    </p>
-                    <ul className={`divide-y divide-line overflow-hidden ${CARD}`}>
-                      {RULE_NAMES.map((name) => {
-                        const rule = policy.rules[name];
-                        if (!rule?.enabled) return null;
-                        return (
-                          <li key={name} className="grid gap-x-6 gap-y-2 px-5 py-4 text-sm md:grid-cols-[minmax(0,1fr)_9rem] md:items-center">
-                            <div className="min-w-0">
-                              <h3 className="font-semibold">{t.rules[name]}</h3>
-                              <p className="mt-0.5">{t.stories[name].happened}.</p>
-                              <p className="mt-0.5 leading-relaxed text-muted">{t.stories[name].why}</p>
-                            </div>
-                            <p className="md:text-right">
-                              <strong className="text-xl font-semibold tabular-nums text-danger">−{rule.points}</strong> <span className="text-muted">{t.overview.points}</span>
-                              <span className="mt-0.5 block text-xs text-muted">{t.overview.atMost(formatDuration(rule.windowSeconds, lang))}</span>
-                            </p>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </>
-                ) : (
-                  <div className="mt-3">
-                    <EmptyState>{t.overview.noRules}</EmptyState>
-                  </div>
-                )}
-              </section>
-
-              {hasLab() && (
-                <p className="mt-8 text-sm text-muted">
-                  <LabLink>{t.overview.lab}</LabLink>
-                  {t.overview.then}{' '}
-                  <Link href="/incidents" className="font-medium text-brand underline underline-offset-4 hover:text-brand-strong">
-                    {t.nav.incidents}
-                  </Link>
-                  .
-                </p>
-              )}
             </>
           );
         }}
