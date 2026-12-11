@@ -18,6 +18,18 @@ describe('buildSeedData', { timeout: 30_000 }, () => {
     expect(await hasher.verify(DEMO_PASSWORD, attacker[0]!.passwordHash)).toBe(true);
   });
 
+  it('can seed more legitimate users with unique emails, keeping the first ones', async () => {
+    const { users } = await buildSeedData(hasher, 45);
+    const legit = users.filter((u) => !u.isAttacker);
+    expect(legit).toHaveLength(45);
+    expect(new Set(users.map((u) => u.email)).size).toBe(46);
+    expect(legit.slice(0, 30)).toEqual((await buildSeedData(hasher)).users.slice(0, 30));
+  });
+
+  it('refuses a user count that is not a positive integer', async () => {
+    await expect(buildSeedData(hasher, Number('many'))).rejects.toThrow('positive integer');
+  });
+
   it('gives every user one account and several orders', async () => {
     const { users, accounts, orders } = await buildSeedData(hasher);
     for (const user of users) {

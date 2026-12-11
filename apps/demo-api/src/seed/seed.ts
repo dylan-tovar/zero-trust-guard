@@ -4,7 +4,7 @@ import { Pool } from 'pg';
 import { validateEnv } from '../core/config/env.validation.js';
 import { PasswordHasher } from '../core/security/password-hasher.js';
 import { DatabaseService } from '../database/database.service.js';
-import { buildSeedData } from './seed-data.js';
+import { buildSeedData, LEGIT_USER_COUNT } from './seed-data.js';
 import { Seeder } from './seeder.js';
 
 const args = process.argv.slice(2);
@@ -16,7 +16,8 @@ if (env.NODE_ENV === 'production') {
 }
 const pool = new Pool({ connectionString: env.DATABASE_URL });
 try {
-  const data = await buildSeedData(new PasswordHasher());
+  // Only purple-bench asks for more users than the demo's default.
+  const data = await buildSeedData(new PasswordHasher(), Number(process.env.SEED_LEGIT_USERS ?? LEGIT_USER_COUNT));
   const seeder = new Seeder(new DatabaseService(pool));
   const applied = args.includes('--if-empty') ? await seeder.runIfEmpty(data) : await seeder.run(data).then(() => true);
   process.stdout.write(
