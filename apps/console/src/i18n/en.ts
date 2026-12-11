@@ -166,6 +166,9 @@ export const en = {
     userSummary: 'New sessions of this user are no longer capped, and the blocked sessions counted so far are forgotten. Sessions already blocked stay blocked.',
   },
   allowlist: {
+    addTitle: 'Add an entry',
+    addIntro: 'Trust an address, or block a session or address by hand. Blocks apply at once and show up under Active blocks.',
+    trustedBadge: 'Trusted',
     title: 'Trusted addresses and manual blocks',
     tab: 'Trusted & manual',
     subtitle: 'Trusted addresses are observed but never punished. A blocked address is refused until its block ends.',

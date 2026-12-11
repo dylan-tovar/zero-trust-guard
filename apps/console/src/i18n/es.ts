@@ -168,6 +168,9 @@ export const es: Dictionary = {
     userSummary: 'Las sesiones nuevas de este usuario dejan de tener límite y se olvidan las sesiones bloqueadas contadas hasta ahora. Las sesiones ya bloqueadas siguen bloqueadas.',
   },
   allowlist: {
+    addTitle: 'Agregar una entrada',
+    addIntro: 'Confía en una dirección o bloquea una sesión o dirección a mano. Los bloqueos se aplican al instante y aparecen en Bloqueos activos.',
+    trustedBadge: 'De confianza',
     title: 'Direcciones confiables y bloqueos manuales',
     tab: 'Confiables y manual',
     subtitle: 'Las direcciones confiables se observan pero nunca se castigan. Una dirección bloqueada se rechaza hasta que termine el bloqueo.',
