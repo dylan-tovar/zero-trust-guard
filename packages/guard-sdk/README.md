@@ -49,6 +49,7 @@ The module registers `ZeroTrustGuard` globally. Configuration is validated at bo
 | Access token with `cnf.jkt` and DPoP proof | not required | not required | enforces (401) |
 | Anti-replay (`jti`) | no | no | enforces (401) |
 | Minimum score per route | records | no | enforces (403) |
+| Redis unreachable, non-public route | records | rejects (503) | rejects (503) |
 
 "Records" means the request passes and the event carries `would_reject: true` plus `would_reject_reason`. Move up one mode at a time, once the events show the impact: `npx @dylantovar/zero-trust-guard-cli readiness` reads the counters the SDK keeps in Redis and says whether the next step is safe (see [Readiness counters](#readiness-counters)).
 
@@ -86,10 +87,10 @@ ZeroTrustModule.forRoot({
 | Route | Meaning |
 | --- | --- |
 | `@MinTrustScore(n)`, n > 0 | Sensitive. Fails closed when state cannot be verified. |
-| no decorator | Low risk. |
+| no decorator | Low risk. Does not need a score, but also fails closed when Redis is down. |
 | `@Public()` | Public. Fails open when Redis is down; the event is flagged `degraded`. |
 
-A missing score counts as 100 only while the risk engine's heartbeat is alive.
+With `onEngineDown: 'fail-open'`, requests pass during an outage and the event is flagged `degraded`. A missing score counts as 100 only while the risk engine's heartbeat is alive.
 
 ## Optional: token issuer and client
 

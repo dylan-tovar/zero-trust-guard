@@ -75,7 +75,7 @@ export class Env {
   /**
    * What the SDK does when Redis or the risk engine cannot be checked. Without an engine there is no
    * heartbeat, and `fail-closed-sensitive` would answer 503 on every route with a minimum score.
-   * Run it with the engine (`docker compose --profile full`) to see it in action.
+   * Run it with the engine to see it in action.
    */
   @IsIn(['fail-closed-sensitive', 'fail-open'])
   ZERO_TRUST_ON_ENGINE_DOWN: 'fail-closed-sensitive' | 'fail-open' = 'fail-open';

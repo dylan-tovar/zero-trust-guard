@@ -7,8 +7,8 @@ import { renderTemplate } from '../render.js';
 export const COMPOSE_FILE = 'docker-compose.zero-trust.yml';
 
 /**
- * Plans the dedicated compose file. Redis only in v0.1; the risk engine and
- * PostgreSQL join in v0.2. The project's own compose file is never touched.
+ * Plans the dedicated compose file, with Redis only; `deploy` runs the risk engine
+ * and PostgreSQL. The project's own compose file is never touched.
  */
 export async function planCompose(input: { root: string; mode: Mode; existingRedis?: string }): Promise<FileAction> {
   const path = join(input.root, COMPOSE_FILE);

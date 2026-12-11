@@ -73,7 +73,7 @@ program
   .option('--prefix <prefix>', "the guard's redis.keyPrefix", '')
   .option('--since <duration>', 'how far back to look: 30m, 6h, 2d', '1h')
   .option('--would-reject', 'only requests the current mode let through that a stricter mode would reject', false)
-  .option('--reason <reason>', 'only this reason (e.g. dpop_required)')
+  .option('--reason <reason>', 'only this reason (e.g. invalid_dpop)')
   .option('--route <text>', 'only routes containing this text (e.g. "POST /orders")')
   .option('--limit <n>', 'how many to show', (value) => Number(value), 50)
   .option('--json', 'print the events as JSON', false)

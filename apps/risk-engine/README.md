@@ -26,7 +26,7 @@ Every session starts at 100 and loses points through five rules. Each rule fires
 
 - **Score for the SDK.** The engine writes `score:sid:{sid}` (TTL renewed while the session is active). A session with no key is at 100, as long as `engine:heartbeat` is alive. Each route asks for its own minimum, so a session at 50 can read but not transfer.
 - **Block.** Below `blockBelow` (20) the engine writes `block:sid:{sid}` (lasting the refresh token's lifetime) and marks the session revoked in PostgreSQL. The SDK sees it on the next request. A revoked session never recovers, not even by a direct database update.
-- **IP block.** Only when several different sessions from one address were blocked within an hour (3 by default), so one user cannot take down everyone behind the same NAT.
+- **IP block.** Only when several different users from one address were blocked within an hour, so one user cannot take down everyone behind the same NAT. See [Shared addresses](#shared-addresses).
 - **Recovery.** Without new signals a session gets back 5 points every minute, up to 100.
 - **Allowlist.** Events from `allowlist.ips` are counted, never scored.
 - **Events without a session** are counted at ingest and never scored.

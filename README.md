@@ -47,7 +47,7 @@ It starts everything from prebuilt images, creates the console user `ana` with a
 | <http://localhost:3001> | Sign in as `ana`, see the incident and why it happened, unblock it |
 
 - Use `localhost`, not `127.0.0.1`: DPoP proofs sign the URL.
-- Three blocked sessions in an hour also block your address. Lift it in the console under **Active blocks**.
+- If three different users from one address are blocked within an hour, and they are at least half of the users seen there, the address is blocked too. Lift it in the console under **Active blocks**.
 - Demo users are `user01@demo.test` to `user30@demo.test` and `attacker@demo.test`, password `demo-password-1`.
 - Ports are published on `127.0.0.1` only, because these accounts and development keys are public.
 - Stop it with `npx @dylantovar/zero-trust-guard-cli demo down`. Add `--wipe` to erase the data too.
@@ -112,7 +112,7 @@ import { MinTrustScore, Public } from '@dylantovar/zero-trust-guard';
 | Mode | Rejects | Your clients must change |
 | --- | --- | --- |
 | `observe` | Nothing. Events carry `would_reject` | No |
-| `rate-limit` | Too many requests (429) and blocked sessions or addresses (403) | No |
+| `rate-limit` | Too many requests (429), blocked sessions or addresses (403), and non-public routes while Redis is down (503) | No |
 | `full` | All of the above, plus unbound tokens, replays (401) and low scores (403) | **Yes** |
 
 Stay in each mode until its events show no legitimate traffic would be refused. Don't guess: `npx @dylantovar/zero-trust-guard-cli readiness` reads the guard's counters and tells you, per step, whether it is safe and which routes block it. To see the exact requests a stricter mode would refuse, turn on `eventStream: {}` and run `npx @dylantovar/zero-trust-guard-cli events --would-reject` (see the [SDK documentation](packages/guard-sdk/README.md#event-stream)).
@@ -301,7 +301,7 @@ Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with
 | Folder | What it is |
 | --- | --- |
 | `packages/guard-sdk` | The NestJS SDK, `@dylantovar/zero-trust-guard` |
-| `packages/guard-cli` | `@dylantovar/zero-trust-guard-cli`: `init`, `demo`, `readiness` and `events` |
+| `packages/guard-cli` | `@dylantovar/zero-trust-guard-cli`: `init`, `demo`, `deploy`, `readiness` and `events` |
 | `packages/contracts` | Shared event and internal API types |
 | `packages/purple-bench` | Attack and legitimate-traffic test bench |
 | `apps/demo-api` | Example API protected by the SDK, with the attack lab |

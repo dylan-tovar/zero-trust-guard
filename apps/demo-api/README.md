@@ -19,7 +19,7 @@ Or everything in containers: `docker compose up -d --build --wait` (seeds an emp
 
 ## Attack lab
 
-With the Compose stack running, open <http://localhost:3000/lab>: run the whole attack with one button, or go step by step. A gauge shows the session's trust score live and which actions it still allows, and each answer is explained in English or Spanish (the same `ztg_lang` cookie as the console). Three blocked sessions in an hour also block your address, including this page: unblock it under Active blocks in the console. Open the console beside it to see the incidents. It is not served when `NODE_ENV=production`. Open it through the `PUBLIC_ORIGIN` host (`localhost`, not `127.0.0.1`), because proofs sign the URL.
+With the Compose stack running, open <http://localhost:3000/lab>: run the whole attack with one button, or go step by step. A gauge shows the session's trust score live and which actions it still allows, and each answer is explained in English or Spanish (the same `ztg_lang` cookie as the console). If three different users from your address are blocked within an hour, and they are at least half of the users seen there, the address is blocked too, including this page: unblock it under Active blocks in the console. Open the console beside it to see the incidents. It is not served when `NODE_ENV=production`. Open it through the `PUBLIC_ORIGIN` host (`localhost`, not `127.0.0.1`), because proofs sign the URL.
 
 ## Endpoints
 
@@ -69,7 +69,7 @@ The app refuses to start when the environment is invalid. `DATABASE_URL` is the 
 | `PUBLIC_ORIGIN` | `http://localhost:3000` | Origin clients sign into `htu`. Behind a proxy, the public one. |
 | `ZERO_TRUST_MODE` | `full` | `observe`, `rate-limit` or `full`. |
 | `ENGINE_URL` / `ENGINE_KEY` | empty | The risk engine's address and key. Set, the SDK sends its events there (`apps/risk-engine`). Empty: the SDK only logs. |
-| `ZERO_TRUST_ON_ENGINE_DOWN` | `fail-open` | Use `fail-closed-sensitive` with the engine running (the compose `full` profile does). See below. |
+| `ZERO_TRUST_ON_ENGINE_DOWN` | `fail-open` | Use `fail-closed-sensitive` with the engine running. See below. |
 | `RATE_LIMIT_PER_MINUTE` | `100` | Per session, before the SDK answers `429`. |
 | `ZERO_TRUST_DISABLED` | `false` | Boots without the guard, only for `purple-bench`'s latency baseline. Read from the process environment; refused in production. |
 | `ACCESS_TOKEN_ISSUER` / `ACCESS_TOKEN_AUDIENCE` | `zero-trust-guard-demo` / `demo-api` | Claims the SDK checks. |

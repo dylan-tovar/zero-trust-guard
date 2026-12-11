@@ -103,7 +103,7 @@ The output is plain text without colors when `NO_COLOR` is set or when it is not
 ## Known limits
 
 - Reads configuration from `process.env` with local defaults. If your project loads settings only through `ConfigService`, either keep `ConfigModule.forRoot()` before the generated module (the CLI does this) or configure the module by hand.
-- The risk engine and PostgreSQL join the compose file in v0.2.
+- The compose file written by `init` runs Redis only. Use `deploy` to run the risk engine, PostgreSQL and the console.
 
 ## Develop
 
@@ -128,7 +128,7 @@ Lists the recent requests the guard stored, newest first, so you can see exactly
 | Option | |
 | --- | --- |
 | `--would-reject` | only requests the current mode let through that a stricter mode would reject |
-| `--reason <reason>` | only this reason, e.g. `dpop_required` |
+| `--reason <reason>` | only this reason, e.g. `invalid_dpop` |
 | `--route <text>` | only routes containing this text, e.g. `"POST /orders"` |
 | `--since <duration>` | how far back: `30m`, `6h`, `2d` (default `1h`) |
 | `--limit <n>` | how many to show (default 50, at most 1000) |
