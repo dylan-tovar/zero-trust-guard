@@ -91,7 +91,10 @@ export class Harness {
     await this.admin(`CREATE DATABASE ${this.database}`);
     const env = this.baseEnv('prepare:');
     await run('node', ['dist/database/migrate.js'], { cwd: DEMO_DIR, env: { ...env, ENGINE_KEY: '' } });
-    await run('node', ['dist/seed/seed.js'], { cwd: DEMO_DIR, env: { ...env, ENGINE_KEY: '' } });
+    await run('node', ['dist/seed/seed.js'], {
+      cwd: DEMO_DIR,
+      env: { ...env, ENGINE_KEY: '', SEED_LEGIT_USERS: String(this.config.legit.users) },
+    });
     await run('node', ['dist/database/migrate.js'], { cwd: ENGINE_DIR, env: { ...env, ENGINE_KEY: 'prepare-only-key' } });
   }
 

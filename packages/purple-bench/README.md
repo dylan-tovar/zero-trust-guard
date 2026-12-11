@@ -35,6 +35,19 @@ docker compose run --rm --build bench          # report under bench-results/
 docker compose run --rm bench --smoke
 ```
 
+## Legitimate users
+
+The full run simulates 300, in groups of 30 on fresh services (about 11 minutes): they all share one IP, and more at once would measure the per-IP limit instead of the rules. Six in ten just browse. The others also do what real people do:
+
+| Profile | Extra behaviour |
+| --- | --- |
+| `double-click` | Sends every third request twice. |
+| `reload` | Sends a burst of 5 to 10 requests once. |
+| `foreign-link` | Opens one or two orders that are not theirs. |
+| `retry` | Opens one such order and retries it twice. |
+
+A user counts as a false positive when a request that should succeed is refused, or their session is blocked or restricted. The 404 for someone else's order does not count. `--smoke` runs 30 users who only browse.
+
 ## Tuning and reserved scenarios
 
 Calibrate with `--suite tuning` only. `src/scenarios/reserved.ts` runs at the end of a version; if one of its results informs a change, it stops being reserved and a new one is written.

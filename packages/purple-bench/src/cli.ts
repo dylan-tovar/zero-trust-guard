@@ -10,6 +10,7 @@ import { demoOrigin, engineOrigin, runConfig, smokeConfig, SMOKE_RUNS } from './
 import { assertNoOptions } from './config/memory-options.js';
 import { guardedFetch } from './config/targets.js';
 import { gate } from './domain/gate.js';
+import { mergeLegit } from './domain/legit-behavior.js';
 import { buildReport, renderMarkdown, type AbuseResult, type Group, type Report } from './report/report.js';
 import { runAbuse, type AbuseSpec } from './scenarios/abuse.js';
 import { runLegit } from './scenarios/legit.js';
@@ -111,8 +112,15 @@ async function main(): Promise<void> {
     const data = await loadDemoData(harness.databaseUrl);
     const origin = demoOrigin(config);
 
-    log('legitimate traffic');
-    const legit = await withStack((engine) => runLegit(config, origin, data, engine, fetchImpl));
+    const { users, groupSize } = config.legit;
+    if (data.users.length < users) throw new Error(`the seed has ${data.users.length} users, the run needs ${users}`);
+    const groups = [];
+    for (let offset = 0; offset < users; offset += groupSize) {
+      const emails = data.users.slice(offset, Math.min(offset + groupSize, users));
+      log(`legitimate traffic, users ${offset + 1}-${offset + emails.length} of ${users}`);
+      groups.push(await withStack((engine) => runLegit(config, { emails, offset }, origin, data, engine, fetchImpl)));
+    }
+    const legit = mergeLegit(groups);
     log('rejection scenarios');
     const rejections = await withStack(() => runRejections(config, origin, data, fetchImpl));
 
