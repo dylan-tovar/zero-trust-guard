@@ -82,7 +82,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
           <Suspense fallback={null}>
             <EngineStatus />
           </Suspense>
-          <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+          <div className="flex items-center justify-between gap-2">
             <p className="flex min-w-0 items-center gap-2.5 px-2 text-sm">
               <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold uppercase text-brand">
                 {session.username.slice(0, 1)}

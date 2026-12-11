@@ -50,7 +50,7 @@ export async function EngineStatus() {
     up = false;
   }
   return (
-    <div role="status" className="rounded-lg border border-line bg-surface px-3 py-2.5 text-xs">
+    <div role="status" className="rounded-lg bg-raised px-3 py-2.5 text-xs">
       <p className="flex items-center gap-2 text-sm font-medium">
         <span aria-hidden="true" className={`size-2 rounded-full ${up ? 'bg-ok' : 'bg-danger'}`} />
         {up ? t.nav.engineHealthy : t.nav.engineDown}
