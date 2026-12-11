@@ -17,10 +17,12 @@ import { runLegit } from './scenarios/legit.js';
 import { runRepeatOffender, runSharedAddress } from './scenarios/memory.js';
 import { runRejections } from './scenarios/rejections.js';
 import { KNOWN_FALSE_NEGATIVES, RESERVED } from './scenarios/reserved.js';
+import { renderSweep, sweepVariants, type VariantResult } from './scenarios/sweep.js';
 import { TUNING } from './scenarios/tuning.js';
 
 const USAGE = `Usage: pnpm bench run [options]
        pnpm bench memory       checks that a repeat offender is remembered and their neighbours are spared; takes no options
+       pnpm bench sweep        maps where an enumeration stops being blocked (about 20 minutes); takes --seed and --out
   --suite <name>                 tuning, reserved, known (false negatives only) or all (default)
   --seed <n>                     schedule and choices (default: 20261207)
   --policy <file.json>           publish this policy before each run: { rules, thresholds, allowlist }
@@ -51,6 +53,11 @@ async function main(): Promise<void> {
     assertNoOptions(values);
     return memory();
   }
+  if (positionals[0] === 'sweep' && !values.help) {
+    const { seed, out, ...others } = values;
+    assertNoOptions(others, 'sweep only takes --seed and --out, not');
+    return sweep(parseSeed(seed), out);
+  }
   if (values.help || positionals[0] !== 'run') {
     process.stdout.write(`${USAGE}\n`);
     process.exitCode = values.help ? 0 : 1;
@@ -59,11 +66,8 @@ async function main(): Promise<void> {
   if (values.smoke && values.suite !== undefined) throw new Error('--smoke always runs the tuning scenarios: do not pass --suite');
   const suite = values.smoke ? 'tuning' : (values.suite ?? 'all');
   if (suite !== 'tuning' && suite !== 'reserved' && suite !== 'known' && suite !== 'all') throw new Error(`unknown suite: ${suite}`);
-  const seed = values.seed === undefined ? undefined : Number(values.seed);
-  if (seed !== undefined && !Number.isSafeInteger(seed)) throw new Error('--seed must be an integer');
+  const seed = parseSeed(values.seed);
 
-  // pnpm runs the script inside the package; paths are meant from where the command was typed.
-  const from = (path: string) => resolve(process.env.INIT_CWD ?? process.cwd(), path);
   const read = <T>(path: string): T => JSON.parse(readFileSync(from(path), 'utf8')) as T;
   const override = values.policy ? read<PolicyContent>(values.policy) : undefined;
   const baseline = values.baseline ? read<Report>(values.baseline) : undefined;
@@ -101,10 +105,7 @@ async function main(): Promise<void> {
     }
   };
 
-  // Created before any scenario: an unwritable folder must not be discovered after the whole run.
-  const out = from(values.out ?? join(REPO_ROOT, 'bench-results', new Date().toISOString().replaceAll(':', '-')));
-  mkdirSync(out, { recursive: true });
-  accessSync(out, constants.W_OK);
+  const out = outputDir(values.out);
 
   log('preparing a temporary database');
   try {
@@ -181,6 +182,55 @@ async function main(): Promise<void> {
   } finally {
     await harness.dispose();
   }
+}
+
+function parseSeed(value: string | undefined): number | undefined {
+  const seed = value === undefined ? undefined : Number(value);
+  if (seed !== undefined && !Number.isSafeInteger(seed)) throw new Error('--seed must be an integer');
+  return seed;
+}
+
+// pnpm runs the script inside the package; paths are meant from where the command was typed.
+const from = (path: string): string => resolve(process.env.INIT_CWD ?? process.cwd(), path);
+
+/** Created before any scenario: an unwritable folder must not be discovered after the whole run. */
+function outputDir(requested: string | undefined): string {
+  const out = from(requested ?? join(REPO_ROOT, 'bench-results', new Date().toISOString().replaceAll(':', '-')));
+  mkdirSync(out, { recursive: true });
+  accessSync(out, constants.W_OK);
+  return out;
+}
+
+/** Each variant gets fresh services and the default policy, so one block cannot help catch the next. */
+async function sweep(seed: number | undefined, requestedOut: string | undefined): Promise<void> {
+  const config = runConfig(process.env, seed);
+  const fetchImpl = guardedFetch(config.allowedOrigins);
+  const harness = new Harness(config);
+  const out = outputDir(requestedOut);
+  const results: VariantResult[] = [];
+  try {
+    await harness.prepare();
+    const data = await loadDemoData(harness.databaseUrl);
+    const variants = sweepVariants();
+    for (const [i, variant] of variants.entries()) {
+      process.stdout.write(`${i + 1}/${variants.length} ${variant.spec.id}\n`);
+      const stack = await harness.start();
+      try {
+        const engine = new EngineApi(engineOrigin(config), stack, fetchImpl);
+        const run = await runAbuse(variant.spec, { seed: config.seed, run: 0, origin: demoOrigin(config), data, engine, fetch: fetchImpl });
+        results.push({ variant, run });
+      } finally {
+        await stack.stop();
+      }
+    }
+  } finally {
+    await harness.dispose();
+  }
+  const generatedAt = new Date().toISOString();
+  const markdown = renderSweep(results, { seed: config.seed, generatedAt });
+  writeFileSync(join(out, 'sweep.json'), `${JSON.stringify({ seed: config.seed, generatedAt, results }, null, 2)}\n`);
+  writeFileSync(join(out, 'sweep.md'), markdown);
+  process.stdout.write(`\n${markdown}\nreport written to ${out}\n`);
 }
 
 /** Pass or fail, no report: each scenario gets fresh services and the default policy. */
