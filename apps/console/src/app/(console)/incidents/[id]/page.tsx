@@ -146,7 +146,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
               <p className="mt-0.5 text-sm text-muted">{t.incidents.blockEnds(formatRemaining(block.expiresAt, Date.now(), lang))}</p>
               <div className="mt-4 space-y-3">
                 <ActionForm
-                  primary
+                  variant="primary"
                   action={unblockAction}
                   csrf={session.csrfToken}
                   hidden={{ kind: block.kind, value: block.value }}

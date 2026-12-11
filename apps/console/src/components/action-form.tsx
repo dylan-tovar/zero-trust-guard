@@ -6,6 +6,12 @@ import type { ActionState } from '@/app/(console)/action-state';
 
 type Action = (previous: ActionState, form: FormData) => Promise<ActionState>;
 
+const TRIGGERS = {
+  default: 'min-h-11 rounded-md border-line-strong bg-raised px-4 font-medium hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand',
+  primary: 'min-h-11 w-full justify-center rounded-md border-transparent bg-brand px-4 font-semibold text-on-brand hover:bg-brand-strong',
+  row: 'min-h-10 rounded-lg border-line-strong px-4 font-medium hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand',
+} as const;
+
 const TONES = {
   neutral: 'bg-brand text-on-brand hover:bg-brand-strong',
   danger: 'bg-danger text-canvas hover:opacity-90',
@@ -24,7 +30,7 @@ export function ActionForm({
   summary,
   confirm,
   tone = 'neutral',
-  primary = false,
+  variant = 'default',
   children,
 }: {
   action: Action;
@@ -35,8 +41,8 @@ export function ActionForm({
   summary: ReactNode;
   confirm: string;
   tone?: keyof typeof TONES;
-  /** A full-width filled trigger, for the one main action of a card. */
-  primary?: boolean;
+  /** `primary`: a full-width filled trigger for the one main action of a card. `row`: a compact trigger whose panel floats under it, for table rows. */
+  variant?: 'default' | 'primary' | 'row';
   /** Extra inputs between the summary and the reason. */
   children?: ReactNode;
 }) {
@@ -44,11 +50,11 @@ export function ActionForm({
   const reasonId = useId();
   const { t } = useI18n();
   return (
-    <details className="group min-w-0">
-      <summary className={`inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border px-4 text-sm transition-colors [&::-webkit-details-marker]:hidden ${primary ? "w-full justify-center border-transparent bg-brand font-semibold text-on-brand hover:bg-brand-strong" : "border-line-strong bg-raised font-medium hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand"}`}>
+    <details className={`group min-w-0 ${variant === 'row' ? 'relative' : ''}`}>
+      <summary className={`inline-flex cursor-pointer list-none items-center border text-sm transition-colors [&::-webkit-details-marker]:hidden ${TRIGGERS[variant]}`}>
         {trigger}
       </summary>
-      <form action={formAction} className="mt-2 max-w-xl space-y-3 rounded-xl border border-line-strong bg-raised p-4">
+      <form action={formAction} className={`space-y-3 rounded-xl border border-line-strong bg-raised p-4 ${variant === 'row' ? 'absolute right-0 top-full z-20 mt-2 w-[min(26rem,calc(100vw-3rem))] shadow-card' : 'mt-2 max-w-xl'}`}>
         <input type="hidden" name="csrf" value={csrf} />
         {Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />

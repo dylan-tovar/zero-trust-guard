@@ -49,7 +49,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pa
             <>
               <section className={`min-w-0 ${CARD}`}>
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-raised/60 text-xs text-muted">
+                  <thead className="bg-raised/60 text-xs text-muted [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl">
                     <tr>
                       <th scope="col" className="px-5 py-3 font-medium">{t.overview.table.incident}</th>
                       <th scope="col" className="px-3 py-3 font-medium">{t.overview.table.outcome}</th>
