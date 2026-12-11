@@ -5,6 +5,7 @@ import { ActionForm } from '@/components/action-form';
 import { Badge, EmptyState, FilterForm, Loaded, Pager, SelectField, Untrusted } from '@/components/ui';
 import { Explainer, hasLab, LabLink } from '@/components/explain';
 import { PageHeader } from '@/components/page-header';
+import { blockReason, unblockText } from '@/lib/explain';
 import { first, formatRemaining, formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
@@ -49,11 +50,7 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
             <>
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-card">
                 {page.items.map((block) => {
-                  const text = {
-                    session: { badge: t.common.session, trigger: t.blocks.unblockSession, confirm: t.blocks.unblock, summary: t.blocks.sessionSummary },
-                    ip: { badge: t.common.address, trigger: t.blocks.unblockAddress, confirm: t.blocks.unblock, summary: t.blocks.addressSummary },
-                    user: { badge: t.blocks.restrictedUser, trigger: t.blocks.liftRestriction, confirm: t.blocks.lift, summary: t.blocks.userSummary },
-                  }[block.kind];
+                  const text = unblockText(block.kind, t);
                   return (
                   <li key={block.id} className="grid gap-x-6 gap-y-2 px-4 py-3 md:grid-cols-[6rem_1fr_14rem] md:items-start">
                     <span>
@@ -64,15 +61,7 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
                       <span className="text-muted">
                         {block.source === 'manual' ? `${t.blocks.byHand}${block.operator ? ` · ${block.operator}` : ''}` : t.blocks.byEngine}
                         {' · '}
-                        {block.reason === 'score_below_threshold' ? (
-                          t.blocks.lowScore
-                        ) : block.reason === 'blocked_sessions_from_one_address' ? (
-                          t.blocks.manySessions
-                        ) : block.reason === 'blocked_sessions_of_one_user' ? (
-                          t.blocks.repeatOffender
-                        ) : (
-                          <Untrusted max={80}>{block.reason}</Untrusted>
-                        )}
+                        {blockReason(block.reason, t) ?? <Untrusted max={80}>{block.reason}</Untrusted>}
                       </span>
                     </span>
                     <span className="text-sm text-muted">

@@ -3,8 +3,8 @@ import { env } from '@/server/env';
 import type { ReactNode } from 'react';
 
 const scoreTone = (value: number, blockBelow?: number) => (blockBelow !== undefined && value < blockBelow ? 'danger' : value < 100 ? 'warn' : 'ok') as 'danger' | 'warn' | 'ok';
-const FILL = { danger: 'fill-danger', warn: 'fill-warn', ok: 'fill-ok' } as const;
-const STROKE = { danger: 'stroke-danger', warn: 'stroke-warn', ok: 'stroke-ok' } as const;
+const FILL = { danger: 'fill-danger-bar', warn: 'fill-warn-bar', ok: 'fill-ok-bar' } as const;
+const STROKE = { danger: 'stroke-danger-bar', warn: 'stroke-warn-bar', ok: 'stroke-ok-bar' } as const;
 
 /** The trust left in a session, from 0 to 100, with the line below which it is blocked. */
 export async function ScoreMeter({ score, blockBelow }: { score: number; blockBelow?: number | undefined }) {
