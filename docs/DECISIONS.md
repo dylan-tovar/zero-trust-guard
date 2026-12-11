@@ -103,3 +103,7 @@
 - **One scanner, Trivy**, for images, secrets and Dockerfiles, plus `pnpm audit` for what ships. Its action and binary are pinned to versions published after its March 2026 compromise.
 - **CI runs the bench as a smoke check**: refusals, blocks and false positives, never times or latency, never the reserved scenarios.
 - **Releases use npm trusted publishing**, behind a manual approval; the first publication is manual because npm only trusts workflows for packages that exist.
+
+## 2026-12-10 — token binding
+
+- **DPoP, not mTLS.** The SDK is a library added to an existing NestJS API: mTLS would require a certificate infrastructure and proxy changes, and is awkward in browsers. DPoP needs only the package. The price is replay protection, which the SDK implements with `jti` in Redis.

@@ -9,6 +9,7 @@ The full dated log is in [DECISIONS.md](https://github.com/dylan-tovar/zero-trus
 
 | Decision | Reason |
 | --- | --- |
+| Tokens are bound with DPoP, not mTLS | No certificates to manage and no proxy changes. [Comparison](/zero-trust-guard/concepts/dpop/#why-dpop-and-not-mtls) |
 | `@Public()` skips credentials, not protection | A login endpoint needs no token, but still needs rate limits and blocks |
 | A bound token sent as `Bearer` is rejected | Accepting it would let anyone downgrade away from the binding |
 | Redis acts first, PostgreSQL follows | A block takes effect without waiting for the database; a failed write is retried |

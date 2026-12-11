@@ -20,6 +20,21 @@ sequenceDiagram
     G-->>C: Request reaches your controller
 ```
 
+## Why DPoP and not mTLS
+
+Both bind a token to a key, so a stolen token is useless on its own. They differ in **where** the client proves it holds the key: [mTLS](https://www.rfc-editor.org/rfc/rfc8705) does it once, when the connection opens, with a client certificate; DPoP does it on every request, with a signature in a header.
+
+| | mTLS | DPoP |
+| --- | --- | --- |
+| Certificates | Must be issued, renewed and revoked | None: the client generates its own key |
+| Browsers | Awkward: the user has to install or pick a certificate | Works with WebCrypto |
+| Proxies and load balancers | Whatever terminates TLS must pass the certificate to your app | An ordinary header, passed through |
+| Replay | Covered by the TLS connection | Must be [checked](/zero-trust-guard/concepts/replay/) |
+| Cost per request | Nothing extra after the handshake | A signature check and a Redis lookup |
+| Fits best | Server to server | Web and mobile apps |
+
+Zero-Trust Guard is a library you add to an existing NestJS API. mTLS would ask you to run a certificate infrastructure and reconfigure your proxy; DPoP asks you to install a package. The price is replay protection, which the guard handles for you.
+
 ## What is inside a proof
 
 A proof is a short signed JWT, made fresh for one request. Its header carries the public key.
