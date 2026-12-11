@@ -7,6 +7,7 @@ const run: AbuseRun = {
   blocked: false,
   timeToBlockMs: null,
   requests: 24,
+  anomalous: 24,
   failed: 0,
   rules: [],
   stagesMs: { event: null, evaluation: null, incident: null },

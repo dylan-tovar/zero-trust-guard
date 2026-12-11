@@ -39,6 +39,10 @@ docker compose run --rm bench --smoke
 
 `pnpm bench sweep` (about 20 minutes, takes `--seed` and `--out`) runs one enumeration per combination of pace and share of valid reads, plus a few volumes, and writes `sweep.md` showing where the attacker stops being blocked. It measures; it never passes or fails.
 
+## Distributed enumeration
+
+`pnpm bench distributed` (a few minutes, takes `--seed` and `--out`) splits one enumeration of 24 orders over 1 to 6 sessions running at once, on one account or on a different account each, and writes `distributed.md` with how many orders got probed and how many sessions were blocked. All from one IP.
+
 ## Legitimate users
 
 The full run simulates 300, in groups of 30 on fresh services (about 11 minutes): they all share one IP, and more at once would measure the per-IP limit instead of the rules. Six in ten just browse. The others also do what real people do:

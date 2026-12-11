@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildReport, renderMarkdown, type ReportInput } from './report.js';
 
-const run = { detected: true, blocked: false, timeToBlockMs: null, requests: 60, failed: 0, rules: ['enumeration'], stagesMs: { event: null, evaluation: 40, incident: 45 } };
+const run = { detected: true, blocked: false, timeToBlockMs: null, requests: 60, anomalous: 60, failed: 0, rules: ['enumeration'], stagesMs: { event: null, evaluation: 40, incident: 45 } };
 
 const input: ReportInput = {
   generatedAt: '2026-12-07T00:00:00.000Z',
