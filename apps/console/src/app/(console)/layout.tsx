@@ -3,6 +3,7 @@ import { LanguageSwitch } from '@/components/language-switch';
 import { Suspense, type ReactNode } from 'react';
 import { AllowlistIcon, AuditIcon, BlocksIcon, IncidentsIcon, OverviewIcon, PoliciesIcon, ShieldIcon, SignOutIcon } from '@/components/icons';
 import { Breadcrumb } from '@/components/breadcrumb';
+import { SearchBox } from '@/components/search-box';
 import { NavLink } from '@/components/nav-link';
 import { EngineStatus, NavCount } from '@/components/nav-status';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -119,7 +120,10 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
             label={t.nav.breadcrumb}
             labels={{ overview: t.nav.overview, incidents: t.nav.incidents, blocks: t.nav.blocks, allowlist: t.nav.allowlist, policies: t.nav.policies, audit: t.nav.audit }}
           />
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="w-72 min-w-0 xl:w-80">
+              <SearchBox label={t.nav.search} placeholder={t.nav.searchPlaceholder} />
+            </div>
             <ThemeToggle />
             <LanguageSwitch />
           </div>

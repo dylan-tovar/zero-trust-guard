@@ -13,7 +13,7 @@ export const es: Dictionary = {
     intact: 'La cadena está intacta.',
     broken: 'La cadena está rota.',
   },
-  nav: { sections: 'Secciones', overview: 'Resumen', incidents: 'Incidentes', blocks: 'Bloqueos activos', allowlist: 'Confiables y manual', policies: 'Reglas', audit: 'Auditoría', signOut: 'Cerrar sesión', language: 'Idioma', toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', signedInAs: 'Sesión de', menu: 'Consola', breadcrumb: 'Ruta de navegación', engineHealthy: 'Motor en marcha', engineDown: 'Motor sin respuesta', engineRules: (version: number) => `Reglas v${version}`, engineNoRules: 'Sin reglas publicadas' },
+  nav: { sections: 'Secciones', overview: 'Resumen', incidents: 'Incidentes', blocks: 'Bloqueos activos', allowlist: 'Confiables y manual', policies: 'Reglas', audit: 'Auditoría', signOut: 'Cerrar sesión', language: 'Idioma', toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', signedInAs: 'Sesión de', menu: 'Consola', breadcrumb: 'Ruta de navegación', search: 'Buscar sesiones y direcciones', searchPlaceholder: 'Buscar sesiones, direcciones', engineHealthy: 'Motor en marcha', engineDown: 'Motor sin respuesta', engineRules: (version: number) => `Reglas v${version}`, engineNoRules: 'Sin reglas publicadas' },
   common: {
     filter: 'Filtrar',
     clear: 'Limpiar',

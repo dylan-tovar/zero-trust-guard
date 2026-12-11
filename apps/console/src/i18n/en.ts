@@ -11,7 +11,7 @@ export const en = {
     intact: 'The chain is intact.',
     broken: 'The chain is broken.',
   },
-  nav: { sections: 'Sections', overview: 'Overview', incidents: 'Incidents', blocks: 'Active blocks', allowlist: 'Trusted & manual', policies: 'Rules', audit: 'Audit log', signOut: 'Sign out', language: 'Language', toLight: 'Switch to light theme', toDark: 'Switch to dark theme', signedInAs: 'Signed in as', menu: 'Console', breadcrumb: 'Breadcrumb', engineHealthy: 'Engine healthy', engineDown: 'Engine unreachable', engineRules: (version: number) => `Rules v${version}`, engineNoRules: 'No rules published' },
+  nav: { sections: 'Sections', overview: 'Overview', incidents: 'Incidents', blocks: 'Active blocks', allowlist: 'Trusted & manual', policies: 'Rules', audit: 'Audit log', signOut: 'Sign out', language: 'Language', toLight: 'Switch to light theme', toDark: 'Switch to dark theme', signedInAs: 'Signed in as', menu: 'Console', breadcrumb: 'Breadcrumb', search: 'Search sessions and addresses', searchPlaceholder: 'Search sessions, addresses', engineHealthy: 'Engine healthy', engineDown: 'Engine unreachable', engineRules: (version: number) => `Rules v${version}`, engineNoRules: 'No rules published' },
   common: {
     filter: 'Filter',
     clear: 'Clear',
