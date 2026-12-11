@@ -15,6 +15,15 @@ transfer() {}
 
 A session at 50 can still read, but cannot transfer. That is the point of a score over a yes-or-no: the response is proportional to the risk of the action.
 
+## Why rules and not machine learning
+
+An anomaly detector learns what normal traffic looks like and flags what deviates. It can catch attacks nobody foresaw. This project uses fixed rules instead, for two reasons:
+
+- **There is no production traffic to train on.** A model is only as good as the data it learned from.
+- **A block has to be explainable.** An operator needs to see why a session was blocked to decide whether to lift it. A rule says it exactly: "8 different paths refused in 60 seconds".
+
+The price: someone who knows the thresholds can stay under them.
+
 ## Default rules
 
 | Rule | Fires when | Points |

@@ -107,3 +107,7 @@
 ## 2026-12-10 — token binding
 
 - **DPoP, not mTLS.** The SDK is a library added to an existing NestJS API: mTLS would require a certificate infrastructure and proxy changes, and is awkward in browsers. DPoP needs only the package. The price is replay protection, which the SDK implements with `jti` in Redis.
+
+## 2026-12-10 — scoring approach
+
+- **Fixed rules, not anomaly detection.** There is no production traffic to train a model on, and an operator has to understand why a session was blocked to decide whether to lift it. The price is that someone who knows the thresholds can stay under them.
