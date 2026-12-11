@@ -4,7 +4,8 @@
     "enumeration": { "enabled": true, "points": 60, "threshold": 8, "windowSeconds": 60 },
     "repeatedFailures": { "enabled": true, "points": 25, "threshold": 8, "windowSeconds": 60 },
     "networkChange": { "enabled": true, "points": 10, "threshold": 1, "windowSeconds": 300 },
-    "rateAbuse": { "enabled": true, "points": 65, "threshold": 10, "windowSeconds": 60 }
+    "rateAbuse": { "enabled": true, "points": 65, "threshold": 10, "windowSeconds": 60 },
+    "accountEnumeration": { "enabled": true, "points": 85, "threshold": 12, "windowSeconds": 60 }
   },
   "thresholds": {
     "blockBelow": 20,

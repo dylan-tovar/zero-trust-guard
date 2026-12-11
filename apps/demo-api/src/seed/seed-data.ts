@@ -47,19 +47,20 @@ function stableUuid(label: string): string {
 }
 
 /**
- * The same data on every call: 30 legitimate users, 1 attacker with valid
+ * The same data on every call with the same count: the legitimate users (30 by default), 1 attacker with valid
  * credentials, one account each, 12 products and orders with sequential ids.
  * Salts are derived from the email so the password hashes repeat too; real
  * accounts must never do that.
  */
-export async function buildSeedData(hasher: PasswordHasher): Promise<SeedData> {
+export async function buildSeedData(hasher: PasswordHasher, legitUsers = LEGIT_USER_COUNT): Promise<SeedData> {
+  if (!Number.isInteger(legitUsers) || legitUsers < 1) throw new Error('The number of legitimate users must be a positive integer');
   const random = mulberry32(SEED);
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
 
   const people = [
-    ...FIRST_NAMES.slice(0, LEGIT_USER_COUNT).map((name, i) => ({
+    ...Array.from({ length: legitUsers }, (_, i) => ({
       email: `user${String(i + 1).padStart(2, '0')}@demo.test`,
-      displayName: name,
+      displayName: FIRST_NAMES[i % FIRST_NAMES.length]!,
       isAttacker: false,
     })),
     { email: ATTACKER_EMAIL, displayName: 'Mallory', isAttacker: true },

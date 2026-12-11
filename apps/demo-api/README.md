@@ -7,7 +7,7 @@ Everything in it is synthetic. It has no real business logic on purpose.
 ## Run it
 
 ```bash
-pnpm up                                          # Redis and Postgres (from the repo root)
+pnpm run up                                      # Redis and Postgres (from the repo root)
 export DATABASE_URL=postgresql://ztg:ztg-dev-only@localhost:5432/ztg
 pnpm --filter demo-api build
 pnpm --filter demo-api migrate                   # creates the `demo` schema
@@ -36,7 +36,7 @@ Errors always look like `{ "error": "...", "reason": "..." }`, the same shape th
 
 ## Try it
 
-Seeded users are `user01@demo.test` ... `user30@demo.test` plus `attacker@demo.test`, all with the synthetic password `demo-password-1`. The attacker is a valid user on purpose: it is who enumerates other people's orders.
+Seeded users are `user01@demo.test` ... `user30@demo.test` (`purple-bench` asks for more with `SEED_LEGIT_USERS`) plus `attacker@demo.test`, all with the synthetic password `demo-password-1`. The attacker is a valid user on purpose: it is who enumerates other people's orders.
 
 ```ts
 import { DpopClient } from '@dylantovar/zero-trust-guard/client';
@@ -90,7 +90,7 @@ The app refuses to start when the environment is invalid. `DATABASE_URL` is the 
 ## Tests
 
 ```bash
-pnpm --filter demo-api test    # unit + e2e; needs Redis and Postgres from `pnpm up`
+pnpm --filter demo-api test    # unit + e2e; needs Redis and Postgres from `pnpm run up`
 ```
 
 Each e2e file creates a throwaway database and its own Redis key prefix, so files never interfere. The demo's own tests (ownership, rotation, transfers, seed) are separate from the SDK's.

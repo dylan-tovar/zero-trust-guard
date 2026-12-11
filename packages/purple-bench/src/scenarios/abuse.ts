@@ -22,6 +22,8 @@ export interface EnumerationSpec {
   readonly order: 'sequential' | 'random';
   /** Every n-th request asks for an order the attacker owns; 0 never does. */
   readonly validEvery: number;
+  /** The orders to ask for; by default ids 1 to `requests`. */
+  readonly targets?: readonly number[];
 }
 
 export type AbuseSpec = BurstSpec | EnumerationSpec;
@@ -32,6 +34,8 @@ export interface AbuseRun {
   /** From the first anomalous request to the first refusal for being blocked. */
   readonly timeToBlockMs: number | null;
   readonly requests: number;
+  /** Requests answered with the refusal the abuse provokes, that is, the ones that got through the guard. */
+  readonly anomalous: number;
   /** Requests that got no answer, for example a reset connection. */
   readonly failed: number;
   readonly rules: readonly string[];
@@ -53,7 +57,7 @@ function plan(spec: AbuseSpec, data: DemoData, random: Random): Step[] {
       })),
     );
   }
-  const sequential = Array.from({ length: spec.requests }, (_, i) => i + 1);
+  const sequential = spec.targets ? [...spec.targets] : Array.from({ length: spec.requests }, (_, i) => i + 1);
   const targets = spec.order === 'random' ? random.shuffle(sequential) : sequential;
   const own = data.ordersByEmail.get(ATTACKER_EMAIL)!;
   return targets.map((id, i) => ({
@@ -67,10 +71,11 @@ const isAnomalous = (spec: AbuseSpec, reply: Reply): boolean => (spec.kind === '
 
 export async function runAbuse(
   spec: AbuseSpec,
-  context: { seed: number; run: number; origin: string; data: DemoData; engine: EngineApi; fetch: Fetch },
+  /** `email` is the account the abuse logs in with; the attacker's by default. */
+  context: { seed: number; run: number; origin: string; data: DemoData; engine: EngineApi; fetch: Fetch; email?: string },
 ): Promise<AbuseRun> {
   const random = createRandom(context.seed, `${spec.id}:${context.run}`);
-  const session = await DemoSession.login(context.origin, ATTACKER_EMAIL, context.fetch);
+  const session = await DemoSession.login(context.origin, context.email ?? ATTACKER_EMAIL, context.fetch);
   const replies: Reply[] = [];
   const inFlight: Promise<void>[] = [];
   let blocked = false;
@@ -123,6 +128,7 @@ export async function runAbuse(
     blocked: Number.isFinite(refused),
     timeToBlockMs: Number.isFinite(refused) && Number.isFinite(started) ? refused - started : null,
     requests: replies.length,
+    anomalous: replies.filter((r) => isAnomalous(spec, r)).length,
     failed,
     rules: [...new Set(hits.map((h) => h.rule))].sort(),
     stagesMs: {

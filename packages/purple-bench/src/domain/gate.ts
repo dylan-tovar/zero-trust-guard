@@ -1,5 +1,5 @@
 export interface GateInput {
-  readonly legit: { users: number; affected: number };
+  readonly legit: { users: number; affected: number; exposed: number };
   readonly rejections: readonly { id: string; attempts: number; rejected: number }[];
   readonly abuse: readonly { id: string; group: string; runs: readonly { blocked: boolean }[] }[];
 }
@@ -18,6 +18,7 @@ export function gate({ legit, rejections, abuse }: GateInput): string[] {
   }
   if (legit.users === 0) failures.push('no legitimate users');
   else if (legit.affected > 0) failures.push(`false positives: ${legit.affected}/${legit.users} users`);
+  if (legit.exposed > 0) failures.push(`${legit.exposed} requests for another user's order were served`);
   if (tuning.length === 0) failures.push('no tuning runs');
   for (const { id, runs } of tuning) {
     const blocked = runs.filter((r) => r.blocked).length;

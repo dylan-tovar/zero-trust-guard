@@ -119,3 +119,12 @@
 ## 2026-12-10 — default limits
 
 - **100 requests per minute and 60 s of clock tolerance are starting points**, not measured values. The rate limit is the one most likely to need tuning: `observe` and `readiness` show the effect before it rejects anyone.
+
+## 2026-12-11 — a harder bench and enumeration per user
+
+- **Legitimate traffic is 300 users, not 30,** and four in ten also double click, reload, follow a link to someone else's order or retry. With 30, "no false positives" could not support a goal of under 1 %. They run in groups of 30, because they share one IP and more at once would measure the per-IP limit.
+- **`sweep` and `distributed` measure, they never gate.** They map where an attacker escapes; detection claims stay with the reserved scenarios.
+- **New `accountEnumeration` rule.** `distributed` showed an enumeration split over four sessions raising no incident at all, because every counter was per session.
+- **Counted per user, punished per session.** It takes points only from a session with 3 refused paths of its own, so the account's owner is not blocked for what someone else does with it.
+- **85 points, enough to block alone.** At 60 the attack would be visible but would carry on. This is the one exception to blocking on two signals.
+- **Not covered:** a search spread over different users, which would need a per-IP signal with a real risk of punishing shared addresses; and bursts that end before the engine, which scores asynchronously, has blocked them.

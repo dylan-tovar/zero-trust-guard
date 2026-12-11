@@ -7,16 +7,20 @@ export interface RunConfig {
   readonly redisUrl: string;
   /** Origins traffic may be sent to. Anything else aborts the run. */
   readonly allowedOrigins: readonly string[];
-  readonly legit: { users: number; durationMs: number; thinkMs: [number, number] };
+  /**
+   * Users run `groupSize` at a time, each group on fresh services: they all share one address, and more than
+   * that at once would measure the per-IP limit instead of the rules.
+   */
+  readonly legit: { users: number; groupSize: number; durationMs: number; thinkMs: [number, number] };
   readonly rejectionRounds: number;
 }
 
 export const demoOrigin = (config: RunConfig): string => `http://localhost:${config.demoPort}`;
 export const engineOrigin = (config: RunConfig): string => `http://localhost:${config.enginePort}`;
 
-/** The short run for CI: same scenarios, fewer repetitions. Reserved scenarios are never part of it. */
+/** The short run for CI: same scenarios, fewer repetitions, one group of users. Reserved scenarios are never part of it. */
 export function smokeConfig(config: RunConfig): RunConfig {
-  return { ...config, legit: { ...config.legit, durationMs: 20_000 }, rejectionRounds: 3 };
+  return { ...config, legit: { ...config.legit, users: 30, durationMs: 20_000 }, rejectionRounds: 3 };
 }
 export const SMOKE_RUNS = 2;
 
@@ -31,7 +35,7 @@ export function runConfig(env: NodeJS.ProcessEnv, seed = 20_261_207): RunConfig 
     databaseUrl: env.BENCH_DATABASE_URL ?? 'postgresql://ztg:ztg-dev-only@localhost:5432/ztg',
     redisUrl: env.BENCH_REDIS_URL ?? 'redis://localhost:6379',
     allowedOrigins: [`http://localhost:${demoPort}`, `http://localhost:${enginePort}`],
-    legit: { users: 30, durationMs: 60_000, thinkMs: [2_500, 5_000] },
+    legit: { users: 300, groupSize: 30, durationMs: 60_000, thinkMs: [2_500, 5_000] },
     rejectionRounds: 10,
   };
 }

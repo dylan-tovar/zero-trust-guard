@@ -1,7 +1,7 @@
 import type { Policy } from '../adapters/engine-api.js';
 import { buildMetrics, percentile, type Metric } from '../domain/metrics.js';
 import type { AbuseRun } from '../scenarios/abuse.js';
-import type { LegitResult } from '../scenarios/legit.js';
+import type { LegitResult } from '../domain/legit-behavior.js';
 import type { RejectionResult } from '../scenarios/rejections.js';
 
 export type Group = 'tuning' | 'reserved' | 'known-false-negative';
@@ -125,6 +125,8 @@ export function renderMarkdown(report: Report, baseline?: Report): string {
     table(['Metric', 'Goal', 'Result', 'Status', 'Sample'], report.metrics.map((m) => [m.name, m.goal, value(m), m.status, m.sample])),
     '## Legitimate traffic',
     `${legit.users} users, ${legit.requests} requests, ${legit.affected} users affected. Refusals: ${JSON.stringify(legit.refusals)}.`,
+    `Requests for another user's order that were served: ${legit.exposed}.`,
+    table(['Profile', 'Users', 'Affected'], Object.entries(legit.profiles).map(([profile, p]) => [profile, p.users, p.affected])),
     '## Rejection scenarios',
     table(['Scenario', 'Attempts', 'Rejected as expected', 'Answers'], report.rejections.map((r) => [r.id, r.attempts, r.rejected, JSON.stringify(r.answers)])),
     '## Tuning scenarios',
@@ -155,7 +157,7 @@ export function renderMarkdown(report: Report, baseline?: Report): string {
     '## Limits of these results',
     [
       '- The seed fixes the schedule and the choices; keys, session ids and proof ids are random.',
-      '- All simulated users share one IP, and every run starts from clean Redis state, so cross-run IP blocks are not measured.',
+      '- All simulated users share one IP, and every run (and every group of legitimate users) starts from clean Redis state, so cross-run IP blocks are not measured.',
       '- The attacks were written by the same project as the rules; only the reserved scenarios say something about unseen variants.',
     ].join('\n'),
   ];

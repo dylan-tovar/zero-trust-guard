@@ -31,11 +31,20 @@ export interface Firing {
 }
 
 const isClientError = (status: number) => status >= 400 && status < 500;
+const isRefusedResource = (status: number) => status === 403 || status === 404;
+
+/**
+ * Refused resources a session needs of its own before the account-wide count can hurt it. A session of the same
+ * user that merely ran into one dead link while someone else was at work, the owner's perhaps, is left alone.
+ */
+const MIN_SESSION_SHARE = 3;
+/** Under which id a session's share is counted. Releasing the session has to forget it. */
+export const sessionShareId = (sid: string): string => `sid:${sid}`;
 
 /**
  * Applies every enabled rule to one event of an authenticated session and
- * returns the rules that fire. Each rule fires at most once per window, so a
- * single burst costs its points once, not once per request.
+ * returns the rules that fire. Each rule fires at most once per session and
+ * window, so a single burst costs its points once, not once per request.
  */
 export async function evaluateRules(event: GuardEvent, sid: string, policy: Policy, signals: RuleSignals, now: Date): Promise<Firing[]> {
   const { rules } = policy;
@@ -54,9 +63,20 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
   }
 
   // Many different resources refused: someone is walking identifiers.
-  if (rules.enumeration.enabled && (event.status === 403 || event.status === 404)) {
+  if (rules.enumeration.enabled && isRefusedResource(event.status)) {
     const distinct = await signals.distinct('enumeration', sid, event.path, rules.enumeration.windowSeconds);
     if (distinct >= rules.enumeration.threshold) await fire('enumeration', { distinctResources: distinct });
+  }
+
+  // The same walk spread over several sessions of one user, each too small to count on its own.
+  if (rules.accountEnumeration.enabled && event.sub !== undefined && isRefusedResource(event.status)) {
+    const { threshold, windowSeconds } = rules.accountEnumeration;
+    // The prefixes keep a user id from sharing a key with a session id.
+    const distinctResources = await signals.distinct('accountEnumeration', `sub:${event.sub}`, event.path, windowSeconds);
+    const sessionResources = await signals.distinct('accountEnumeration', sessionShareId(sid), event.path, windowSeconds);
+    if (distinctResources >= threshold && sessionResources >= MIN_SESSION_SHARE) {
+      await fire('accountEnumeration', { distinctResources, sessionResources });
+    }
   }
 
   // A run of client errors with no success in between. Server errors are not the session's doing.

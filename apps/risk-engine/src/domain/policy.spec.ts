@@ -73,6 +73,11 @@ describe('completeStoredRules', () => {
     expect(validatePolicyContent({ ...DEFAULT_POLICY, thresholds: stored })).toEqual([]);
   });
 
+  it('also switches off the account enumeration rule for a policy that predates it', () => {
+    const { accountEnumeration: _a, ...previous } = DEFAULT_POLICY.rules;
+    expect(completeStoredRules(previous)).toMatchObject({ accountEnumeration: { enabled: false } });
+  });
+
   it('does not let a new policy omit the rule', () => {
     expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: older })).toEqual(['rules.rateAbuse is missing']);
   });
