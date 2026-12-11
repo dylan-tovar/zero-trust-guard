@@ -18,9 +18,9 @@ export default async function LoginPage() {
     <main className="relative flex min-h-svh items-center justify-center overflow-hidden px-4 py-10 short:items-start short:py-6">
       {/* A faint grid that fades out: texture for the empty canvas, never content. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(var(--c-line)_1px,transparent_1px),linear-gradient(90deg,var(--c-line)_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
-      <div className="absolute right-3 top-3 flex items-center gap-1">
-        <LanguageSwitch />
+      <div className="absolute right-4 top-4 flex items-center gap-2">
         <ThemeToggle />
+        <LanguageSwitch />
       </div>
       <div className="relative w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
