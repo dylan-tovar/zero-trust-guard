@@ -111,3 +111,7 @@
 ## 2026-12-10 — scoring approach
 
 - **Fixed rules, not anomaly detection.** There is no production traffic to train a model on, and an operator has to understand why a session was blocked to decide whether to lift it. The price is that someone who knows the thresholds can stay under them.
+
+## 2026-12-10 — rate limit window
+
+- **Fixed windows, not sliding ones.** A fixed window needs one counter and keeps the script that runs on every request small. The limit exists to stop abuse, not to bill usage, so allowing close to twice the limit around a reset is acceptable.

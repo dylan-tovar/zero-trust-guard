@@ -16,6 +16,10 @@ A **rate limit** says "slow down" (429) and clears by itself. A **block** says "
 
 Both use fixed windows: the count starts at the first request and resets when the window ends. A client can therefore send close to twice the limit around a reset.
 
+### Why a fixed window
+
+A sliding window always counts "the last 60 seconds", so it has no burst at the reset. It also has to store more and makes the Redis script bigger. The fixed window needs a single counter. The limit is there to stop abuse, not to bill usage, so the imprecision matters little, and the script that runs on **every request** stays small and cheap.
+
 The pre-limit is per process, so with four instances it is up to four times looser. That is acceptable because Redis holds the limit that counts.
 
 ## Blocks
