@@ -46,11 +46,15 @@ export function actionsFor(
 }
 
 export const isHarm = (status: number, expected?: number): boolean => status >= 400 && status !== expected;
+/** A request that had to be refused and was served: the API leaked someone else's data. */
+export const isExposure = (status: number, expected?: number): boolean => expected !== undefined && status < 400;
 
 export interface LegitResult {
   readonly users: number;
   /** Users refused something that should have succeeded, or with a session blocked or restricted. */
   readonly affected: number;
+  /** Requests for another user's order that were served. */
+  readonly exposed: number;
   readonly requests: number;
   /** Harmful refusals by status and reason. */
   readonly refusals: Record<string, number>;
@@ -67,6 +71,6 @@ export function mergeLegit(groups: readonly LegitResult[]): LegitResult {
       profiles[key] = { users: total.users + users, affected: total.affected + affected };
     }
   }
-  const sum = (key: 'users' | 'affected' | 'requests') => groups.reduce((total, g) => total + g[key], 0);
-  return { users: sum('users'), affected: sum('affected'), requests: sum('requests'), refusals, profiles };
+  const sum = (key: 'users' | 'affected' | 'exposed' | 'requests') => groups.reduce((total, g) => total + g[key], 0);
+  return { users: sum('users'), affected: sum('affected'), exposed: sum('exposed'), requests: sum('requests'), refusals, profiles };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionsFor, isHarm, mergeLegit, PROFILES, profileFor, SPECIAL_STEP } from './legit-behavior.js';
+import { actionsFor, isExposure, isHarm, mergeLegit, PROFILES, profileFor, SPECIAL_STEP } from './legit-behavior.js';
 
 const context = { foreign: [7, 9], pick: (min: number) => min };
 
@@ -61,12 +61,24 @@ describe('isHarm', () => {
   });
 });
 
+describe('isExposure', () => {
+  it("flags another user's order that was served", () => {
+    expect(isExposure(200, 404)).toBe(true);
+  });
+
+  it('does not flag a refusal, or the success of an ordinary request', () => {
+    expect(isExposure(404, 404)).toBe(false);
+    expect(isExposure(200)).toBe(false);
+  });
+});
+
 describe('mergeLegit', () => {
   it('adds up users, requests, refusals and profiles across groups', () => {
-    const group = { users: 2, affected: 1, requests: 10, refusals: { '429 rate_limited': 1 }, profiles: { retry: { users: 2, affected: 1 } } };
+    const group = { users: 2, affected: 1, exposed: 1, requests: 10, refusals: { '429 rate_limited': 1 }, profiles: { retry: { users: 2, affected: 1 } } };
     expect(mergeLegit([group, group])).toEqual({
       users: 4,
       affected: 2,
+      exposed: 2,
       requests: 20,
       refusals: { '429 rate_limited': 2 },
       profiles: { retry: { users: 4, affected: 2 } },

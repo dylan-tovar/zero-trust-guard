@@ -46,7 +46,7 @@ The full run simulates 300, in groups of 30 on fresh services (about 11 minutes)
 | `foreign-link` | Opens one or two orders that are not theirs. |
 | `retry` | Opens one such order and retries it twice. |
 
-A user counts as a false positive when a request that should succeed is refused, or their session is blocked or restricted. The 404 for someone else's order does not count. `--smoke` runs 30 users who only browse.
+A user counts as a false positive when a request that should succeed is refused, or their session is blocked or restricted. The 404 for someone else's order does not count. If such a request is served instead, the report counts it and `--smoke` fails. `--smoke` runs 30 users who only browse.
 
 ## Tuning and reserved scenarios
 

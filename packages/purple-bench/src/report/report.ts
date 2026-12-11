@@ -125,6 +125,7 @@ export function renderMarkdown(report: Report, baseline?: Report): string {
     table(['Metric', 'Goal', 'Result', 'Status', 'Sample'], report.metrics.map((m) => [m.name, m.goal, value(m), m.status, m.sample])),
     '## Legitimate traffic',
     `${legit.users} users, ${legit.requests} requests, ${legit.affected} users affected. Refusals: ${JSON.stringify(legit.refusals)}.`,
+    `Requests for another user's order that were served: ${legit.exposed}.`,
     table(['Profile', 'Users', 'Affected'], Object.entries(legit.profiles).map(([profile, p]) => [profile, p.users, p.affected])),
     '## Rejection scenarios',
     table(['Scenario', 'Attempts', 'Rejected as expected', 'Answers'], report.rejections.map((r) => [r.id, r.attempts, r.rejected, JSON.stringify(r.answers)])),

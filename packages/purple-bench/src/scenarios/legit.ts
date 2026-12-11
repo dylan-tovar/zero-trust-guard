@@ -4,7 +4,7 @@ import type { EngineApi } from '../adapters/engine-api.js';
 import type { DemoData } from '../adapters/seed-users.js';
 import type { RunConfig } from '../config/run-config.js';
 import type { Fetch } from '../config/targets.js';
-import { actionsFor, isHarm, profileFor, type LegitResult, type PlannedRequest } from '../domain/legit-behavior.js';
+import { actionsFor, isExposure, isHarm, profileFor, type LegitResult, type PlannedRequest } from '../domain/legit-behavior.js';
 import { createRandom } from '../domain/random.js';
 
 /**
@@ -24,11 +24,13 @@ export async function runLegit(
   const profileOf = new Map(emails.map((email, i) => [email, profileFor(offset + i, mixed)]));
   const refusals: Record<string, number> = {};
   let requests = 0;
+  let exposed = 0;
   const affected = new Set<string>();
   const sessions = new Map<string, string>();
 
   const note = (email: string, status: number, reason?: string, expected?: number): void => {
     requests++;
+    if (isExposure(status, expected)) exposed++;
     if (!isHarm(status, expected)) return;
     affected.add(email);
     const key = `${status} ${reason ?? ''}`.trim();
@@ -84,5 +86,5 @@ export async function runLegit(
     const total = profiles[profile] ?? { users: 0, affected: 0 };
     profiles[profile] = { users: total.users + 1, affected: total.affected + (affected.has(email) ? 1 : 0) };
   }
-  return { users: emails.length, affected: affected.size, requests, refusals, profiles };
+  return { users: emails.length, affected: affected.size, exposed, requests, refusals, profiles };
 }
