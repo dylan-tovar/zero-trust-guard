@@ -25,6 +25,8 @@ export default defineConfig({
       },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/dylan-tovar/zero-trust-guard' }],
       editLink: { baseUrl: 'https://github.com/dylan-tovar/zero-trust-guard/edit/main/apps/docs/' },
+      // The console's palette, so the docs and the product look like one thing.
+      customCss: ['./src/styles/theme.css'],
       // Fails the build on a broken internal link or anchor.
       plugins: [starlightLinksValidator()],
       sidebar: [
