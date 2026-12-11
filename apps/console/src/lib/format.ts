@@ -17,6 +17,12 @@ export function formatRemaining(iso: string, now: number = Date.now(), lang: 'en
   return `${Math.round(seconds / 86_400)} ${lang === 'es' ? 'días' : 'days'}`;
 }
 
+/** The time of day in UTC, for rows that already sit under a date. */
+export function formatClock(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '—' : `${date.toISOString().slice(11, 19)} UTC`;
+}
+
 /** "2 min ago", "3 h ago": how long since something happened, for lists where the exact second does not matter. */
 export function formatAgo(iso: string, now: number = Date.now(), lang: 'en' | 'es' = 'en'): string {
   const seconds = Math.round((now - new Date(iso).getTime()) / 1000);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { first, formatAgo, formatRemaining, formatTime, positiveInt, query, shorten } from './format.ts';
+import { first, formatAgo, formatClock, formatRemaining, formatTime, positiveInt, query, shorten } from './format.ts';
 
 describe('format', () => {
   it('writes times in UTC, and a dash for nothing or nonsense', () => {
@@ -54,5 +54,10 @@ describe('format', () => {
     expect(formatAgo(ago(120), now, 'es')).toBe('hace 2 min');
     expect(formatAgo(ago(20), now, 'es')).toBe('ahora');
     expect(formatAgo('not a date', now)).toBe('—');
+  });
+
+  it('writes just the time of day in UTC, and a dash for nonsense', () => {
+    expect(formatClock('2026-12-11T10:02:51.900Z')).toBe('10:02:51 UTC');
+    expect(formatClock('not a date')).toBe('—');
   });
 });

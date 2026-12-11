@@ -25,6 +25,13 @@ export function incidentTitle(incident: Incident, t: Dictionary): { title: strin
   return { title: (hit && t.rules[hit.rule]) ?? t.actions[incident.action], detail };
 }
 
+/** Trust starts at 100: how much a session has lost, and how long its hits span (zero when there is one or none). */
+export function sessionJourney(incident: Incident): { lost: number; spanSeconds: number } {
+  const times = incident.rules.map((hit) => new Date(hit.at).getTime()).filter((n) => !Number.isNaN(n));
+  const spanSeconds = times.length > 1 ? Math.round((Math.max(...times) - Math.min(...times)) / 1000) : 0;
+  return { lost: Math.max(0, 100 - incident.score), spanSeconds };
+}
+
 export function pointsLabel(points: number, t: Dictionary): string {
   return points > 0 ? t.incidents.minusPoints(points) : t.incidents.noPoints;
 }

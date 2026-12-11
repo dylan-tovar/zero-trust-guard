@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Incident, RuleHit } from '@/server/engine/types';
 import { dictionaries } from '@/i18n';
-import { headline, incidentTitle, latestHits, pointsLabel } from './explain';
+import { headline, incidentTitle, latestHits, pointsLabel, sessionJourney } from './explain';
 
 const hit = (rule: RuleHit['rule'], at: string, points = 10): RuleHit => ({ rule, at, points });
 
@@ -48,5 +48,15 @@ describe('explaining an incident', () => {
   it('titles address and user incidents by their outcome, since they carry no rules', () => {
     expect(incidentTitle(incident({ action: 'block_ip' }), dictionaries.en)).toEqual({ title: 'Address blocked', detail: 'Several blocked sessions came from the same address' });
     expect(incidentTitle(incident({ action: 'restrict_user' }), dictionaries.es).title).toBe(dictionaries.es.actions.restrict_user);
+  });
+
+  it('tells how far a session fell and over how long, from 100 and its first and last hit', () => {
+    const history = [hit('replay', '2026-01-01T00:00:00.000Z'), hit('enumeration', '2026-01-01T00:34:00.000Z')];
+    expect(sessionJourney(incident({ score: 15, rules: history }))).toEqual({ lost: 85, spanSeconds: 2040 });
+  });
+
+  it('has no span for a single hit, and never loses a negative amount', () => {
+    expect(sessionJourney(incident({ score: 70, rules: [hit('replay', '2026-01-01T00:00:00.000Z')] }))).toEqual({ lost: 30, spanSeconds: 0 });
+    expect(sessionJourney(incident({ score: 120 })).lost).toBe(0);
   });
 });

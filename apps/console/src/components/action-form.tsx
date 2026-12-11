@@ -24,6 +24,7 @@ export function ActionForm({
   summary,
   confirm,
   tone = 'neutral',
+  primary = false,
   children,
 }: {
   action: Action;
@@ -34,6 +35,8 @@ export function ActionForm({
   summary: ReactNode;
   confirm: string;
   tone?: keyof typeof TONES;
+  /** A full-width filled trigger, for the one main action of a card. */
+  primary?: boolean;
   /** Extra inputs between the summary and the reason. */
   children?: ReactNode;
 }) {
@@ -42,7 +45,7 @@ export function ActionForm({
   const { t } = useI18n();
   return (
     <details className="group min-w-0">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border border-line-strong bg-raised px-4 text-sm font-medium transition-colors hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand [&::-webkit-details-marker]:hidden">
+      <summary className={`inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border px-4 text-sm transition-colors [&::-webkit-details-marker]:hidden ${primary ? "w-full justify-center border-transparent bg-brand font-semibold text-on-brand hover:bg-brand-strong" : "border-line-strong bg-raised font-medium hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand"}`}>
         {trigger}
       </summary>
       <form action={formAction} className="mt-2 max-w-xl space-y-3 rounded-xl border border-line-strong bg-raised p-4">
