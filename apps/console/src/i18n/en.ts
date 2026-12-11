@@ -11,7 +11,7 @@ export const en = {
     intact: 'The chain is intact.',
     broken: 'The chain is broken.',
   },
-  nav: { sections: 'Sections', overview: 'Overview', incidents: 'Incidents', blocks: 'Active blocks', allowlist: 'Trusted & manual', policies: 'Rules', audit: 'Audit log', signOut: 'Sign out', language: 'Language', toLight: 'Switch to light theme', toDark: 'Switch to dark theme', signedInAs: 'Signed in as', menu: 'Console' },
+  nav: { sections: 'Sections', overview: 'Overview', incidents: 'Incidents', blocks: 'Active blocks', allowlist: 'Trusted & manual', policies: 'Rules', audit: 'Audit log', signOut: 'Sign out', language: 'Language', toLight: 'Switch to light theme', toDark: 'Switch to dark theme', signedInAs: 'Signed in as', menu: 'Console', breadcrumb: 'Breadcrumb', engineHealthy: 'Engine healthy', engineDown: 'Engine unreachable', engineRules: (version: number) => `Rules v${version}`, engineNoRules: 'No rules published' },
   common: {
     filter: 'Filter',
     clear: 'Clear',
@@ -55,7 +55,7 @@ export const en = {
     kpi: {
       blocks: 'Active blocks',
       blocksDetail: (sessions: number, addresses: number, users: number) => `${sessions} sessions · ${addresses} addresses · ${users} users`,
-      incidents: 'Incidents, last 24 h',
+      incidents: { '24h': 'Incidents, last 24 h', '7d': 'Incidents, last 7 days', '30d': 'Incidents, last 30 days' },
       incidentsDetail: (penalized: number, blocked: number) => `${penalized} penalized · ${blocked} blocked`,
       threshold: 'Block threshold',
       thresholdDetail: (points: number, every: string) => `Sessions regain ${points} points every ${every}`,
@@ -86,7 +86,10 @@ export const en = {
       days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
       empty: 'No incidents in this period.',
     },
-    outcomes: { title: 'Outcomes', subtitle: 'What the engine did, last 24 hours' },
+    outcomes: { title: 'Outcomes', subtitle: { '24h': 'What the engine did, last 24 hours', '7d': 'What the engine did, last 7 days', '30d': 'What the engine did, last 30 days' } },
+    labButton: 'Open attack lab',
+    range: { label: 'Time range', '24h': '24 h', '7d': '7 d', '30d': '30 d' },
+    table: { incident: 'Incident', session: 'Session', outcome: 'Outcome', trust: 'Trust', when: 'When' },
     review: {
       title: 'Needs review',
       subtitle: 'Blocks the engine made in the last 24 hours that may need a human decision',

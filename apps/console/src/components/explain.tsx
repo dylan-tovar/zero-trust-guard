@@ -86,12 +86,12 @@ export async function Explainer({ what, why, how }: { what: ReactNode; why: Reac
   );
 }
 
-export async function LabLink({ children }: { children?: ReactNode }) {
+export async function LabLink({ children, className }: { children?: ReactNode; className?: string }) {
   const { t } = await getI18n();
   const url = env().LAB_URL;
   if (url === undefined) return null;
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="font-medium text-brand underline underline-offset-4 hover:text-brand-strong">
+    <a href={url} target="_blank" rel="noreferrer" className={className ?? 'font-medium text-brand underline underline-offset-4 hover:text-brand-strong'}>
       {children ?? t.common.openLab}
     </a>
   );

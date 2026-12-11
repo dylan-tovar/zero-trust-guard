@@ -11,7 +11,7 @@ import { ACTION_TONES } from '@/components/rule-label';
 import { Badge, Card, CARD, EmptyState, Loaded, Untrusted } from '@/components/ui';
 import { blockReason, headline, unblockText } from '@/lib/explain';
 import { hourlyCounts, weekdayHourGrid } from '@/lib/incident-stats';
-import { formatRemaining, formatTime } from '@/lib/format';
+import { formatAgo, formatRemaining, first } from '@/lib/format';
 import { formatDuration } from '@/i18n';
 import { getI18n } from '@/i18n/server';
 import { verifySession } from '@/server/auth/dal';
@@ -24,6 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const STEPS = ['request', 'guard', 'score', 'block'] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The ranges the header offers, and how far back each one reads. */
+const RANGES = { '24h': DAY_MS, '7d': 7 * DAY_MS, '30d': 30 * DAY_MS } as const;
+type Range = keyof typeof RANGES;
 /** What the dashboard reads in one go: enough to count, small enough to stay quick. */
 const WINDOW = 100;
 /** The engine's largest page of incidents: the chart is drawn from it. */
@@ -41,20 +44,48 @@ function Kpi({ label, value, detail, tone }: { label: string; value: ReactNode; 
   );
 }
 
-export default async function OverviewPage() {
+export default async function OverviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await verifySession();
+  const requested = first((await searchParams).range);
+  const range: Range = requested !== undefined && requested in RANGES ? (requested as Range) : '24h';
   const { lang, t } = await getI18n();
   const k = t.overview.kpi;
   const c = t.overview.chart;
   return (
     <>
-      <PageHeader title={t.overview.heading}>{t.overview.headingSubtitle}</PageHeader>
+      <PageHeader
+        title={t.overview.heading}
+        actions={
+          <>
+            <nav aria-label={t.overview.range.label} className="flex rounded-lg border border-line p-0.5">
+              {(Object.keys(RANGES) as Range[]).map((option) => (
+                <Link
+                  key={option}
+                  href={option === '24h' ? '/overview' : `/overview?range=${option}`}
+                  aria-current={option === range ? 'true' : undefined}
+                  className="inline-flex min-h-10 min-w-12 items-center justify-center rounded-md px-3 text-sm font-medium text-muted transition-colors hover:text-ink aria-[current=true]:bg-raised aria-[current=true]:text-ink"
+                >
+                  {t.overview.range[option]}
+                </Link>
+              ))}
+            </nav>
+            {hasLab() ? (
+              <LabLink className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong">
+                {t.overview.labButton}
+              </LabLink>
+            ) : null}
+          </>
+        }
+      >
+        {t.overview.headingSubtitle}
+      </PageHeader>
 
       <Loaded load={() => Promise.all([engine.incidents({ limit: INCIDENT_WINDOW }), engine.blocks({ limit: WINDOW }), engine.policies({ limit: 1 })])}>
         {([incidents, blocks, policies]) => {
           const policy = policies.items[0];
           const since = Date.now() - DAY_MS;
-          const recent = incidents.items.filter((i) => new Date(i.createdAt).getTime() >= since);
+          const rangeSince = Date.now() - RANGES[range];
+          const recent = incidents.items.filter((i) => new Date(i.createdAt).getTime() >= rangeSince);
           const penalized = recent.filter((i) => i.action === 'penalize').length;
           // A full window means there may be more than we counted: say so with a plus.
           const dayCount = incidents.nextBefore !== undefined && recent.length === incidents.items.length ? k.atLeast(String(recent.length)) : String(recent.length);
@@ -62,6 +93,7 @@ export default async function OverviewPage() {
           const by = (kind: string) => blocks.items.filter((b) => b.kind === kind).length;
 
           const now = Date.now();
+          const blockBelow = policy?.thresholds.blockBelow ?? 20;
           const hourly = hourlyCounts(incidents.items, now);
           const windowStart = Math.floor(now / HOUR_MS) * HOUR_MS + HOUR_MS - 24 * HOUR_MS;
           const hourLabels = hourly.map((_, i) => pad(new Date(windowStart + i * HOUR_MS).getUTCHours()));
@@ -83,7 +115,7 @@ export default async function OverviewPage() {
             <>
               <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <Kpi label={k.blocks} value={blockCount} tone={blocks.items.length > 0 ? 'danger' : undefined} detail={k.blocksDetail(by('session'), by('ip'), by('user'))} />
-                <Kpi label={k.incidents} value={dayCount} tone={recent.length > penalized ? 'danger' : recent.length > 0 ? 'warn' : undefined} detail={k.incidentsDetail(penalized, recent.length - penalized)} />
+                <Kpi label={k.incidents[range]} value={dayCount} tone={recent.length > penalized ? 'danger' : recent.length > 0 ? 'warn' : undefined} detail={k.incidentsDetail(penalized, recent.length - penalized)} />
                 {policy ? (
                   <>
                     <Kpi
@@ -123,7 +155,7 @@ export default async function OverviewPage() {
                 </Card>
                 <Card className="min-w-0 p-5">
                   <h2 className="font-semibold">{t.overview.outcomes.title}</h2>
-                  <p className="mt-0.5 text-sm text-muted">{t.overview.outcomes.subtitle}</p>
+                  <p className="mt-0.5 text-sm text-muted">{t.overview.outcomes.subtitle[range]}</p>
                   <ul className="mt-5 space-y-4">
                     {outcomes.map(({ action, count }) => (
                       <li key={action}>
@@ -193,40 +225,61 @@ export default async function OverviewPage() {
               </section>
 
               <section aria-labelledby="recent-incidents" className={`mb-10 min-w-0 ${CARD}`}>
-                  <div className="flex items-center justify-between border-b border-line px-5 py-4">
-                    <h2 id="recent-incidents" className="font-semibold">
-                      {t.overview.recent}
-                    </h2>
-                    <Link href="/incidents" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand hover:text-brand-strong">
-                      {t.overview.viewAll}
-                      <ChevronRightIcon width={16} height={16} />
-                    </Link>
-                  </div>
-                  {incidents.items.length === 0 ? (
-                    <p className="px-5 py-10 text-center text-sm text-muted">{t.overview.recentEmpty}</p>
-                  ) : (
-                    <ul className="divide-y divide-line">
-                      {incidents.items.slice(0, 6).map((incident) => (
-                        <li key={incident.id}>
-                          <Link href={`/incidents/${incident.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-5 py-3.5 transition-colors hover:bg-raised">
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-medium">{headline(incident, t)}</span>
-                              <span className="mt-0.5 block text-xs text-muted">
-                                {formatTime(incident.createdAt)}
-                                {incident.sid ? (
-                                  <>
-                                    {' · '}
-                                    <Untrusted max={13}>{incident.sid}</Untrusted>
-                                  </>
-                                ) : null}
+                <div className="flex items-center justify-between border-b border-line px-5 py-4">
+                  <h2 id="recent-incidents" className="font-semibold">
+                    {t.overview.recent}
+                  </h2>
+                  <Link href="/incidents" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand hover:text-brand-strong">
+                    {t.overview.viewAll}
+                    <ChevronRightIcon width={16} height={16} />
+                  </Link>
+                </div>
+                {incidents.items.length === 0 ? (
+                  <p className="px-5 py-10 text-center text-sm text-muted">{t.overview.recentEmpty}</p>
+                ) : (
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-raised/60 text-xs text-muted">
+                      <tr>
+                        <th scope="col" className="px-5 py-2.5 font-medium">{t.overview.table.incident}</th>
+                        <th scope="col" className="hidden px-3 py-2.5 font-medium md:table-cell">{t.overview.table.session}</th>
+                        <th scope="col" className="px-3 py-2.5 font-medium">{t.overview.table.outcome}</th>
+                        <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">{t.overview.table.trust}</th>
+                        <th scope="col" className="hidden px-5 py-2.5 font-medium sm:table-cell">{t.overview.table.when}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {incidents.items.slice(0, 6).map((incident) => {
+                        const blocked = incident.score < blockBelow;
+                        return (
+                          <tr key={incident.id} className="transition-colors hover:bg-raised">
+                            <td className="min-w-0 px-5 py-3.5">
+                              <Link href={`/incidents/${incident.id}`} className="block max-w-[28ch] truncate font-medium md:max-w-none">
+                                {headline(incident, t)}
+                              </Link>
+                              <span className="mt-0.5 block text-xs text-muted sm:hidden">{formatAgo(incident.createdAt, now, lang)}</span>
+                            </td>
+                            <td className="hidden px-3 py-3.5 md:table-cell">
+                              {incident.sid ? <Untrusted max={13}>{incident.sid}</Untrusted> : incident.ip ? <Untrusted max={20}>{incident.ip}</Untrusted> : '—'}
+                            </td>
+                            <td className="px-3 py-3.5">
+                              <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>
+                            </td>
+                            <td className="hidden px-3 py-3.5 lg:table-cell">
+                              <span className="flex items-center gap-3">
+                                <svg aria-hidden="true" className="block h-1.5 w-28 overflow-hidden rounded-full">
+                                  <rect width="100%" height="100%" className="fill-raised" />
+                                  <rect width={`${Math.min(100, Math.max(0, incident.score))}%`} height="100%" className={blocked ? 'fill-danger-bar' : 'fill-warn-bar'} />
+                                </svg>
+                                <strong className={`tabular-nums ${blocked ? 'text-danger' : 'text-warn'}`}>{incident.score}</strong>
                               </span>
-                            </span>
-                            <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                            </td>
+                            <td className="hidden whitespace-nowrap px-5 py-3.5 text-muted sm:table-cell">{formatAgo(incident.createdAt, now, lang)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
               </section>
 
               <section aria-labelledby="how-it-works" className="mb-10">

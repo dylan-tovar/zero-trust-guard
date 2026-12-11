@@ -13,7 +13,7 @@ export const es: Dictionary = {
     intact: 'La cadena está intacta.',
     broken: 'La cadena está rota.',
   },
-  nav: { sections: 'Secciones', overview: 'Resumen', incidents: 'Incidentes', blocks: 'Bloqueos activos', allowlist: 'Confiables y manual', policies: 'Reglas', audit: 'Auditoría', signOut: 'Cerrar sesión', language: 'Idioma', toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', signedInAs: 'Sesión de', menu: 'Consola' },
+  nav: { sections: 'Secciones', overview: 'Resumen', incidents: 'Incidentes', blocks: 'Bloqueos activos', allowlist: 'Confiables y manual', policies: 'Reglas', audit: 'Auditoría', signOut: 'Cerrar sesión', language: 'Idioma', toLight: 'Cambiar a tema claro', toDark: 'Cambiar a tema oscuro', signedInAs: 'Sesión de', menu: 'Consola', breadcrumb: 'Ruta de navegación', engineHealthy: 'Motor en marcha', engineDown: 'Motor sin respuesta', engineRules: (version: number) => `Reglas v${version}`, engineNoRules: 'Sin reglas publicadas' },
   common: {
     filter: 'Filtrar',
     clear: 'Limpiar',
@@ -57,7 +57,7 @@ export const es: Dictionary = {
     kpi: {
       blocks: 'Bloqueos activos',
       blocksDetail: (sessions: number, addresses: number, users: number) => `${sessions} sesiones · ${addresses} direcciones · ${users} usuarios`,
-      incidents: 'Incidentes, últimas 24 h',
+      incidents: { '24h': 'Incidentes, últimas 24 h', '7d': 'Incidentes, últimos 7 días', '30d': 'Incidentes, últimos 30 días' },
       incidentsDetail: (penalized: number, blocked: number) => `${penalized} penalizados · ${blocked} bloqueados`,
       threshold: 'Umbral de bloqueo',
       thresholdDetail: (points: number, every: string) => `Las sesiones recuperan ${points} puntos cada ${every}`,
@@ -88,7 +88,10 @@ export const es: Dictionary = {
       days: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
       empty: 'No hay incidentes en este período.',
     },
-    outcomes: { title: 'Resultados', subtitle: 'Lo que hizo el motor, últimas 24 horas' },
+    outcomes: { title: 'Resultados', subtitle: { '24h': 'Lo que hizo el motor, últimas 24 horas', '7d': 'Lo que hizo el motor, últimos 7 días', '30d': 'Lo que hizo el motor, últimos 30 días' } },
+    labButton: 'Abrir laboratorio de ataques',
+    range: { label: 'Rango de tiempo', '24h': '24 h', '7d': '7 d', '30d': '30 d' },
+    table: { incident: 'Incidente', session: 'Sesión', outcome: 'Resultado', trust: 'Confianza', when: 'Cuándo' },
     review: {
       title: 'Para revisar',
       subtitle: 'Bloqueos del motor de las últimas 24 horas que pueden necesitar una decisión humana',

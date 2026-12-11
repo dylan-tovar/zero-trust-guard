@@ -17,6 +17,16 @@ export function formatRemaining(iso: string, now: number = Date.now(), lang: 'en
   return `${Math.round(seconds / 86_400)} ${lang === 'es' ? 'días' : 'days'}`;
 }
 
+/** "2 min ago", "3 h ago": how long since something happened, for lists where the exact second does not matter. */
+export function formatAgo(iso: string, now: number = Date.now(), lang: 'en' | 'es' = 'en'): string {
+  const seconds = Math.round((now - new Date(iso).getTime()) / 1000);
+  if (Number.isNaN(seconds)) return '—';
+  const es = lang === 'es';
+  if (seconds < 60) return es ? 'ahora' : 'just now';
+  const [n, unit] = seconds < 3600 ? [Math.floor(seconds / 60), 'min'] : seconds < 86_400 ? [Math.floor(seconds / 3600), 'h'] : [Math.floor(seconds / 86_400), 'd'];
+  return es ? `hace ${n} ${unit}` : `${n} ${unit} ago`;
+}
+
 /** Cuts long text from the outside (a path, a user agent) so one record cannot take over the screen. */
 export function shorten(text: string, max = 120): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;

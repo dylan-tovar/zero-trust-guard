@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { first, formatRemaining, formatTime, positiveInt, query, shorten } from './format.ts';
+import { first, formatAgo, formatRemaining, formatTime, positiveInt, query, shorten } from './format.ts';
 
 describe('format', () => {
   it('writes times in UTC, and a dash for nothing or nonsense', () => {
@@ -40,5 +40,19 @@ describe('format', () => {
     expect(query({ a: '1', b: undefined, c: '', d: 2 })).toBe('?a=1&d=2');
     expect(query({})).toBe('');
     expect(query({ ip: '<img src=x>&x=1' })).toBe('?ip=%3Cimg+src%3Dx%3E%26x%3D1');
+  });
+
+  it('says how long ago something happened, in both languages, and a dash for nonsense', () => {
+    const now = Date.parse('2026-12-07T12:00:00Z');
+    const ago = (seconds: number) => new Date(now - seconds * 1000).toISOString();
+    expect(formatAgo(ago(20), now)).toBe('just now');
+    expect(formatAgo(ago(-30), now)).toBe('just now');
+    expect(formatAgo(ago(120), now)).toBe('2 min ago');
+    expect(formatAgo(ago(3600 + 60), now)).toBe('1 h ago');
+    expect(formatAgo(ago(3 * 3600), now)).toBe('3 h ago');
+    expect(formatAgo(ago(2 * 86_400), now)).toBe('2 d ago');
+    expect(formatAgo(ago(120), now, 'es')).toBe('hace 2 min');
+    expect(formatAgo(ago(20), now, 'es')).toBe('ahora');
+    expect(formatAgo('not a date', now)).toBe('—');
   });
 });

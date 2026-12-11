@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-/** A navigation entry that marks itself when its section is the current one. */
-export function NavLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
+/** A navigation entry that marks itself when its section is the current one. `badge` is a count or any small status. */
+export function NavLink({ href, icon, children, badge }: { href: string; icon: ReactNode; children: ReactNode; badge?: ReactNode }) {
   const pathname = usePathname();
   const current = pathname === href || pathname.startsWith(`${href}/`);
   return (
@@ -16,6 +16,7 @@ export function NavLink({ href, icon, children }: { href: string; icon: ReactNod
     >
       <span className="text-muted transition-colors group-hover:text-ink group-aria-[current=page]:text-brand">{icon}</span>
       {children}
+      {badge ? <span className="ml-auto">{badge}</span> : null}
       {/* Marks the current section by shape as well as by colour. */}
       <span aria-hidden="true" className="absolute inset-y-2 left-0 hidden w-0.5 rounded-full bg-brand group-aria-[current=page]:block" />
     </Link>
