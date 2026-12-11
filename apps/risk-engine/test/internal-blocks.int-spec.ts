@@ -6,7 +6,7 @@ import { DEFAULT_POLICY } from '../src/domain/policy.js';
 import { sessionShareId } from '../src/domain/rules.js';
 import { PolicyProvider } from '../src/engine/policy-provider.js';
 import { eventually } from './support/eventually.js';
-import { send, settled } from './support/events.js';
+import { drained, send } from './support/events.js';
 import { internal } from './support/internal.js';
 import { bootApi } from './support/sdk-api.js';
 import { bootTestEngine, type TestEngine } from './support/test-engine.js';
@@ -133,7 +133,8 @@ describe('internal API: blocks (integration)', () => {
     ]);
     // The engine must not score a session an operator blocked: an enumerating burst changes nothing.
     expect((await send(t, ...Array.from({ length: 10 }, (_, i) => ({ sid: 's_manual', path: `/orders/${i}`, status: 404 })))).status).toBe(202);
-    await settled(t, 1, 5000).catch(() => undefined);
+    // Every event of the burst, before releasing: one processed afterwards would block the session again.
+    await drained(t);
     expect(await t.redis.get(`${t.redisPrefix}score:sid:s_manual`)).toBeNull();
 
     expect((await internal(t, 'DELETE', '/blocks/session/s_manual', { body: intent })).status).toBe(200);

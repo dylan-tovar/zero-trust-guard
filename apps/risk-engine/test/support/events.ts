@@ -41,14 +41,23 @@ export async function send(t: TestEngine, ...events: EventInput[]): Promise<Resp
   });
 }
 
-/** Waits until the engine has finished every event it accepted. */
+async function readStats(t: TestEngine): Promise<Record<string, number>> {
+  const res = await fetch(`${t.baseUrl}/v1/stats`, { headers: { authorization: `Bearer ${ENGINE_KEY}` } });
+  return (await res.json()) as Record<string, number>;
+}
+
+/** Waits until the engine has finished `expectedProcessed` events, counted since it started. */
 export async function settled(t: TestEngine, expectedProcessed: number, timeoutMs = 5000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const res = await fetch(`${t.baseUrl}/v1/stats`, { headers: { authorization: `Bearer ${ENGINE_KEY}` } });
-    const stats = (await res.json()) as Record<string, number>;
+    const stats = await readStats(t);
     if (stats.processed + stats.duplicates + stats.failed >= expectedProcessed) return;
     if (Date.now() > deadline) throw new Error(`engine did not settle: ${JSON.stringify(stats)}`);
     await new Promise((r) => setTimeout(r, 20));
   }
+}
+
+/** Waits until nothing the engine has accepted so far is still pending. */
+export async function drained(t: TestEngine, timeoutMs = 5000): Promise<void> {
+  await settled(t, (await readStats(t)).received, timeoutMs);
 }
