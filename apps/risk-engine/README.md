@@ -14,7 +14,7 @@ A restriction expires on its own, or an operator lifts it from the console (**Ac
 
 ## How it scores
 
-Every session starts at 100 and loses points through five rules. Each rule fires at most once per window, so one burst costs its points once. The values below are the default policy, calibrated with `purple-bench` ([results](../../docs/bench/README.md)); they live in PostgreSQL (`engine.policies`, append-only, versioned). Defaults apply to a new database: a policy already stored keeps its values, and loads a newer rule switched off until an operator publishes it.
+Every session starts at 100 and loses points through six rules. Each rule fires at most once per session and window, so one burst costs its points once. The values below are the default policy, calibrated with `purple-bench` ([results](../../docs/bench/README.md)); they live in PostgreSQL (`engine.policies`, append-only, versioned). Defaults apply to a new database: a policy already stored keeps its values, and loads a newer rule switched off until an operator publishes it.
 
 | Rule | Signal | Points | Fires when (per window) |
 | --- | --- | --- | --- |

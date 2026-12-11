@@ -1,6 +1,9 @@
 import { PolicyRepository } from '../src/adapters/postgres/policy.repository.js';
+import { RedisRuleSignals } from '../src/adapters/redis/rule-signals.js';
+import { ScoreStore } from '../src/adapters/redis/score-store.js';
 import { AuditVerifier } from '../src/audit/audit-verifier.js';
 import { DEFAULT_POLICY } from '../src/domain/policy.js';
+import { sessionShareId } from '../src/domain/rules.js';
 import { PolicyProvider } from '../src/engine/policy-provider.js';
 import { eventually } from './support/eventually.js';
 import { send, settled } from './support/events.js';
@@ -79,6 +82,14 @@ describe('internal API: blocks (integration)', () => {
     await eventually(async () =>
       expect((await t.db.pool.query("SELECT status FROM engine.sessions WHERE sid = 's_auto'")).rows).toEqual([{ status: 'revoked' }]),
     );
+  });
+
+  it("releasing a session also forgets its own share of the account's enumeration", async () => {
+    const signals = t.app.get(RedisRuleSignals, { strict: false });
+    const refuse = (path: string) => signals.distinct('accountEnumeration', sessionShareId('s_share'), path, 60);
+    for (const id of [1, 2, 3]) await refuse(`/orders/${id}`);
+    await t.app.get(ScoreStore, { strict: false }).releaseSession('s_share');
+    expect(await refuse('/orders/4')).toBe(1);
   });
 
   it('answers 404 when there is nothing to unblock, and writes nothing', async () => {

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { RULE_NAMES, type Policy } from '../../domain/policy.js';
+import { sessionShareId } from '../../domain/rules.js';
 import { Keys } from '../../redis/keys.js';
 import { KEYS, REDIS } from '../../redis/redis.module.js';
 
@@ -241,6 +242,7 @@ export class ScoreStore {
     // inside a rule's cooldown would go unpunished.
     const windows = [this.keys.streak(sid), this.keys.network(sid)];
     for (const rule of RULE_NAMES) windows.push(this.keys.counter(rule, sid), this.keys.distinct(rule, sid), this.keys.fired(rule, sid));
+    windows.push(this.keys.distinct('accountEnumeration', sessionShareId(sid)));
     const results = await this.redis
       .multi()
       .del(this.keys.blockSid(sid))

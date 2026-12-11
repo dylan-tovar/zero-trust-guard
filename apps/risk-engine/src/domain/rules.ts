@@ -38,6 +38,8 @@ const isRefusedResource = (status: number) => status === 403 || status === 404;
  * user that merely ran into one dead link while someone else was at work, the owner's perhaps, is left alone.
  */
 const MIN_SESSION_SHARE = 3;
+/** Under which id a session's share is counted. Releasing the session has to forget it. */
+export const sessionShareId = (sid: string): string => `sid:${sid}`;
 
 /**
  * Applies every enabled rule to one event of an authenticated session and
@@ -71,7 +73,7 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
     const { threshold, windowSeconds } = rules.accountEnumeration;
     // The prefixes keep a user id from sharing a key with a session id.
     const distinctResources = await signals.distinct('accountEnumeration', `sub:${event.sub}`, event.path, windowSeconds);
-    const sessionResources = await signals.distinct('accountEnumeration', `sid:${sid}`, event.path, windowSeconds);
+    const sessionResources = await signals.distinct('accountEnumeration', sessionShareId(sid), event.path, windowSeconds);
     if (distinctResources >= threshold && sessionResources >= MIN_SESSION_SHARE) {
       await fire('accountEnumeration', { distinctResources, sessionResources });
     }
