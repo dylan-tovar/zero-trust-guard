@@ -9,16 +9,14 @@ The whole decision lives in one place: `packages/guard-sdk/src/domain/pipeline.t
 
 ```mermaid
 flowchart TD
-    A[Request] --> B{IP pre-limit<br/>in memory}
-    B --> C{"Token and DPoP proof<br/>(full mode, non-public)"}
-    C --> D{Redis, one atomic step<br/>blocks, replay, rate limit}
-    D --> E{"Trust score<br/>(sensitive routes)"}
+    A[Request] --> B["1. IP pre-limit, in memory"]
+    B --> C["2. Token and DPoP proof"]
+    C --> D["3. Redis: blocks, replay, rate limit"]
+    D --> E["4. Trust score"]
     E --> F[Your controller]
-    B -- too many --> X[Rejected]
-    C -- invalid --> X
-    D -- refused --> X
-    E -- too low --> X
 ```
+
+Any step can reject the request, and the ones after it never run. Step 2 runs only in `full` mode on non-public routes, and step 4 only on sensitive routes.
 
 ## Cheapest first
 
