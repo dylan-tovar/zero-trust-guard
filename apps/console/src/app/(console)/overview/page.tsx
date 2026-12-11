@@ -5,7 +5,7 @@ import { unblockAction } from '../actions';
 import { ActionForm } from '@/components/action-form';
 import { hasLab, LabLink } from '@/components/explain';
 import { IncidentsChart, type HeatView } from '@/components/incidents-chart';
-import { ChevronRightIcon } from '@/components/icons';
+import { ArrowUpRightIcon, ChevronRightIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { ACTION_TONES } from '@/components/rule-label';
 import { Badge, Card, CARD, Loaded, Untrusted } from '@/components/ui';
@@ -70,6 +70,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {hasLab() ? (
               <LabLink className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong">
                 {t.overview.labButton}
+                <ArrowUpRightIcon width={16} height={16} />
               </LabLink>
             ) : null}
           </>
