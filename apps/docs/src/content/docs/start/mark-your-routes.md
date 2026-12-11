@@ -2,7 +2,7 @@
 title: Mark your routes
 description: Tell the guard which routes are public and which are sensitive.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 ```ts

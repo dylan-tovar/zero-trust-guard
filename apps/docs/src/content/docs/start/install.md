@@ -44,4 +44,6 @@ The guard is registered globally. There is nothing else to wire.
 
 Send any request. You get the normal answer, and one `[ZeroTrust]` line in the app log (enable the `debug` level in the Nest logger to see it).
 
+Rather have an agent do it? [Use an AI coding agent](/zero-trust-guard/start/agent-skill/).
+
 Next: [mark your routes](/zero-trust-guard/start/mark-your-routes/).

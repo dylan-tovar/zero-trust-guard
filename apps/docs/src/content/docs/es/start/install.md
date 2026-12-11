@@ -44,4 +44,6 @@ El guard queda registrado de forma global. No hay nada más que conectar.
 
 Envía cualquier request. Recibes la respuesta normal y una línea `[ZeroTrust]` en el log de la app (activa el nivel `debug` en el logger de Nest para verla).
 
+¿Prefieres que lo haga un agente? [Usa un agente de código con IA](/zero-trust-guard/es/start/agent-skill/).
+
 Siguiente: [marca tus rutas](/zero-trust-guard/es/start/mark-your-routes/).

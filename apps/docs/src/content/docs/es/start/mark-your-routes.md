@@ -2,7 +2,7 @@
 title: Marca tus rutas
 description: Indícale al guard qué rutas son públicas y cuáles son sensibles.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 ```ts
