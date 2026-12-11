@@ -121,7 +121,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
             labels={{ overview: t.nav.overview, incidents: t.nav.incidents, blocks: t.nav.blocks, allowlist: t.nav.allowlist, policies: t.nav.policies, audit: t.nav.audit }}
           />
           <div className="flex min-w-0 items-center gap-2">
-            <div className="w-72 min-w-0 xl:w-80">
+            <div className="w-80 min-w-0 xl:w-[26rem]">
               <SearchBox label={t.nav.search} placeholder={t.nav.searchPlaceholder} />
             </div>
             <ThemeToggle />
