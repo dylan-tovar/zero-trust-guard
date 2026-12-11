@@ -7,8 +7,8 @@ export const SPECIAL_STEP = 3;
 const DOUBLE_CLICK_EVERY = 3;
 
 /** By position, so every group of ten users holds the same mix: six normal and one of each other. */
-export function profileFor(index: number, mixed: boolean): Profile {
-  return mixed ? (PROFILES[(index % 10) - 5] ?? 'normal') : 'normal';
+export function profileFor(index: number): Profile {
+  return PROFILES[(index % 10) - 5] ?? 'normal';
 }
 
 export interface PlannedRequest {

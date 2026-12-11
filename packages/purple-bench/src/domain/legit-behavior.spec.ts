@@ -5,13 +5,9 @@ const context = { foreign: [7, 9], pick: (min: number) => min };
 
 describe('profileFor', () => {
   it('gives six of every ten users normal behaviour and one each of the rest', () => {
-    const profiles = Array.from({ length: 30 }, (_, i) => profileFor(i, true));
+    const profiles = Array.from({ length: 30 }, (_, i) => profileFor(i));
     const count = (p: string) => profiles.filter((x) => x === p).length;
     expect(PROFILES.map(count)).toEqual([18, 3, 3, 3, 3]);
-  });
-
-  it('makes everyone normal when profiles are off', () => {
-    expect(Array.from({ length: 10 }, (_, i) => profileFor(i, false))).toEqual(Array(10).fill('normal'));
   });
 });
 

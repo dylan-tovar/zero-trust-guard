@@ -19,9 +19,9 @@ export async function runLegit(
   engine: EngineApi,
   fetchImpl: Fetch,
 ): Promise<LegitResult> {
-  const { durationMs, thinkMs, mixed } = config.legit;
+  const { durationMs, thinkMs } = config.legit;
   const { emails, offset } = group;
-  const profileOf = new Map(emails.map((email, i) => [email, profileFor(offset + i, mixed)]));
+  const profileOf = new Map(emails.map((email, i) => [email, profileFor(offset + i)]));
   const refusals: Record<string, number> = {};
   let requests = 0;
   let exposed = 0;

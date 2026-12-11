@@ -208,6 +208,14 @@ async function sweep(seed: number | undefined, requestedOut: string | undefined)
   const harness = new Harness(config);
   const out = outputDir(requestedOut);
   const results: VariantResult[] = [];
+  const generatedAt = new Date().toISOString();
+  /** Written after every variant: a failure near the end must not throw away what was measured. */
+  const save = (): string => {
+    const markdown = renderSweep(results, { seed: config.seed, generatedAt });
+    writeFileSync(join(out, 'sweep.json'), `${JSON.stringify({ seed: config.seed, generatedAt, results }, null, 2)}\n`);
+    writeFileSync(join(out, 'sweep.md'), markdown);
+    return markdown;
+  };
   try {
     await harness.prepare();
     const data = await loadDemoData(harness.databaseUrl);
@@ -219,6 +227,7 @@ async function sweep(seed: number | undefined, requestedOut: string | undefined)
         const engine = new EngineApi(engineOrigin(config), stack, fetchImpl);
         const run = await runAbuse(variant.spec, { seed: config.seed, run: 0, origin: demoOrigin(config), data, engine, fetch: fetchImpl });
         results.push({ variant, run });
+        save();
       } finally {
         await stack.stop();
       }
@@ -226,11 +235,7 @@ async function sweep(seed: number | undefined, requestedOut: string | undefined)
   } finally {
     await harness.dispose();
   }
-  const generatedAt = new Date().toISOString();
-  const markdown = renderSweep(results, { seed: config.seed, generatedAt });
-  writeFileSync(join(out, 'sweep.json'), `${JSON.stringify({ seed: config.seed, generatedAt, results }, null, 2)}\n`);
-  writeFileSync(join(out, 'sweep.md'), markdown);
-  process.stdout.write(`\n${markdown}\nreport written to ${out}\n`);
+  process.stdout.write(`\n${save()}\nreport written to ${out}\n`);
 }
 
 /** Pass or fail, no report: each scenario gets fresh services and the default policy. */
