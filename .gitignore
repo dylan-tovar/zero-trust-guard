@@ -14,3 +14,6 @@ bench-results/*
 # Local task logs and agent tooling, not part of the project
 odd/
 .atl/
+
+# Docs site build cache
+.astro/
