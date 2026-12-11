@@ -115,3 +115,7 @@
 ## 2026-12-10 — rate limit window
 
 - **Fixed windows, not sliding ones.** A fixed window needs one counter and keeps the script that runs on every request small. The limit exists to stop abuse, not to bill usage, so allowing close to twice the limit around a reset is acceptable.
+
+## 2026-12-10 — default limits
+
+- **100 requests per minute and 60 s of clock tolerance are starting points**, not measured values. The rate limit is the one most likely to need tuning: `observe` and `readiness` show the effect before it rejects anyone.

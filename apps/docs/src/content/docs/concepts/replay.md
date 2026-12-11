@@ -16,6 +16,8 @@ A signature proves who made a request. It does not prove the request is **new**.
 
 The memory must outlast the window. If a `jti` were forgotten while its proof was still fresh, it could be used again.
 
+The 60 seconds are a starting point, not a measured value: enough for a client whose clock drifts a little, short enough that a captured proof does not live long. Change it with `dpop.iatToleranceSeconds`, and keep `dpop.jtiTtlSeconds` at least twice as long.
+
 ## The order matters
 
 The `jti` is written to Redis only **after** the signature and every other field pass. Invalid requests therefore cannot fill Redis with keys.
