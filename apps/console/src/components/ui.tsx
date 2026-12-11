@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { EngineError } from '@/server/engine/client';
 import { shorten } from '@/lib/format';
 import { FIELD } from '@/components/field-class';
-import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '@/components/icons';
+import { ArrowLeftIcon, ArrowRightIcon, ChevronRightIcon, ShieldIcon } from '@/components/icons';
 
 const TONES = {
   neutral: 'bg-raised text-muted ring-line-strong',
@@ -118,7 +118,7 @@ export function Field({ label, name, defaultValue, placeholder, type = 'text' }:
       <label htmlFor={name} className="text-xs font-medium text-muted">
         {label}
       </label>
-      <input id={name} name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} maxLength={200} className={FIELD} />
+      <input id={name} name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} maxLength={200} className={`${FIELD} h-11 py-0`} />
     </div>
   );
 }
@@ -129,13 +129,16 @@ export function SelectField({ label, name, value, options }: { label: string; na
       <label htmlFor={name} className="text-xs font-medium text-muted">
         {label}
       </label>
-      <select id={name} name={name} defaultValue={value ?? ''} className={FIELD}>
-        {options.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
+      <div className="relative mt-1.5">
+        <select id={name} name={name} defaultValue={value ?? ''} className={`${FIELD} mt-0! h-11 appearance-none py-0 pr-9`}>
+          {options.map(([v, text]) => (
+            <option key={v} value={v}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <ChevronRightIcon aria-hidden="true" width={16} height={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rotate-90 text-muted" />
+      </div>
     </div>
   );
 }
