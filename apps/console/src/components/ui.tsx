@@ -149,11 +149,11 @@ export async function FilterForm({ children, clear }: { children: ReactNode; cle
   return (
     <form method="get" className={`mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:flex lg:items-end ${CARD}`}>
       {children}
-      <div className="flex items-end gap-2 sm:col-span-2">
-        <button type="submit" className="min-h-11 rounded-md bg-brand px-5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong">
+      <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-1 lg:pl-3">
+        <button type="submit" className="h-11 min-w-28 rounded-lg bg-brand px-8 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong">
           {t.common.filter}
         </button>
-        <Link href={clear} className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted hover:text-ink">
+        <Link href={clear} className="inline-flex h-11 min-w-20 items-center justify-center rounded-lg px-5 text-sm font-medium text-muted transition-colors hover:bg-raised hover:text-ink">
           {t.common.clear}
         </Link>
       </div>
