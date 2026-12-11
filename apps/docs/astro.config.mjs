@@ -27,6 +27,11 @@ export default defineConfig({
       editLink: { baseUrl: 'https://github.com/dylan-tovar/zero-trust-guard/edit/main/apps/docs/' },
       // The console's palette, so the docs and the product look like one thing.
       customCss: ['./src/styles/theme.css'],
+      // The console's own theme button and language switch, instead of the browser's native selects.
+      components: {
+        ThemeSelect: './src/components/ThemeSelect.astro',
+        LanguageSelect: './src/components/LanguageSelect.astro',
+      },
       // Fails the build on a broken internal link or anchor.
       plugins: [starlightLinksValidator()],
       sidebar: [
