@@ -5,7 +5,7 @@ import { allowAction, blockAction } from '@/app/(console)/actions';
 import type { ActionState } from '@/app/(console)/action-state';
 import { Result } from '@/components/action-form';
 import { FIELD } from '@/components/field-class';
-import { ChevronRightIcon } from '@/components/icons';
+import { Select } from '@/components/select';
 import { useI18n } from '@/i18n/client';
 
 type Choice = 'trust' | 'block';
@@ -20,10 +20,6 @@ function Labeled({ label, htmlFor, className = '', children }: { label: string; 
       <div className="relative mt-1.5">{children}</div>
     </div>
   );
-}
-
-function Chevron() {
-  return <ChevronRightIcon aria-hidden="true" width={16} height={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rotate-90 text-muted" />;
 }
 
 /**
@@ -55,36 +51,37 @@ export function AddEntryForm({ csrf }: { csrf: string }) {
       {/* Changing any field takes the confirmation back: what it says would no longer be what is sent. */}
       <div onChange={() => setOpenedAt(null)} className="grid gap-3 sm:grid-cols-2 lg:flex lg:items-end">
         <Labeled label={a.form.action} htmlFor={`${id}-action`} className="lg:w-44">
-          <select id={`${id}-action`} value={choice} onChange={(event) => {
-              const next = event.target.value as Choice;
-              setChoice(next);
+          <Select
+            id={`${id}-action`}
+            value={choice}
+            onChange={(next) => {
+              setOpenedAt(null);
+              setChoice(next as Choice);
               // Only addresses can be trusted.
               if (next === 'trust') setKind('ip');
             }}
-            className={`${control} appearance-none pr-9`}
-          >
-            <option value="trust">{a.form.trust}</option>
-            <option value="block">{a.form.block}</option>
-          </select>
-          <Chevron />
+            options={[
+              { value: 'trust', label: a.form.trust },
+              { value: 'block', label: a.form.block },
+            ]}
+          />
         </Labeled>
         <Labeled label={a.whatKind} htmlFor={`${id}-kind`} className="lg:w-44">
-          <select
+          <Select
             id={`${id}-kind`}
             name="kind"
             value={kind}
-            onChange={(event) => {
-              const next = event.target.value as Kind;
-              setKind(next);
+            onChange={(next) => {
+              setOpenedAt(null);
+              setKind(next as Kind);
               // Only addresses can be trusted, so asking for a session means blocking it.
               if (next === 'session') setChoice('block');
             }}
-            className={`${control} appearance-none pr-9`}
-          >
-            <option value="ip">{t.common.address}</option>
-            <option value="session">{t.common.session}</option>
-          </select>
-          <Chevron />
+            options={[
+              { value: 'ip', label: t.common.address },
+              { value: 'session', label: t.common.session },
+            ]}
+          />
         </Labeled>
         <Labeled label={a.form.value} htmlFor={`${id}-value`} className="sm:col-span-2 lg:flex-1">
           <input
