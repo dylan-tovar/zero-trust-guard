@@ -232,6 +232,7 @@ export const en = {
     empty: 'The engine has not published a policy yet.',
     version: (n: number) => `Version ${n}`,
     active: 'Active',
+    history: 'Earlier versions',
     rules: 'Rules',
     rule: 'Rule',
     costs: 'Costs',

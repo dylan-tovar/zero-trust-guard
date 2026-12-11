@@ -233,6 +233,7 @@ export const es: Dictionary = {
     empty: 'El motor todavía no publicó ninguna política.',
     version: (n) => `Versión ${n}`,
     active: 'Activa',
+    history: 'Versiones anteriores',
     rules: 'Reglas',
     rule: 'Regla',
     costs: 'Cuesta',
