@@ -14,6 +14,8 @@ A stolen Bearer token works from anywhere, and a valid signature says nothing ab
 
 **Jump to:** [Try it](#try-it-in-a-minute) · [Add it to your API](#add-it-to-your-api) · [Full mode](#enforce-full-mode) · [Scoring and console](#add-scoring-and-the-console) · [Testing](#test-it) · [Troubleshooting](#troubleshooting)
 
+**[Read the documentation](https://dylan-tovar.github.io/zero-trust-guard/)**: concepts, guides, architecture and reference.
+
 ## How it works
 
 ```mermaid
