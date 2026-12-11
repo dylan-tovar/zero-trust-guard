@@ -7,8 +7,8 @@ import type { ActionState } from '@/app/(console)/action-state';
 type Action = (previous: ActionState, form: FormData) => Promise<ActionState>;
 
 const TONES = {
-  neutral: 'bg-brand text-white hover:bg-brand-strong',
-  danger: 'bg-danger text-white hover:opacity-90',
+  neutral: 'bg-brand text-on-brand hover:bg-brand-strong',
+  danger: 'bg-danger text-canvas hover:opacity-90',
 } as const;
 
 /**
@@ -42,10 +42,10 @@ export function ActionForm({
   const { t } = useI18n();
   return (
     <details className="group min-w-0">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium hover:bg-canvas [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md border border-line-strong bg-raised px-4 text-sm font-medium transition-colors hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand [&::-webkit-details-marker]:hidden">
         {trigger}
       </summary>
-      <form action={formAction} className="mt-2 space-y-3 rounded-lg border border-line-strong bg-surface p-4">
+      <form action={formAction} className="mt-2 max-w-xl space-y-3 rounded-xl border border-line-strong bg-raised p-4">
         <input type="hidden" name="csrf" value={csrf} />
         {Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
@@ -62,7 +62,7 @@ export function ActionForm({
             required
             maxLength={500}
             rows={2}
-            className="mt-1 block w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm"
+            className="mt-1.5 block w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
           />
         </div>
         <button type="submit" disabled={pending} className={`min-h-11 rounded-md px-4 text-sm font-semibold disabled:opacity-60 ${TONES[tone]}`}>

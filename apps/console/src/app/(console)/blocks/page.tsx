@@ -47,7 +47,7 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
             <EmptyState>{t.blocks.empty}</EmptyState>
           ) : (
             <>
-              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-card">
                 {page.items.map((block) => {
                   const text = {
                     session: { badge: t.common.session, trigger: t.blocks.unblockSession, confirm: t.blocks.unblock, summary: t.blocks.sessionSummary },

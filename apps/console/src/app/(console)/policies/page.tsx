@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { publishPolicyAction } from '../actions';
 import { ActionForm } from '@/components/action-form';
 import { Badge, EmptyState, Loaded, Pager } from '@/components/ui';
+import { FIELD } from '@/components/field-class';
 import { Explainer, hasLab } from '@/components/explain';
 import { PageHeader } from '@/components/page-header';
 import { formatDuration } from '@/i18n';
@@ -50,7 +51,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams: Pro
 async function PolicyCard({ policy, active, csrf }: { policy: Policy; active: boolean; csrf: string }) {
   const { lang, t } = await getI18n();
   return (
-    <li className="@container rounded-lg border border-line bg-surface p-4">
+    <li className="@container rounded-xl border border-line bg-surface shadow-card p-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-base font-semibold">{t.policies.version(policy.version)}</h2>
         {active ? <Badge tone="ok">{t.policies.active}</Badge> : null}
@@ -128,14 +129,14 @@ async function PolicyCard({ policy, active, csrf }: { policy: Policy; active: bo
   );
 }
 
-const number = 'mt-1 block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-sm tabular-nums';
+const number = `${FIELD} tabular-nums`;
 
 async function PolicyFields({ policy }: { policy: Policy }) {
   const { t } = await getI18n();
   return (
     <div className="space-y-5">
       {RULE_NAMES.map((name) => (
-        <fieldset key={name} className="rounded-md border border-line p-3">
+        <fieldset key={name} className="rounded-xl border border-line bg-surface p-4">
           <legend className="px-1 text-sm font-medium">{t.rules[name]}</legend>
           <label className="mb-2 flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" name={`rules.${name}.enabled`} defaultChecked={policy.rules[name].enabled} className="size-5" />
@@ -153,7 +154,7 @@ async function PolicyFields({ policy }: { policy: Policy }) {
           </div>
         </fieldset>
       ))}
-      <fieldset className="rounded-md border border-line p-3">
+      <fieldset className="rounded-xl border border-line bg-surface p-4">
         <legend className="px-1 text-sm font-medium">{t.policies.thresholds}</legend>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {THRESHOLD_FIELDS.map(([key]) => (

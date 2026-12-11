@@ -63,7 +63,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pa
               <ul className="space-y-3">
                 {page.items.map((incident) => (
                   <li key={incident.id}>
-                    <Link href={`/incidents/${incident.id}`} className="block rounded-lg border border-line bg-surface p-4 hover:border-brand">
+                    <Link href={`/incidents/${incident.id}`} className="block rounded-xl border border-line bg-surface shadow-card p-5 transition-colors hover:border-brand/60 hover:bg-raised">
                       <span className="flex flex-wrap items-start justify-between gap-2">
                         <span className="min-w-0 font-semibold">{headline(incident, t)}</span>
                         <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>

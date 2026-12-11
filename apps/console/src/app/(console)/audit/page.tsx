@@ -42,7 +42,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <EmptyState>{t.audit.empty}</EmptyState>
           ) : (
             <>
-              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-card">
                 {page.items.map((record) => (
                   <li key={record.seq} className="grid gap-x-6 gap-y-1 px-4 py-3 text-sm md:grid-cols-[4.5rem_11rem_1fr] md:items-start">
                     <span className="tabular-nums text-muted">#{record.seq}</span>

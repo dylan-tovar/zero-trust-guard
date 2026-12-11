@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { allowAction, blockAction, disallowAction } from '../actions';
 import { ActionForm } from '@/components/action-form';
 import { EmptyState, Loaded, Untrusted } from '@/components/ui';
+import { FIELD } from '@/components/field-class';
 import { Explainer } from '@/components/explain';
 import { PageHeader } from '@/components/page-header';
 import { verifySession } from '@/server/auth/dal';
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.allowlist.tab };
 }
 
-const input = 'mt-1 block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-sm';
+const input = FIELD;
 
 export default async function AllowlistPage() {
   const session = await verifySession();
@@ -24,7 +25,7 @@ export default async function AllowlistPage() {
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="trusted">
-          <h2 id="trusted" className="mb-2 text-sm font-semibold">
+          <h2 id="trusted" className="mb-3 text-base font-semibold">
             {t.allowlist.trusted}
           </h2>
           <Loaded load={() => engine.allowlist()}>
@@ -35,7 +36,7 @@ export default async function AllowlistPage() {
                 ) : (
                   <>
                     <p className="mb-2 text-xs text-muted">{t.allowlist.fromVersion(list.version)}</p>
-                    <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+                    <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-card">
                       {list.ips.map((ip) => (
                         <li key={ip} className="grid gap-2 px-4 py-2 text-sm">
                           <Untrusted max={45}>{ip}</Untrusted>
@@ -74,7 +75,7 @@ export default async function AllowlistPage() {
         </section>
 
         <section aria-labelledby="manual">
-          <h2 id="manual" className="mb-2 text-sm font-semibold">
+          <h2 id="manual" className="mb-3 text-base font-semibold">
             {t.allowlist.manual}
           </h2>
           <p className="mb-3 text-sm text-muted">{t.allowlist.manualIntro}</p>

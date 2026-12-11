@@ -17,6 +17,8 @@
     "test:int": "vitest run --config ./vitest.config.int.ts"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "next": "^16.5.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",

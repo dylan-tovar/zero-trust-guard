@@ -5,7 +5,7 @@ import { getI18n } from '@/i18n/server';
 export async function LanguageSwitch() {
   const { lang, t } = await getI18n();
   return (
-    <form action={setLanguageAction} aria-label={t.nav.language} className="flex gap-1">
+    <form action={setLanguageAction} aria-label={t.nav.language} className="flex rounded-md border border-line p-0.5">
       {LANGS.map((option) => (
         <button
           key={option}
@@ -13,7 +13,7 @@ export async function LanguageSwitch() {
           name="lang"
           value={option}
           aria-pressed={option === lang}
-          className="min-h-11 min-w-11 rounded-md px-2 text-sm font-medium uppercase opacity-60 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:underline"
+          className="min-h-10 min-w-10 rounded text-xs font-semibold uppercase tracking-wide text-muted transition-colors hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink"
         >
           {option}
         </button>

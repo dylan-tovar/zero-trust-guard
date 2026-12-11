@@ -5,16 +5,19 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 /** A navigation entry that marks itself when its section is the current one. */
-export function NavLink({ href, children }: { href: string; children: ReactNode }) {
+export function NavLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
   const pathname = usePathname();
   const current = pathname === href || pathname.startsWith(`${href}/`);
   return (
     <Link
       href={href}
       aria-current={current ? 'page' : undefined}
-      className="inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm font-medium text-bar-ink/70 transition-colors hover:bg-white/10 hover:text-bar-ink aria-[current=page]:bg-white/15 aria-[current=page]:text-bar-ink"
+      className="group relative inline-flex min-h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted transition-colors hover:bg-raised hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink"
     >
+      <span className="text-muted transition-colors group-hover:text-ink group-aria-[current=page]:text-brand">{icon}</span>
       {children}
+      {/* Marks the current section by shape as well as by colour. */}
+      <span aria-hidden="true" className="absolute inset-y-2 left-0 hidden w-0.5 rounded-full bg-brand group-aria-[current=page]:block" />
     </Link>
   );
 }

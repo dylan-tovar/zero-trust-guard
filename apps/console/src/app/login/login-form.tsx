@@ -1,11 +1,11 @@
 'use client';
 
 import { useActionState } from 'react';
+import { FIELD } from '@/components/field-class';
 import { useI18n } from '@/i18n/client';
 import { loginAction, type LoginState } from './actions';
 
-const input =
-  'mt-1 block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-muted/60 focus:border-brand';
+const input = `${FIELD} text-base`;
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
@@ -32,7 +32,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-strong disabled:opacity-60"
+        className="min-h-11 w-full rounded-md bg-brand px-4 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong disabled:opacity-60"
       >
         {pending ? t.login.pending : t.login.submit}
       </button>

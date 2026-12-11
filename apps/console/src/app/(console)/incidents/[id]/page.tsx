@@ -2,7 +2,8 @@ import { getI18n } from '@/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ScoreMeter } from '@/components/explain';
+import { ScoreGauge } from '@/components/explain';
+import { ArrowLeftIcon } from '@/components/icons';
 import { ACTION_TONES } from '@/components/rule-label';
 import { Badge, ErrorState, Untrusted } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
@@ -28,23 +29,32 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
     if (error instanceof EngineError && error.kind === 'not_found') notFound();
     return <ErrorState error={error} />;
   }
+  // Only for the line on the gauge: without it the incident still shows.
+  const blockBelow = await engine.policies({ limit: 1 }).then(
+    (page) => page.items[0]?.thresholds.blockBelow,
+    () => undefined,
+  );
 
   return (
     <>
-      <Link href="/incidents" className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
-        {t.incidents.back}
+      <Link href="/incidents" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-brand">
+        <ArrowLeftIcon width={16} height={16} />
+        {t.incidents.back.replace(/^←\s*/, '')}
       </Link>
       <PageHeader title={headline(incident, t)}>
         {t.incidents.number(incident.id, formatTime(incident.createdAt))}
       </PageHeader>
 
-      <div className="mb-6 max-w-xl rounded-lg border border-line bg-surface p-4">
-        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>
-          <span>{t.incidents.outcomes[incident.action]}</span>
-        </p>
-        {incident.userId && <p className="mb-3 break-all font-mono text-sm">{incident.userId}</p>}
-        <ScoreMeter score={incident.score} />
+      <div className="mb-8 flex flex-wrap items-center gap-x-8 gap-y-5 rounded-xl border border-line bg-surface p-5 shadow-card">
+        <ScoreGauge score={incident.score} blockBelow={blockBelow} />
+        <div className="min-w-0 flex-1 basis-64">
+          <p className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+            <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>
+          </p>
+          <p className="max-w-prose leading-relaxed">{t.incidents.outcomes[incident.action]}</p>
+          {incident.userId && <p className="mt-3 break-all font-mono text-sm text-muted">{incident.userId}</p>}
+          {blockBelow !== undefined ? <p className="mt-3 text-xs text-muted">{t.common.blockedBelow(blockBelow)}</p> : null}
+        </div>
       </div>
 
       {incident.rules.length > 0 ? (
@@ -53,7 +63,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
           <p className="mb-3 text-sm text-muted">{t.incidents.storyIntro}</p>
           <ol className="mb-6 space-y-3 border-l-2 border-line-strong pl-4">
             {incident.rules.map((hit, i) => (
-              <li key={`${hit.rule}-${hit.at}-${i}`} className="rounded-lg border border-line bg-surface p-4 text-sm">
+              <li key={`${hit.rule}-${hit.at}-${i}`} className="rounded-xl border border-line bg-surface shadow-card p-4 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{t.stories[hit.rule]?.happened ?? hit.rule}</span>
                   <Badge tone="warn">{pointsLabel(hit.points, t)}</Badge>
