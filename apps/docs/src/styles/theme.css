@@ -201,3 +201,36 @@
     transition: none;
   }
 }
+
+/*
+ * Starlight starts the search box where it expects the text column to start. The text is centred
+ * differently here, so the box is centred in the free space of the header instead, and made bigger
+ * to match the height of the theme and language buttons next to it.
+ */
+@media (min-width: 50rem) {
+  .header {
+    grid-template-columns: auto 1fr auto;
+  }
+  .header > .sl-flex:nth-child(2) {
+    justify-content: center;
+  }
+  site-search {
+    width: 100%;
+    max-width: 32rem;
+  }
+  site-search button[data-open-modal] {
+    width: 100%;
+    max-width: 32rem;
+    height: 2.75rem;
+    border-color: var(--sl-color-hairline);
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-6);
+    font-size: var(--sl-text-sm);
+  }
+  :root[data-theme='light'] site-search button[data-open-modal] {
+    background: var(--sl-color-black);
+  }
+  site-search button[data-open-modal]:hover {
+    border-color: var(--sl-color-gray-4);
+  }
+}
