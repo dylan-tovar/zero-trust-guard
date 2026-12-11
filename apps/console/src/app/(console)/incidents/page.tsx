@@ -2,6 +2,7 @@ import { getI18n } from '@/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ACTION_TONES } from '@/components/rule-label';
+import { DateField } from '@/components/date-field';
 import { Badge, CARD, EmptyState, Field, FilterForm, Loaded, Pager, SelectField, TrustBar, Untrusted } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
 import { incidentTitle } from '@/lib/explain';
@@ -37,8 +38,8 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pa
         <Field label={t.common.session} name="sid" defaultValue={filter.sid} placeholder={t.common.sessionId} />
         <Field label={t.common.address} name="ip" defaultValue={filter.ip} placeholder={t.common.ipAddress} />
         <SelectField label={t.incidents.outcome} name="action" value={action} options={[['', t.common.any], ...INCIDENT_ACTIONS.map((a) => [a, t.actions[a]] as const)]} />
-        <Field label={t.incidents.from} name="from" type="date" defaultValue={filter.from} />
-        <Field label={t.incidents.to} name="to" type="date" defaultValue={filter.to} />
+        <DateField label={t.incidents.from} name="from" defaultValue={filter.from} lang={lang} placeholder={t.common.datePlaceholder} chooseLabel={t.common.chooseDate} formatHint={t.common.dateHint} />
+        <DateField label={t.incidents.to} name="to" defaultValue={filter.to} lang={lang} placeholder={t.common.datePlaceholder} chooseLabel={t.common.chooseDate} formatHint={t.common.dateHint} />
       </FilterForm>
       <Loaded load={() => engine.incidents({ ...filter, ...(before !== undefined && { before }), limit: 25 })}>
         {(page) =>

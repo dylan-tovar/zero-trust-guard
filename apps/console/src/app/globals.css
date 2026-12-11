@@ -99,6 +99,19 @@
   --s-card: 0 1px 2px oklch(0.2 0.02 265 / 0.06), 0 6px 18px -10px oklch(0.2 0.02 265 / 0.12);
 }
 
+/* The calendar of the date filters wears the console's own colours, in both themes. */
+.rdp-root {
+  --rdp-accent-color: var(--c-brand);
+  --rdp-accent-background-color: var(--c-brand-soft);
+  --rdp-today-color: var(--c-brand);
+  --rdp-selected-border: 2px solid var(--c-brand);
+  --rdp-day-height: 2.5rem;
+  --rdp-day-width: 2.5rem;
+  --rdp-nav-height: 2.5rem;
+  color: var(--c-ink);
+  font-size: 0.875rem;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

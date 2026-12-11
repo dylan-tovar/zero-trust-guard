@@ -147,13 +147,13 @@ export function SelectField({ label, name, value, options }: { label: string; na
 export async function FilterForm({ children, clear }: { children: ReactNode; clear: string }) {
   const { t } = await getI18n();
   return (
-    <form method="get" className={`mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:flex lg:items-end ${CARD}`}>
+    <form method="get" className={`mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:flex lg:items-end lg:gap-3 ${CARD}`}>
       {children}
-      <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-1 lg:pl-3">
-        <button type="submit" className="h-11 min-w-28 rounded-lg bg-brand px-8 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong">
+      <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-1">
+        <button type="submit" className="h-11 w-28 rounded-lg bg-brand text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong">
           {t.common.filter}
         </button>
-        <Link href={clear} className="inline-flex h-11 min-w-20 items-center justify-center rounded-lg px-5 text-sm font-medium text-muted transition-colors hover:bg-raised hover:text-ink">
+        <Link href={clear} className="inline-flex h-11 w-28 items-center justify-center rounded-lg border border-line-strong text-sm font-medium text-muted transition-colors hover:bg-raised hover:text-ink">
           {t.common.clear}
         </Link>
       </div>
