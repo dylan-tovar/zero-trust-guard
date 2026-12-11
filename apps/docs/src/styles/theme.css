@@ -131,3 +131,18 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/*
+ * On wide screens Starlight gives the outline half of the free space and leaves its links at the left
+ * edge of it, which reads as a strange gap. Here the outline keeps one fixed width against the right
+ * edge and the text sits centred in what is left.
+ */
+@media (min-width: 72rem) {
+  .right-sidebar-container {
+    width: var(--sl-sidebar-width);
+  }
+  [data-has-sidebar][data-has-toc] .main-pane {
+    --sl-content-margin-inline: auto;
+    width: calc(100% - var(--sl-sidebar-width));
+  }
+}
