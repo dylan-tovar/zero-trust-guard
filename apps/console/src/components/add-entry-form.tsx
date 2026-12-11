@@ -9,6 +9,7 @@ import { ChevronRightIcon } from '@/components/icons';
 import { useI18n } from '@/i18n/client';
 
 type Choice = 'trust' | 'block';
+type Kind = 'ip' | 'session';
 
 function Labeled({ label, htmlFor, className = '', children }: { label: string; htmlFor: string; className?: string; children: ReactNode }) {
   return (
@@ -36,6 +37,7 @@ export function AddEntryForm({ csrf }: { csrf: string }) {
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const [choice, setChoice] = useState<Choice>('trust');
+  const [kind, setKind] = useState<Kind>('ip');
   // The answer the engine had when the confirmation opened: a newer successful one means it went through.
   const [openedAt, setOpenedAt] = useState<ActionState | null>(null);
   const [allowState, allow, allowPending] = useActionState<ActionState, FormData>(allowAction, {});
@@ -53,16 +55,34 @@ export function AddEntryForm({ csrf }: { csrf: string }) {
       {/* Changing any field takes the confirmation back: what it says would no longer be what is sent. */}
       <div onChange={() => setOpenedAt(null)} className="grid gap-3 sm:grid-cols-2 lg:flex lg:items-end">
         <Labeled label={a.form.action} htmlFor={`${id}-action`} className="lg:w-44">
-          <select id={`${id}-action`} value={choice} onChange={(event) => setChoice(event.target.value as Choice)} className={`${control} appearance-none pr-9`}>
+          <select id={`${id}-action`} value={choice} onChange={(event) => {
+              const next = event.target.value as Choice;
+              setChoice(next);
+              // Only addresses can be trusted.
+              if (next === 'trust') setKind('ip');
+            }}
+            className={`${control} appearance-none pr-9`}
+          >
             <option value="trust">{a.form.trust}</option>
             <option value="block">{a.form.block}</option>
           </select>
           <Chevron />
         </Labeled>
         <Labeled label={a.whatKind} htmlFor={`${id}-kind`} className="lg:w-44">
-          <select id={`${id}-kind`} name="kind" defaultValue="ip" disabled={trust} className={`${control} appearance-none pr-9 disabled:opacity-60`}>
+          <select
+            id={`${id}-kind`}
+            name="kind"
+            value={kind}
+            onChange={(event) => {
+              const next = event.target.value as Kind;
+              setKind(next);
+              // Only addresses can be trusted, so asking for a session means blocking it.
+              if (next === 'session') setChoice('block');
+            }}
+            className={`${control} appearance-none pr-9`}
+          >
             <option value="ip">{t.common.address}</option>
-            {trust ? null : <option value="session">{t.common.session}</option>}
+            <option value="session">{t.common.session}</option>
           </select>
           <Chevron />
         </Labeled>
@@ -74,7 +94,7 @@ export function AddEntryForm({ csrf }: { csrf: string }) {
             maxLength={trust ? 45 : 200}
             autoComplete="off"
             spellCheck={false}
-            placeholder="198.51.100.7"
+            placeholder={kind === 'session' ? t.common.sessionId : '198.51.100.7'}
             className={control}
           />
         </Labeled>
