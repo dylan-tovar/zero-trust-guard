@@ -27,6 +27,8 @@ The risk engine writes them and the guard reads them on the next request.
 | Session | Its [trust score](/zero-trust-guard/concepts/trust-score/) falls below 20 |
 | Address | At least 3 different users from it were blocked within an hour **and** they are at least half of the users seen there, or 20 of them were blocked whatever the share |
 
+A user whose sessions are blocked 3 times within 24 hours is **restricted**: new sessions cannot score above 50 for 24 hours. This needs `full` mode, where the user is known. Restricting instead of blocking means a stolen password cannot lock its owner out.
+
 An address is shared by a whole office, university or mobile network. Requiring several users, and a large share of them, keeps one bad user from taking everyone else down.
 
 ## Good and bad practice
