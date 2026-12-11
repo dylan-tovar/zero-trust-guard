@@ -29,7 +29,7 @@ export function SearchBox({ label, placeholder }: { label: string; placeholder: 
         const target = searchTarget(input.current?.value ?? '');
         if (target) router.push(target);
       }}
-      className="relative w-full max-w-sm"
+      className="relative w-full"
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">
         <circle cx="11" cy="11" r="7" />
