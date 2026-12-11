@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
     <title>Zero-Trust Guard · Attack lab</title>
     <link rel="stylesheet" href="/lab/lab.css" />
   </head>
@@ -17,7 +18,10 @@
           <button data-lang="en" lang="en">EN</button>
           <button data-lang="es" lang="es">ES</button>
         </span>
-        <a href="http://localhost:3001/overview" target="_blank" rel="noreferrer" data-t="console"></a>
+        <a class="console-link" href="http://localhost:3001/overview" target="_blank" rel="noreferrer">
+          <span data-t="console"></span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+        </a>
       </nav>
     </header>
 
@@ -41,24 +45,33 @@
 
     <main>
       <section class="controls">
-        <label for="user" data-t="user"></label>
-        <select id="user">
-          <option>user01@demo.test</option>
-          <option>user02@demo.test</option>
-          <option>attacker@demo.test</option>
-        </select>
+        <label for="user-button" data-t="user"></label>
+        <div class="select" id="user-select">
+          <input type="hidden" id="user" value="user01@demo.test" />
+          <button type="button" id="user-button" aria-haspopup="listbox" aria-expanded="false" aria-controls="user-list">
+            <span id="user-current">user01@demo.test</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          <ul id="user-list" role="listbox" aria-labelledby="user-button" tabindex="-1" hidden>
+            <li role="option" data-value="user01@demo.test" aria-selected="true">user01@demo.test</li>
+            <li role="option" data-value="user02@demo.test" aria-selected="false">user02@demo.test</li>
+            <li role="option" data-value="attacker@demo.test" aria-selected="false">attacker@demo.test</li>
+          </ul>
+        </div>
         <button class="primary" id="run" data-t="run"></button>
         <button id="restart" data-t="restart"></button>
         <small data-t="limit"></small>
         <h2 data-t="manual"></h2>
-        <button data-step="signin"></button>
-        <button data-step="products" data-needs-session disabled></button>
-        <button data-step="steal" data-needs-session disabled></button>
-        <button data-step="replay" data-needs-session disabled></button>
-        <button data-step="tamper" data-needs-session disabled></button>
-        <button data-step="transfer" data-needs-session disabled></button>
-        <button data-step="enumerate" data-needs-session disabled></button>
-        <button data-step="spray"></button>
+        <div class="steps">
+          <button data-step="signin"></button>
+          <button data-step="products" data-needs-session disabled></button>
+          <button data-step="steal" data-needs-session disabled></button>
+          <button data-step="replay" data-needs-session disabled></button>
+          <button data-step="tamper" data-needs-session disabled></button>
+          <button data-step="transfer" data-needs-session disabled></button>
+          <button data-step="enumerate" data-needs-session disabled></button>
+          <button data-step="spray"></button>
+        </div>
       </section>
       <section class="story">
         <h2 data-t="story"></h2>

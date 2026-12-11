@@ -50,6 +50,7 @@ function renderTrust() {
   const score = state ? (blocked ? 0 : state.score) : null;
   $('score').textContent = score ?? '–';
   $('fill').setAttribute('width', String(score ?? 0));
+  document.querySelector('.trust').dataset.session = String(score !== null);
   document.querySelector('.trust').dataset.level = score === null || score >= 70 ? 'ok' : score >= 30 ? 'warn' : 'danger';
   for (const door of $$('[data-door]')) {
     const min = Number(door.dataset.min);
@@ -199,7 +200,7 @@ async function play(id) {
 async function exclusive(work) {
   if (busy) return;
   busy = true;
-  const buttons = [...$$('.controls button, .controls select')];
+  const buttons = [...$$('.controls button')];
   for (const button of buttons) button.disabled = true;
   try {
     await work();
@@ -241,5 +242,53 @@ for (const button of $$('[data-lang]'))
     render();
   });
 
+/** A listbox in place of the browser's own menu, which cannot wear the page's colours. */
+function setupUserSelect() {
+  const root = $('user-select');
+  const button = $('user-button');
+  const list = $('user-list');
+  const options = [...list.querySelectorAll('[role=option]')];
+  let active = 0;
+  const mark = (index) => {
+    active = (index + options.length) % options.length;
+    options.forEach((option, i) => (i === active ? option.setAttribute('data-active', '') : option.removeAttribute('data-active')));
+  };
+  const open = () => {
+    list.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    mark(options.findIndex((option) => option.getAttribute('aria-selected') === 'true'));
+    list.focus();
+  };
+  const close = (refocus) => {
+    list.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (refocus) button.focus();
+  };
+  const choose = (option) => {
+    for (const other of options) other.setAttribute('aria-selected', String(other === option));
+    $('user').value = option.dataset.value;
+    $('user-current').textContent = option.dataset.value;
+    close(true);
+  };
+  button.addEventListener('click', () => (list.hidden ? open() : close(false)));
+  options.forEach((option, i) => {
+    option.addEventListener('mouseenter', () => mark(i));
+    option.addEventListener('click', () => choose(option));
+  });
+  list.addEventListener('keydown', (event) => {
+    const moves = { ArrowDown: () => mark(active + 1), ArrowUp: () => mark(active - 1), Home: () => mark(0), End: () => mark(options.length - 1) };
+    if (moves[event.key]) moves[event.key]();
+    else if (event.key === 'Enter' || event.key === ' ') choose(options[active]);
+    else if (event.key === 'Escape') close(true);
+    else if (event.key === 'Tab') close(false);
+    else return;
+    event.preventDefault();
+  });
+  document.addEventListener('click', (event) => {
+    if (!list.hidden && !root.contains(event.target)) close(false);
+  });
+}
+
+setupUserSelect();
 setInterval(refresh, 1500);
 render();
