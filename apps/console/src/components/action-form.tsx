@@ -9,6 +9,7 @@ type Action = (previous: ActionState, form: FormData) => Promise<ActionState>;
 const TRIGGERS = {
   default: 'min-h-11 rounded-md border-line-strong bg-raised px-4 font-medium hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand',
   primary: 'min-h-11 w-full justify-center rounded-md border-transparent bg-brand px-4 font-semibold text-on-brand hover:bg-brand-strong',
+  header: 'min-h-11 gap-2 rounded-lg border-transparent bg-brand px-4 font-semibold text-on-brand hover:bg-brand-strong',
   wide: 'min-h-11 gap-2 rounded-lg border-line-strong px-4 font-medium hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand',
   row: 'min-h-10 rounded-lg border-line-strong px-4 font-medium hover:border-brand hover:text-brand group-open:border-brand group-open:text-brand',
 } as const;
@@ -43,7 +44,7 @@ export function ActionForm({
   confirm: string;
   tone?: keyof typeof TONES;
   /** `primary`: a full-width filled trigger for the one main action of a card. `row`: a compact trigger whose panel floats under it, for table rows. */
-  variant?: 'default' | 'primary' | 'row' | 'wide';
+  variant?: 'default' | 'primary' | 'row' | 'wide' | 'header';
   /** Extra inputs between the summary and the reason. */
   children?: ReactNode;
 }) {
@@ -51,11 +52,11 @@ export function ActionForm({
   const reasonId = useId();
   const { t } = useI18n();
   return (
-    <details className={`group min-w-0 ${variant === 'row' ? 'relative' : ''}`}>
+    <details className={`group min-w-0 ${variant === 'row' || variant === 'header' ? 'relative' : ''}`}>
       <summary className={`inline-flex cursor-pointer list-none items-center border text-sm transition-colors [&::-webkit-details-marker]:hidden ${TRIGGERS[variant]}`}>
         {trigger}
       </summary>
-      <form action={formAction} className={`space-y-3 rounded-xl border border-line-strong bg-raised p-4 ${variant === 'row' ? 'absolute right-0 top-full z-20 mt-2 w-[min(26rem,calc(100vw-3rem))] shadow-card' : variant === 'wide' ? 'mt-3 w-full' : 'mt-2 max-w-xl'}`}>
+      <form action={formAction} className={`space-y-3 rounded-xl border border-line-strong bg-raised p-4 ${variant === 'row' || variant === 'header' ? 'absolute right-0 top-full z-20 mt-2 w-[min(26rem,calc(100vw-3rem))] shadow-card' : variant === 'wide' ? 'mt-3 w-full' : 'mt-2 max-w-xl'}`}>
         <input type="hidden" name="csrf" value={csrf} />
         {Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />

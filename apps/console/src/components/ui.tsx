@@ -113,13 +113,13 @@ export async function Pager({ older, newest }: { older?: string; newest?: string
 
 export { FIELD };
 
-export function Field({ label, name, defaultValue, placeholder, type = 'text' }: { label: string; name: string; defaultValue?: string | undefined; placeholder?: string; type?: string }) {
+export function Field({ label, name, defaultValue, placeholder, type = 'text', mono = false }: { label: string; name: string; defaultValue?: string | undefined; placeholder?: string; type?: string; mono?: boolean }) {
   return (
     <div className="min-w-0 lg:flex-1">
       <label htmlFor={name} className="text-xs font-medium text-muted">
         {label}
       </label>
-      <input id={name} name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} maxLength={200} className={`${FIELD} h-11 py-0`} />
+      <input id={name} name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} maxLength={200} className={`${FIELD} h-11 py-0 ${mono ? 'font-mono' : ''}`} />
     </div>
   );
 }

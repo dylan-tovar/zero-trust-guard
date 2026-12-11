@@ -2,9 +2,10 @@ import { getI18n } from '@/i18n/server';
 import type { Metadata } from 'next';
 import { verifyAuditAction } from '../actions';
 import { ActionForm } from '@/components/action-form';
-import { EmptyState, Field, FilterForm, Loaded, Pager, Untrusted } from '@/components/ui';
-import { Explainer } from '@/components/explain';
+import { ChevronRightIcon, ShieldCheckIcon } from '@/components/icons';
+import { Badge, CARD, EmptyState, Field, FilterForm, Loaded, Pager, Untrusted } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
+import { auditTone } from '@/lib/audit-tone';
 import { first, formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
@@ -21,20 +22,29 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const before = positiveInt(raw.before);
   return (
     <>
-      <PageHeader title={t.audit.title}>{t.audit.subtitle}</PageHeader>
-      <Explainer what={t.audit.what} why={t.audit.why} how={t.audit.how} />
-      <div className="mb-5">
-        <ActionForm
-          action={verifyAuditAction}
-          csrf={session.csrfToken}
-          trigger={t.audit.verify}
-          confirm={t.audit.verifyConfirm}
-          summary={<p>{t.audit.verifySummary}</p>}
-        />
-      </div>
+      <PageHeader
+        title={t.audit.title}
+        actions={
+          <ActionForm
+            variant="header"
+            action={verifyAuditAction}
+            csrf={session.csrfToken}
+            trigger={
+              <>
+                <ShieldCheckIcon width={18} height={18} />
+                {t.audit.verify}
+              </>
+            }
+            confirm={t.audit.verifyConfirm}
+            summary={<p>{t.audit.verifySummary}</p>}
+          />
+        }
+      >
+        {t.audit.subtitle}
+      </PageHeader>
       <FilterForm clear="/audit">
-        <Field label={t.audit.action} name="action" defaultValue={filter.action} placeholder="block_manual" />
-        <Field label={t.audit.who} name="actor" defaultValue={filter.actor} placeholder="operator:ana" />
+        <Field label={t.audit.action} name="action" defaultValue={filter.action} placeholder="block_manual" mono />
+        <Field label={t.audit.who} name="actor" defaultValue={filter.actor} placeholder="operator:ana" mono />
       </FilterForm>
       <Loaded load={() => engine.audit({ ...filter, ...(before !== undefined && { before }), limit: 25 })}>
         {(page) =>
@@ -42,24 +52,31 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <EmptyState>{t.audit.empty}</EmptyState>
           ) : (
             <>
-              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+              <ul className={`divide-y divide-line ${CARD}`}>
                 {page.items.map((record) => (
-                  <li key={record.seq} className="grid gap-x-6 gap-y-1 px-4 py-3 text-sm md:grid-cols-[4.5rem_11rem_1fr] md:items-start">
-                    <span className="tabular-nums text-muted">#{record.seq}</span>
-                    <span className="text-muted">{formatTime(record.ts)}</span>
-                    <span className="grid min-w-0 gap-1">
-                      <span className="flex flex-wrap items-center gap-x-2">
-                        <Untrusted max={60}>{record.action}</Untrusted>
+                  <li key={record.seq} className="grid gap-x-6 gap-y-1 px-6 py-5 text-sm md:grid-cols-[4.5rem_12rem_minmax(0,1fr)]">
+                    <span className="font-mono text-muted">#{record.seq}</span>
+                    <time dateTime={record.ts} className="font-mono text-muted">
+                      {formatTime(record.ts)}
+                    </time>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <Badge tone={auditTone(record.action)}>
+                          <Untrusted max={60}>{record.action}</Untrusted>
+                        </Badge>
                         <span className="text-muted">{t.audit.by}</span>
                         <Untrusted max={80}>{record.actor}</Untrusted>
-                      </span>
-                      <details className="text-xs">
-                        <summary className="inline-flex min-h-11 cursor-pointer items-center text-brand">{t.audit.content}</summary>
-                        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-canvas p-3 font-mono">
+                      </div>
+                      <details className="group mt-2 text-xs">
+                        <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 text-brand [&::-webkit-details-marker]:hidden">
+                          {t.audit.content}
+                          <ChevronRightIcon aria-hidden="true" width={14} height={14} className="rotate-90 transition-transform group-open:-rotate-90" />
+                        </summary>
+                        <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-line bg-canvas p-4 font-mono">
                           {JSON.stringify({ content: record.content, prevHash: record.prevHash, hash: record.hash }, null, 2).slice(0, 4000)}
                         </pre>
                       </details>
-                    </span>
+                    </div>
                   </li>
                 ))}
               </ul>
