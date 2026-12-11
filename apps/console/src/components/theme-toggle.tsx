@@ -14,7 +14,7 @@ export async function ThemeToggle() {
         type="submit"
         aria-label={next === 'light' ? t.nav.toLight : t.nav.toDark}
         title={next === 'light' ? t.nav.toLight : t.nav.toDark}
-        className="inline-flex size-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink"
+        className="inline-flex size-11 items-center justify-center rounded-md border border-line text-muted transition-colors hover:bg-raised hover:text-ink"
       >
         {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
       </button>
