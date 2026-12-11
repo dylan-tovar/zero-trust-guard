@@ -281,12 +281,12 @@ Measured with [`purple-bench`](packages/purple-bench/README.md) on a laptop (App
 | Replay and stolen-token rejection | 100 % | **100 %** (40/40) |
 | Burst and enumeration detection, reserved scenarios | ≥ 90 % | **100 %** (20/20) |
 | Legitimate users affected | < 1 % | **0 %** (0/300) |
-| Latency added by the guard, p95 | < 15 ms | **2.05 ms** |
-| Time to block, p95 | < 2 s | **5.0 s, goal missed** |
+| Latency added by the guard, p95 | < 15 ms | **2.2 ms** |
+| Time to block, p95 | < 2 s | **4.0 s, goal missed** |
 
 - **Why the miss:** a slower enumeration with valid reads mixed in takes longer to cross the thresholds. It was left as measured, because tuning against a reserved scenario would make the result meaningless.
 - **Known false negatives:** an enumeration paced 7 seconds or more apart with valid reads mixed in, and one spread over four or more different accounts, [escape detection](docs/bench/robustness.md).
-- Legitimate users were measured on 11 December 2026; the other rows on 7 December.
+- All rows come from [one full run](docs/bench/current.md) on 11 December 2026.
 
 Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with `docker compose run --rm --build bench`.
 

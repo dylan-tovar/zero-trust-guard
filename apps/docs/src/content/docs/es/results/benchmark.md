@@ -12,10 +12,10 @@ Medido con `purple-bench`, la herramienta del proyecto, en una laptop (Apple M2)
 | Rechazo de replay y tokens robados | 100 % | **100 %** (40/40) |
 | Detección de ráfagas y enumeración, escenarios reservados | ≥ 90 % | **100 %** (20/20) |
 | Usuarios legítimos afectados | < 1 % | **0 %** (0/300) |
-| Latencia que agrega el guard, p95 | < 15 ms | **2,05 ms** |
-| Tiempo hasta el bloqueo, p95 | < 2 s | **5,0 s, meta no cumplida** |
+| Latencia que agrega el guard, p95 | < 15 ms | **2,2 ms** |
+| Tiempo hasta el bloqueo, p95 | < 2 s | **4,0 s, meta no cumplida** |
 
-Los usuarios legítimos se midieron el 11 de diciembre de 2026. La detección, la latencia y el tiempo de bloqueo son de las corridas del 7 de diciembre, antes de que existiera la regla `accountEnumeration`.
+Todas las filas son de [una misma corrida completa](https://github.com/dylan-tovar/zero-trust-guard/blob/main/docs/bench/current.md) del 11 de diciembre de 2026. Antes de la regla `accountEnumeration`, el tiempo hasta el bloqueo era de 5,0 s.
 
 ## Usuarios legítimos
 

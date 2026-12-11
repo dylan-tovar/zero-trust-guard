@@ -12,10 +12,10 @@ Measured with the project's `purple-bench` on a laptop (Apple M2) against the de
 | Replay and stolen-token rejection | 100 % | **100 %** (40/40) |
 | Burst and enumeration detection, reserved scenarios | ≥ 90 % | **100 %** (20/20) |
 | Legitimate users affected | < 1 % | **0 %** (0/300) |
-| Latency added by the guard, p95 | < 15 ms | **2.05 ms** |
-| Time to block, p95 | < 2 s | **5.0 s, goal missed** |
+| Latency added by the guard, p95 | < 15 ms | **2.2 ms** |
+| Time to block, p95 | < 2 s | **4.0 s, goal missed** |
 
-Legitimate users were measured on 11 December 2026. Detection, latency and time to block come from the 7 December runs, before the `accountEnumeration` rule was added.
+All rows come from [one full run](https://github.com/dylan-tovar/zero-trust-guard/blob/main/docs/bench/current.md) on 11 December 2026. Before the `accountEnumeration` rule, time to block was 5.0 s.
 
 ## Legitimate users
 
