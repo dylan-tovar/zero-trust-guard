@@ -32,9 +32,10 @@ The price: someone who knows the thresholds can stay under them.
 | `enumeration` | 8 different paths answer 403 or 404 within 60 s | 60 |
 | `repeatedFailures` | 8 client errors in a row, with no success between | 25 |
 | `rateAbuse` | The rate limit is hit 10 times within 60 s | 65 |
+| `accountEnumeration` | 12 different paths answer 403 or 404 within 60 s across all sessions of one user; only sessions with 3 or more of their own lose points | 85 |
 | `networkChange` | The session changes IP or user agent | 10 |
 
-Each rule fires **once per window**, so one burst costs its points once, not once per request. Server errors (5xx) are never held against the session.
+Each rule fires **once per session and window**, so one burst costs its points once, not once per request. Server errors (5xx) are never held against the session.
 
 ## Blocking and recovery
 

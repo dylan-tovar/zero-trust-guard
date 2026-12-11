@@ -163,6 +163,53 @@ describe('evaluateRules', () => {
     });
   });
 
+  describe('accountEnumeration', () => {
+    const p: Policy = { ...policy, rules: { ...policy.rules, accountEnumeration: { enabled: true, points: 85, threshold: 12, windowSeconds: 60 } } };
+    /** Session `sid` of user `sub` asks for order `i` and is refused. */
+    const miss = async (sid: string, i: number, sub: string | null = 'user-1', settings: Policy = p) =>
+      (await evaluateRules(event({ sid, sub: sub ?? undefined, path: `/orders/${i}`, status: 404 }), sid, settings, signals, new Date())).find(
+        (f) => f.rule === 'accountEnumeration',
+      );
+    /** Four sessions refused two orders each: 8 for the account, under the threshold. */
+    const spread = async () => {
+      for (let i = 0; i < 8; i += 1) expect(await miss(`s_${i % 4}`, i)).toBeUndefined();
+    };
+
+    it('catches an enumeration spread over sessions that each stay under the session threshold', async () => {
+      await spread();
+      for (let i = 8; i < 11; i += 1) expect(await miss(`s_${i % 4}`, i)).toBeUndefined();
+      expect(await miss('s_3', 11)).toMatchObject({ points: 85, detail: { distinctResources: 12, sessionResources: 3 } });
+    });
+
+    it('fires once per session that takes part', async () => {
+      const fired: string[] = [];
+      for (let i = 0; i < 24; i += 1) if (await miss(`s_${i % 4}`, i)) fired.push(`s_${i % 4}`);
+      expect(fired.sort()).toEqual(['s_0', 's_1', 's_2', 's_3']);
+    });
+
+    it("spares a session of the same account that was refused less than three times: it may be the owner's", async () => {
+      for (let i = 0; i < 12; i += 1) await miss(`s_${i % 4}`, i);
+      expect(await miss('owner', 100)).toBeUndefined();
+      expect(await miss('owner', 101)).toBeUndefined();
+    });
+
+    it('does not add up different accounts', async () => {
+      for (let i = 0; i < 24; i += 1) expect(await miss(`s_${i % 4}`, i, `user-${i % 4}`)).toBeUndefined();
+    });
+
+    it('does nothing for an event without a user, or when disabled', async () => {
+      const off: Policy = { ...p, rules: { ...p.rules, accountEnumeration: { ...p.rules.accountEnumeration, enabled: false } } };
+      for (let i = 0; i < 24; i += 1) {
+        expect(await miss('s_0', i, null)).toBeUndefined();
+        expect(await miss('s_1', i, 'user-1', off)).toBeUndefined();
+      }
+    });
+
+    it('blocks on its own with the default points', () => {
+      expect(100 - DEFAULT_POLICY.rules.accountEnumeration.points).toBeLessThan(DEFAULT_POLICY.thresholds.blockBelow);
+    });
+  });
+
   it('records when the SDK saw the event, so a report can time each stage', async () => {
     const [f] = await run(event({ status: 401, reason: 'replay' }));
     expect(f!.detail.eventTs).toBe('2026-12-05T15:00:01Z');

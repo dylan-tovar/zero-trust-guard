@@ -1,6 +1,6 @@
 /** What the engine's /internal API returns. Dates arrive as ISO strings. Written by hand from apps/risk-engine, not imported. */
 
-export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange', 'rateAbuse'] as const;
+export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange', 'rateAbuse', 'accountEnumeration'] as const;
 export type RuleName = (typeof RULE_NAMES)[number];
 
 export type IncidentAction = 'penalize' | 'block_session' | 'block_ip' | 'restrict_user';

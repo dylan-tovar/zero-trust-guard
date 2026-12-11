@@ -32,9 +32,10 @@ El precio: quien conozca los umbrales puede quedarse por debajo.
 | `enumeration` | 8 rutas distintas responden 403 o 404 en 60 s | 60 |
 | `repeatedFailures` | 8 errores de cliente seguidos, sin ningún éxito entre medio | 25 |
 | `rateAbuse` | Se alcanza el límite de tasa 10 veces en 60 s | 65 |
+| `accountEnumeration` | 12 rutas distintas responden 403 o 404 en 60 s sumando todas las sesiones de un usuario; solo pierden puntos las sesiones con 3 o más propias | 85 |
 | `networkChange` | La sesión cambia de IP o de user agent | 10 |
 
-Cada regla se activa **una vez por ventana**, así que una ráfaga resta sus puntos una sola vez, no una por request. Los errores del servidor (5xx) nunca se le cargan a la sesión.
+Cada regla se activa **una vez por sesión y ventana**, así que una ráfaga resta sus puntos una sola vez, no una por request. Los errores del servidor (5xx) nunca se le cargan a la sesión.
 
 ## Bloqueo y recuperación
 
