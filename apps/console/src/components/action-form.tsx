@@ -83,7 +83,7 @@ export function ActionForm({
   );
 }
 
-function Result({ state }: { state: ActionState }) {
+export function Result({ state }: { state: ActionState }) {
   const { t } = useI18n();
   if (state.error) {
     return (

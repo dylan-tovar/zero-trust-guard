@@ -219,6 +219,9 @@ export const en = {
     whatKind: 'What',
     hours: 'Hours (empty: the rules’ own)',
     value: 'Address or session id',
+    form: { action: 'Action', trust: 'Trust', block: 'Block', value: 'Value', hours: 'Hours (blocks only)', hoursPlaceholder: 'Empty: the rules’ own', add: 'Add', cancel: 'Cancel' },
+    listHeads: { list: 'List', address: 'Address' },
+    footerNote: 'Removing an address scores it like any other from the next event.',
   },
   policies: {
     title: 'Rules',
