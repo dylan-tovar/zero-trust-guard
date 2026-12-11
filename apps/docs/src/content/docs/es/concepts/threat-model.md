@@ -28,6 +28,7 @@ Una API normal pregunta "¿es válido este token?". Zero trust pregunta, en **ca
 | XSS o un dispositivo comprometido | El atacante puede firmar pruebas válidas con la clave de la víctima |
 | Autorización | Cada controlador sigue teniendo que comprobar quién es dueño del recurso |
 | GraphQL, WebSockets y otros transportes que no son HTTP | El guard los deja pasar sin comprobar |
+| Una búsqueda repartida entre muchas cuentas | Las reglas cuentan por sesión y por usuario, nunca entre usuarios. [Medido](/zero-trust-guard/es/results/benchmark/#repartido-entre-sesiones-y-cuentas) |
 | Denegación de servicio por volumen | El request ya llegó a tu servidor. Usa un CDN o un WAF |
 | Un servidor modificado o ya comprometido | El guard se ejecuta dentro de él |
 

@@ -1,12 +1,13 @@
 # purple-bench results
 
-Local test environment, not production. Runs of 2026-12-07 with seed 20261207.
+Local test environment, not production. Seed 20261207. Runs of 2026-12-07 unless a row says otherwise.
 
 | File | What it is |
 | --- | --- |
 | [baseline.md](baseline.md) | Before tuning: the starting policy, tuning scenarios only. |
 | [tuned.md](tuned.md) | After tuning, reserved scenarios included, run once. Holds the before and after table. |
 | [known-false-negative.md](known-false-negative.md) | The slow enumeration, run alone. |
+| [robustness.md](robustness.md) | Later runs (11 December): 300 legitimate users, the enumeration sweep and the distributed enumeration. |
 | [policy-tuned.json](policy-tuned.json) | The policy tried on the tuning scenarios, now the engine's default. `accountEnumeration` was added later and is not part of the runs above. |
 
 ## Read this with the results

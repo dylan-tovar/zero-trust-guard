@@ -37,15 +37,26 @@ El precio: quien conozca los umbrales puede quedarse por debajo.
 
 Cada regla se activa **una vez por sesión y ventana**, así que una ráfaga resta sus puntos una sola vez, no una por request. Los errores del servidor (5xx) nunca se le cargan a la sesión.
 
+## Enumeración repartida entre sesiones
+
+Las demás reglas cuentan por sesión, así que un atacante podía repartir una búsqueda entre varias sesiones y dejar cada una por debajo del umbral. `accountEnumeration` suma las rutas rechazadas de todas las sesiones de un mismo usuario (el `sub` del token).
+
+- Una sesión solo pierde puntos cuando tiene **3 rutas rechazadas propias**. El dueño real de la cuenta, que se cruza con un link roto mientras otro está atacando, no se ve afectado.
+- Los puntos se restan en el **siguiente request rechazado** de la sesión. Una sesión que ya dejó de pedir conserva su puntaje.
+- No suma usuarios **distintos**.
+
+En una instalación existente la regla llega apagada: publica una política desde la consola para activarla.
+
 ## Bloqueo y recuperación
 
-Por debajo de **20** la sesión se bloquea y se revoca. Con los valores por defecto, eso requiere dos señales: por ejemplo, enumeración (60) más fallos repetidos (25) deja 15. Una sola señal solo baja el puntaje.
+Por debajo de **20** la sesión se bloquea y se revoca. Con los valores por defecto, eso suele requerir dos señales: por ejemplo, enumeración (60) más fallos repetidos (25) deja 15. La excepción es `accountEnumeration` (85), que bloquea sola porque ya exige que tanto el usuario como la sesión estén recorriendo identificadores.
 
 Sin señales nuevas, una sesión recupera **5 puntos por minuto**. Una sesión revocada no se recupera; un operador puede liberarla.
 
 ## Lo que se paga
 
 - Un cliente legítimo que reintenta a ciegas contra el límite de tasa termina con la sesión bloqueada.
-- Un atacante lo bastante lento se queda por debajo de los umbrales. Hay un [caso documentado](https://github.com/dylan-tovar/zero-trust-guard/blob/main/docs/bench/known-false-negative.md) (en inglés).
+- Un atacante lo bastante lento se queda por debajo de los umbrales. El [benchmark](/zero-trust-guard/es/results/benchmark/#dónde-se-escapa-un-atacante) muestra dónde.
+- Un atacante que reparte la búsqueda entre varias cuentas, con pocos requests cada una, no se detecta.
 
 Los valores por defecto se calibraron con el [banco de pruebas](https://github.com/dylan-tovar/zero-trust-guard/blob/main/docs/bench/README.md) del proyecto, no con tráfico de producción. Compruébalos contra el tuyo.

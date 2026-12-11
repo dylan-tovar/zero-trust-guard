@@ -8,7 +8,7 @@ Needs Node 24, Docker and [k6](https://grafana.com/docs/k6/latest/set-up/install
 
 ```bash
 pnpm install && pnpm build
-pnpm up                 # Redis and PostgreSQL
+pnpm run up             # Redis and PostgreSQL
 pnpm bench run          # report.json and report.md under bench-results/
 ```
 
@@ -26,7 +26,7 @@ Ports 3100 and 4100 must be free: the bench starts its own demo API and risk eng
 
 `pnpm bench memory` is a separate pass or fail check: one user who keeps logging in again ends up restricted, and three bad users do not lock out the seven who share their address.
 
-`BENCH_DATABASE_URL` and `BENCH_REDIS_URL` override the `pnpm up` defaults.
+`BENCH_DATABASE_URL` and `BENCH_REDIS_URL` override the `pnpm run up` defaults.
 
 With Docker only (no Node or k6 on the machine):
 

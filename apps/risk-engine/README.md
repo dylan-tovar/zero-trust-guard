@@ -23,7 +23,7 @@ Every session starts at 100 and loses points through six rules. Each rule fires 
 | `repeatedFailures` | A run of 4xx answers with no success in between | −25 | 8 in a row, 60 s |
 | `networkChange` | The session's IP or user agent changed | −10 | 1 change, 300 s |
 | `rateAbuse` | The SDK keeps answering 429 to the session | −65 | 10 answers, 60 s |
-| `accountEnumeration` | 403 or 404 on different resources, added up over all sessions of one user. Only sessions with at least 3 of their own lose points | −85 | 12 distinct paths, 60 s |
+| `accountEnumeration` | 403 or 404 on different resources, added up over all sessions of one user. Only sessions with at least 3 of their own lose points, on their next refused request | −85 | 12 distinct paths, 60 s |
 
 - **Score for the SDK.** The engine writes `score:sid:{sid}` (TTL renewed while the session is active). A session with no key is at 100, as long as `engine:heartbeat` is alive. Each route asks for its own minimum, so a session at 50 can read but not transfer.
 - **Block.** Below `blockBelow` (20) the engine writes `block:sid:{sid}` (lasting the refresh token's lifetime) and marks the session revoked in PostgreSQL. The SDK sees it on the next request. A revoked session never recovers, not even by a direct database update.
@@ -63,7 +63,7 @@ Every write carries `operator` (1-64 characters) and `reason` (1-500) in its JSO
 ## Run it
 
 ```bash
-pnpm up                                          # Redis and Postgres (from the repo root)
+pnpm run up                                      # Redis and Postgres (from the repo root)
 export DATABASE_URL=postgresql://ztg:ztg-dev-only@localhost:5432/ztg
 export ENGINE_KEY=a-local-development-key
 pnpm --filter risk-engine build
@@ -105,5 +105,5 @@ Records written after the last copy are covered by the chain but not yet by the 
 
 ```bash
 pnpm --filter risk-engine test:unit     # no services needed
-pnpm --filter risk-engine test:int      # needs Redis and Postgres (`pnpm up`); each file uses its own database and key prefix
+pnpm --filter risk-engine test:int      # needs Redis and Postgres (`pnpm run up`); each file uses its own database and key prefix
 ```

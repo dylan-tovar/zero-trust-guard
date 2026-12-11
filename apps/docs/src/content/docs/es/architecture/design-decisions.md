@@ -11,6 +11,7 @@ El registro completo, con fechas, está en [DECISIONS.md](https://github.com/dyl
 | --- | --- |
 | Los tokens se atan con DPoP, no con mTLS | No hay certificados que administrar ni cambios en el proxy. [Comparación](/zero-trust-guard/es/concepts/dpop/#por-qué-dpop-y-no-mtls) |
 | El puntaje usa reglas fijas, no machine learning | No hay tráfico de producción con qué entrenar, y un bloqueo tiene que poder explicarse. [Detalle](/zero-trust-guard/es/concepts/trust-score/#por-qué-reglas-y-no-machine-learning) |
+| La enumeración también se cuenta por usuario, pero se castiga por sesión | Repartir la búsqueda entre sesiones ya no la esconde, y el dueño real de la cuenta no queda afuera. [Detalle](/zero-trust-guard/es/concepts/trust-score/#enumeración-repartida-entre-sesiones) |
 | Los límites usan ventanas fijas, no deslizantes | Un solo contador mantiene chico el script que corre en cada request; el límite frena abusos, no cobra consumo. [Detalle](/zero-trust-guard/es/concepts/rate-limits-and-blocks/#por-qué-una-ventana-fija) |
 | `@Public()` omite las credenciales, no la protección | Un endpoint de login no necesita token, pero sí límites y bloqueos |
 | Un token atado enviado como `Bearer` se rechaza | Aceptarlo permitiría saltarse la atadura |

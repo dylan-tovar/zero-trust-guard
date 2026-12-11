@@ -7,7 +7,7 @@
 A stolen Bearer token works from anywhere, and a valid signature says nothing about someone walking through other people's records. Zero-Trust Guard is a NestJS guard plus a risk engine that rejects the first and blocks the second.
 
 - **Proof of possession** ([DPoP](https://www.rfc-editor.org/rfc/rfc9449)): a copied token or a replayed request gets `401`.
-- **Behaviour scoring:** enumeration, bursts and repeated failures cost trust points until the session is blocked.
+- **Behaviour scoring:** enumeration (even split over several sessions of one user), bursts and repeated failures cost trust points until the session is blocked.
 - **Gradual adoption:** `observe` rejects nothing, then `rate-limit`, then `full`.
 
 > **Status:** early stage (0.x), maintained by one person, and not externally audited. Read [what it does not do](#what-it-does-not-do) and the [security policy](SECURITY.md) before relying on it in production.
@@ -280,12 +280,13 @@ Measured with [`purple-bench`](packages/purple-bench/README.md) on a laptop (App
 | --- | --- | --- |
 | Replay and stolen-token rejection | 100 % | **100 %** (40/40) |
 | Burst and enumeration detection, reserved scenarios | ≥ 90 % | **100 %** (20/20) |
-| Legitimate users affected | < 1 % | **0 %** (0/30) |
+| Legitimate users affected | < 1 % | **0 %** (0/300) |
 | Latency added by the guard, p95 | < 15 ms | **2.05 ms** |
 | Time to block, p95 | < 2 s | **5.0 s, goal missed** |
 
 - **Why the miss:** a slower enumeration with valid reads mixed in takes longer to cross the thresholds. It was left as measured, because tuning against a reserved scenario would make the result meaningless.
-- **Known false negative:** an enumeration paced 10 seconds apart, with valid reads, [escapes detection](docs/bench/known-false-negative.md).
+- **Known false negatives:** an enumeration paced 7 seconds or more apart with valid reads mixed in, and one spread over four or more different accounts, [escape detection](docs/bench/robustness.md).
+- Legitimate users were measured on 11 December 2026; the other rows on 7 December.
 
 Full report and method: [docs/bench](docs/bench/README.md). Run it yourself with `docker compose run --rm --build bench`.
 

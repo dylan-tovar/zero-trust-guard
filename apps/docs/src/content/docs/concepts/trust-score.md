@@ -37,15 +37,26 @@ The price: someone who knows the thresholds can stay under them.
 
 Each rule fires **once per session and window**, so one burst costs its points once, not once per request. Server errors (5xx) are never held against the session.
 
+## Enumeration across sessions
+
+Every other rule counts per session, so an attacker could split one search over several sessions and keep each under the threshold. `accountEnumeration` adds up the refused paths of all sessions of the same user (the token's `sub`).
+
+- A session only loses points once it has **3 refused paths of its own**. The real owner of the account, who runs into one dead link while someone else is attacking, is left alone.
+- The points are taken on the session's **next refused request**. A session that already stopped asking keeps its score.
+- It does not add up **different** users.
+
+On an existing installation the rule arrives switched off: publish a policy from the console to turn it on.
+
 ## Blocking and recovery
 
-Below **20** the session is blocked and revoked. With the defaults, that takes two signals: for example enumeration (60) plus repeated failures (25) leaves 15. A single signal only lowers the score.
+Below **20** the session is blocked and revoked. With the defaults, that usually takes two signals: for example enumeration (60) plus repeated failures (25) leaves 15. The exception is `accountEnumeration` (85), which blocks on its own because it already needs both the user and the session to be walking identifiers.
 
 Without new signals a session recovers **5 points per minute**. A revoked session does not recover; an operator can release it.
 
 ## The trade-offs
 
 - A legitimate client that retries blindly into the rate limit gets its session blocked.
-- An attacker slow enough stays under the thresholds. There is a [documented case](https://github.com/dylan-tovar/zero-trust-guard/blob/main/docs/bench/known-false-negative.md).
+- An attacker slow enough stays under the thresholds. The [benchmark](/zero-trust-guard/results/benchmark/#where-an-attacker-escapes) shows where.
+- An attacker who spreads a search over several accounts, a few requests each, is not caught.
 
 The defaults were calibrated with the project's own [test bench](https://github.com/dylan-tovar/zero-trust-guard/blob/main/docs/bench/README.md), not with production traffic. Check them against yours.

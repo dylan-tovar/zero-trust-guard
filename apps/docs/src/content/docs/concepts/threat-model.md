@@ -28,6 +28,7 @@ A normal API asks "is this token valid?". Zero trust asks, on **every request**,
 | XSS or a compromised device | The attacker can sign valid proofs with the victim's key |
 | Authorization | Each controller must still check who owns the resource |
 | GraphQL, WebSockets and other non-HTTP transports | The guard lets them through unchecked |
+| A search spread over many accounts | Rules count per session and per user, never across users. [Measured](/zero-trust-guard/results/benchmark/#split-across-sessions-and-accounts) |
 | Volumetric denial of service | The request has already reached your server. Use a CDN or WAF |
 | A modified or already compromised server | The guard runs inside it |
 
