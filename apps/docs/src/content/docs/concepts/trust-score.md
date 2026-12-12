@@ -45,7 +45,7 @@ Each rule fires **once per session and window**, so one burst costs its points o
 
 ## Privilege probing
 
-A 403 on an admin route says more than a 404 on any path: the session asked for something protected. `privilegeProbing` fires when **3 different resources of routes marked sensitive** (`@MinTrustScore`) answer 403 within 60 s, and takes 40 points. On its own that lowers the score without blocking; together with `enumeration` or `repeatedFailures` it does.
+A 403 on an admin route says more than a 404 on any path: the session asked for something protected. `privilegeProbing` fires when **3 different resources of routes marked sensitive** (`@MinTrustScore`) answer 403 within 60 s, and takes 40 points. On its own that lowers the score to 60 without blocking. Together with `enumeration` (60) or `replay` (50) it blocks; with `repeatedFailures` (25) alone it leaves 35, which does not.
 
 - It only counts 403s that **your application** returns. A refusal the SDK made, such as a low score, has a reason of its own and is not counted twice.
 - A 401 is not counted: that is a failed sign-in, not a probe for privileges.

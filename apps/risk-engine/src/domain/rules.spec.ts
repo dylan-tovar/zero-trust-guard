@@ -297,6 +297,15 @@ describe('evaluateRules', () => {
       const { points } = DEFAULT_POLICY.rules.privilegeProbing;
       expect(100 - points).toBeGreaterThanOrEqual(DEFAULT_POLICY.thresholds.blockBelow);
     });
+
+    // The docs promise these numbers: enumeration or replay with it blocks, repeated failures alone does not.
+    it('blocks together with enumeration or replay, and not with repeated failures alone', () => {
+      const { rules, thresholds } = DEFAULT_POLICY;
+      const left = (other: keyof typeof rules) => 100 - rules.privilegeProbing.points - rules[other].points;
+      expect(left('enumeration')).toBeLessThan(thresholds.blockBelow);
+      expect(left('replay')).toBeLessThan(thresholds.blockBelow);
+      expect(left('repeatedFailures')).toBeGreaterThanOrEqual(thresholds.blockBelow);
+    });
   });
 
   it('records when the SDK saw the event, so a report can time each stage', async () => {

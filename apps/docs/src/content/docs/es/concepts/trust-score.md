@@ -45,7 +45,7 @@ Cada regla se activa **una vez por sesión y ventana**, así que una ráfaga res
 
 ## Sondeo de privilegios
 
-Un 403 en una ruta de administración dice más que un 404 en cualquier ruta: la sesión pidió algo protegido. `privilegeProbing` se activa cuando **3 recursos distintos de rutas marcadas como sensibles** (`@MinTrustScore`) responden 403 en 60 s, y quita 40 puntos. Por sí sola baja el puntaje sin bloquear; junto con `enumeration` o `repeatedFailures` sí bloquea.
+Un 403 en una ruta de administración dice más que un 404 en cualquier ruta: la sesión pidió algo protegido. `privilegeProbing` se activa cuando **3 recursos distintos de rutas marcadas como sensibles** (`@MinTrustScore`) responden 403 en 60 s, y quita 40 puntos. Por sí sola baja el puntaje a 60 sin bloquear. Junto con `enumeration` (60) o `replay` (50) bloquea; con `repeatedFailures` (25) solo deja 35, que no bloquea.
 
 - Solo cuenta los 403 que devuelve **su aplicación**. Un rechazo del SDK, como un puntaje bajo, tiene su propio motivo y no se cuenta dos veces.
 - Un 401 no cuenta: es un inicio de sesión fallido, no un sondeo de privilegios.
