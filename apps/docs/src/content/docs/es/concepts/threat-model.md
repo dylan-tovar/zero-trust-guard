@@ -13,6 +13,8 @@ Una API normal pregunta "¿es válido este token?". Zero trust pregunta, en **ca
 
 ## Qué cubre
 
+Para las dos categorías del OWASP Top 10 a las que responde, A01 y A07, vea [Cobertura OWASP](/zero-trust-guard/es/concepts/owasp-coverage/).
+
 | Ataque | Defensa | Necesita |
 | --- | --- | --- |
 | Un access token robado y usado desde otra máquina | El token está atado a una clave que el ladrón no tiene ([DPoP](/zero-trust-guard/es/concepts/dpop/)) | Modo `full` |

@@ -13,6 +13,8 @@ A normal API asks "is this token valid?". Zero trust asks, on **every request**,
 
 ## What it addresses
 
+For the two OWASP Top 10 categories it speaks to, A01 and A07, see [OWASP coverage](/zero-trust-guard/concepts/owasp-coverage/).
+
 | Attack | Defence | Needs |
 | --- | --- | --- |
 | A stolen access token used from another machine | The token is bound to a key the thief does not have ([DPoP](/zero-trust-guard/concepts/dpop/)) | `full` mode |
