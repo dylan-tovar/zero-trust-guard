@@ -6,13 +6,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { validateOptions } from './config/validate-options';
 import type { Decision, PipelineRequest, ValidationPipeline } from './domain/pipeline';
 import type { RoutePolicy } from './domain/route-policy';
-import { MinTrustScore, Public } from './nest/decorators';
+import { LoginRoute, MinTrustScore, Public } from './nest/decorators';
 import type { EventSink } from './ports/event-sink';
 import { ZeroTrustGuard } from './zero-trust.guard';
 
 class Ctrl {
   @MinTrustScore(70) sensitive() {}
   @Public() open() {}
+  @LoginRoute({ account: (req) => (req.body as { email?: string } | undefined)?.email }) login() {}
+  @LoginRoute({ account: () => { throw new Error('boom'); } }) brokenLogin() {}
   plain() {}
 }
 
@@ -97,6 +99,42 @@ describe('ZeroTrustGuard', () => {
       expect(event).toMatchObject({ path: '/api/transfers', decision: d.outcome, route_kind: 'low-risk' });
       expect(JSON.stringify(event)).not.toMatch(/secret|tok|proof/);
     }
+  });
+
+  describe('login routes', () => {
+    const emitted = async (handler: () => void, req: Record<string, unknown> = {}) => {
+      const { guard, emit, run, ctx } = setup();
+      await guard.canActivate(ctx(handler, { originalUrl: '/auth/login', ...req }));
+      return { event: emit.mock.calls[0]![0], policy: run.mock.calls[0]![1] };
+    };
+
+    it('runs as a public route and marks the event, with a hash of the account instead of the account', async () => {
+      const { event, policy } = await emitted(Ctrl.prototype.login, { body: { email: 'Ana@Example.com ' } });
+      expect(policy).toEqual({ kind: 'public', minScore: 0 });
+      expect(event.login).toBe(true);
+      expect(event.account).toMatch(/^[0-9a-f]{16}$/);
+      expect(JSON.stringify(event)).not.toMatch(/ana@example/i);
+    });
+
+    it('gives the same hash for the same account however it is written', async () => {
+      const a = await emitted(Ctrl.prototype.login, { body: { email: 'Ana@Example.com ' } });
+      const b = await emitted(Ctrl.prototype.login, { body: { email: 'ana@example.com' } });
+      expect(a.event.account).toBe(b.event.account);
+    });
+
+    it('still reports the login without an account when there is none, or the extractor fails', async () => {
+      expect((await emitted(Ctrl.prototype.login, { body: {} })).event).toMatchObject({ login: true });
+      expect((await emitted(Ctrl.prototype.login, { body: {} })).event).not.toHaveProperty('account');
+      const broken = await emitted(Ctrl.prototype.brokenLogin);
+      expect(broken.event.login).toBe(true);
+      expect(broken.event).not.toHaveProperty('account');
+    });
+
+    it('leaves ordinary routes without login fields', async () => {
+      const { event } = await emitted(Ctrl.prototype.plain);
+      expect(event).not.toHaveProperty('login');
+      expect(event).not.toHaveProperty('account');
+    });
   });
 
   describe('resource', () => {

@@ -28,6 +28,10 @@ export interface GuardEventRecord {
   readonly sub?: string;
   readonly ip?: string;
   readonly route_kind: 'public' | 'sensitive' | 'low-risk';
+  /** True on a route marked `@LoginRoute()`: the request is a sign-in attempt, whose outcome is the status. */
+  readonly login?: true;
+  /** Opaque hash of who tried to sign in, from `@LoginRoute({ account })`. Never the account itself. */
+  readonly account?: string;
   /** Unique per request. Lets the risk engine drop an event that arrives twice. */
   readonly eventId?: string;
   /**

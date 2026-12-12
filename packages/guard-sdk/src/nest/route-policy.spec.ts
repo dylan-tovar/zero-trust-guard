@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
-import { Public, MinTrustScore } from './decorators';
+import { Public, MinTrustScore, LoginRoute } from './decorators';
 import { resolveRoutePolicy } from './route-policy';
 
 class Ctrl {
@@ -9,6 +9,8 @@ class Ctrl {
   @Public()
   open() {}
   plain() {}
+  @LoginRoute()
+  login() {}
   @MinTrustScore(0)
   zero() {}
 }
@@ -24,6 +26,9 @@ const get = (k: keyof Ctrl) => resolveRoutePolicy((key, targets) => {
 describe('resolveRoutePolicy', () => {
   it('sensitive = @MinTrustScore(n>0)', () => {
     expect(get('sensitive')).toEqual({ kind: 'sensitive', minScore: 70 });
+  });
+  it('@LoginRoute needs no credentials: the route is public', () => {
+    expect(get('login')).toEqual({ kind: 'public', minScore: 0 });
   });
   it('@Public marks the route public', () => {
     expect(get('open')).toEqual({ kind: 'public', minScore: 0 });

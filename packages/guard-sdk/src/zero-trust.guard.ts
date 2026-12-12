@@ -6,8 +6,9 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Reflector } from '@nestjs/core';
+import { LOGIN_KEY, type LoginRouteOptions } from './nest/decorators';
 import { ZERO_TRUST_OPTIONS, type ResolvedOptions, type ZeroTrustRequest } from './config/options';
 import type { Decision, ValidationPipeline } from './domain/pipeline';
 import { REASON_STATUS, toErrorBody } from './domain/reasons';
@@ -21,6 +22,8 @@ import { SDK_VERSION } from './version';
 interface HttpRequestLike {
   method: string;
   originalUrl?: string;
+  /** Present when the app parses bodies; only a login route's account extractor reads it. */
+  body?: unknown;
   url?: string;
   ip?: string;
   headers: Record<string, string | string[] | undefined>;
@@ -98,6 +101,9 @@ export class ZeroTrustGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
+    const login = this.reflector.getAllAndOverride<LoginRouteOptions | undefined>(LOGIN_KEY, [context.getHandler(), context.getClass()]);
+    const account = login ? this.accountOf(login, req, zt) : undefined;
+
     let decision: Decision;
     try {
       decision = await this.pipeline.run(
@@ -118,7 +124,7 @@ export class ZeroTrustGuard implements CanActivate {
       throw error;
     }
 
-    this.report(decision, req, res, path, policy, startedAt);
+    this.report(decision, req, res, path, policy, startedAt, login !== undefined, account);
 
     if (decision.outcome === 'allow') return true;
     const reason = decision.reason!;
@@ -131,7 +137,7 @@ export class ZeroTrustGuard implements CanActivate {
    * out as the response closes, so it carries the status the client really got (a handler's own 404 included)
    * and the total time. Anywhere else it goes out right away, without those two fields.
    */
-  private report(decision: Decision, req: HttpRequestLike, res: HttpResponseLike, path: string, policy: RoutePolicy, startedAt: number): void {
+  private report(decision: Decision, req: HttpRequestLike, res: HttpResponseLike, path: string, policy: RoutePolicy, startedAt: number, login = false, account?: string): void {
     const userAgent = req.headers['user-agent'];
     const resource = resourceOf(path, req.originalUrl ?? req.url ?? '');
     const route = req.route?.path ?? req.routeOptions?.url;
@@ -152,6 +158,8 @@ export class ZeroTrustGuard implements CanActivate {
       route_kind: policy.kind,
       auth_scheme: authScheme(req.headers['authorization']),
       ...(typeof route === 'string' && { route }),
+      ...(login && { login: true as const }),
+      ...(account !== undefined && { account }),
       ...(resource !== undefined && { resource }),
       ...(typeof userAgent === 'string' && { userAgent: userAgent.slice(0, 256) }),
       ...(decision.jkt !== undefined && { jkt: decision.jkt }),
@@ -171,6 +179,20 @@ export class ZeroTrustGuard implements CanActivate {
     // A client that left while the guard was working has already closed the response: waiting for the event would lose the record.
     if (response.destroyed === true || response.closed === true) sendFinal();
     else response.once('close', sendFinal);
+  }
+
+  /** The account of a login attempt as an opaque hash. An extractor that fails must never fail the request. */
+  private accountOf(login: LoginRouteOptions, req: HttpRequestLike, zt: ZeroTrustRequest): string | undefined {
+    try {
+      const raw = login.account?.({ ...zt, body: req.body });
+      if (typeof raw !== 'string') return undefined;
+      const normalized = raw.trim().toLowerCase();
+      if (normalized.length === 0 || normalized.length > 512) return undefined;
+      return createHash('sha256').update(`account:${normalized}`).digest('hex').slice(0, 16);
+    } catch {
+      this.logger.warn('the login account extractor failed');
+      return undefined;
+    }
   }
 
   private send(record: GuardEventRecord): void {
