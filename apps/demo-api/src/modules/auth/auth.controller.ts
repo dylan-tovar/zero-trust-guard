@@ -1,5 +1,5 @@
 import { Body, Controller, Headers, HttpCode, Post } from '@nestjs/common';
-import { Public } from '@dylantovar/zero-trust-guard';
+import { LoginRoute, Public } from '@dylantovar/zero-trust-guard';
 import { AuthService, type TokenResponse } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshDto } from './dto/refresh.dto.js';
@@ -10,6 +10,8 @@ import { RefreshDto } from './dto/refresh.dto.js';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  // The SDK reports each attempt with a hash of the email, so the engine can spot one address trying many accounts.
+  @LoginRoute({ account: (req) => (req.body as { email?: unknown } | undefined)?.email as string | undefined })
   @Post('login')
   @HttpCode(200)
   login(@Body() dto: LoginDto, @Headers('dpop') proof?: string): Promise<TokenResponse> {

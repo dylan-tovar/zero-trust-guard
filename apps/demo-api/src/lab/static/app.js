@@ -22,7 +22,7 @@ function element(tag, className, text) {
 
 function renderResult({ status, reason, why, method, path, count }) {
   const row = element('div', 'result');
-  const refused = why !== 'ok' && why !== 'app' && why !== 'notFound';
+  const refused = why !== 'ok' && why !== 'app' && why !== 'notFound' && why !== 'wrongLogin';
   const label = refused ? t.refused : why === 'ok' ? t.allowed : t.passedGuard;
   const details = element('details');
   details.append(element('summary', '', t.details), element('code', '', `${method} ${path} → ${status} ${reason}${count > 1 ? ` (×${count})` : ''}`));
@@ -102,10 +102,11 @@ async function showDrop(step, from) {
 function record(step, method, path, response) {
   const reason = String(response.body.reason ?? '');
   let why = response.status < 400 ? 'ok' : reason in t.why ? reason : 'unknown';
+  if (why === 'unknown' && path === '/auth/login' && response.status === 401) why = 'wrongLogin';
   if (why === 'unknown' && ![0, 401, 403, 429, 503].includes(response.status)) why = path.startsWith('/orders') ? 'notFound' : path === '/transfers' ? 'app' : 'unknown';
   const last = step.results.at(-1);
-  // Forty similar order lookups read as one line with a count.
-  if (last && last.why === why && path.startsWith('/orders')) Object.assign(last, { path, status: response.status, reason, count: last.count + 1 });
+  // Forty similar order lookups, or a dozen guessed sign-ins, read as one line with a count.
+  if (last && last.why === why && (path.startsWith('/orders') || path === '/auth/login')) Object.assign(last, { path, status: response.status, reason, count: last.count + 1 });
   else step.results.push({ method, path, status: response.status, reason, why, count: 1 });
   renderStory();
   return why;
@@ -157,6 +158,18 @@ const steps = {
   async transfer(step) {
     const body = { fromAccountId: crypto.randomUUID(), toAccountId: crypto.randomUUID(), amountCents: 100 };
     await send(step, session.client, 'POST', '/transfers', { token: session.token, body });
+  },
+  /** An attacker with no session: one address, one wrong password, many different accounts. */
+  async spray(step) {
+    const attacker = await createLabClient({ origin: location.origin });
+    for (let i = 1; i <= 15; i++) {
+      const email = `guess${String(i).padStart(2, '0')}@demo.test`;
+      const why = await send(step, attacker, 'POST', '/auth/login', { body: { email, password: 'password123' } });
+      if (why === 'blocked') state = { score: 0, ipBlocked: true };
+      if (['blocked', 'rate_limited'].includes(why)) break;
+      await pause(150);
+    }
+    renderTrust();
   },
   async enumerate(step) {
     const from = state?.score ?? 100;
