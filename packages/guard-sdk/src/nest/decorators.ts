@@ -30,6 +30,7 @@ export interface LoginRouteOptions {
 /**
  * Marks the route that checks credentials. It needs no token, like `@Public()`, and the SDK reports each attempt
  * so the risk engine can spot one address trying many accounts, or many addresses trying one account.
- * The attempt failed when the response is a 4xx; the SDK does not need to know why.
+ * The risk engine counts an attempt as failed when the application answers with a 4xx, except a timeout (408), a rate
+ * limit (429) and a client that left before the answer (499); the SDK does not need to know why.
  */
 export const LoginRoute = (options: LoginRouteOptions = {}): MethodDecorator & ClassDecorator => SetMetadata(LOGIN_KEY, options);
