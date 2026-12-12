@@ -55,6 +55,17 @@ describe('evaluateLogin: spraying', () => {
     expect(await run(attempt('a1'))).toBeNull();
   });
 
+  it('does not count a sign-in that never got an answer: a client that left (499) or a timeout (408)', async () => {
+    // A stalled backend makes every client behind one address give up; that says nothing about the credentials.
+    for (let i = 1; i <= 10; i += 1) {
+      expect(await run(attempt(`left${i}`, { status: 499 }))).toBeNull();
+      expect(await run(attempt(`late${i}`, { status: 408 }))).toBeNull();
+    }
+    // The same address still gets caught once real refusals arrive: nothing above used up its window.
+    for (let i = 1; i <= 4; i += 1) expect(await run(attempt(`real${i}`))).toBeNull();
+    expect(await run(attempt('real5'))).toMatchObject({ rule: 'loginSpray' });
+  });
+
   it('ignores what is not a login with an address and an account', async () => {
     for (let i = 1; i <= 10; i += 1) {
       expect(await run(attempt(`a${i}`, { login: undefined }))).toBeNull();

@@ -76,7 +76,7 @@ On an existing installation the rule arrives switched off: publish a policy from
 
 A sign-in has no session, so it has no score to lower. Mark the route that checks credentials with `@LoginRoute({ account: (req) => req.body?.email })` instead of `@Public()`: it still needs no token, and the SDK reports each attempt with a hash of the account, never the account itself.
 
-When **10 different accounts** fail to sign in from one address within 60 s (`loginSprayAccounts`, `loginSprayWindowSeconds`), the engine blocks the **address** for `ipBlockSeconds` and records why. An attempt counts as failed when the application answers with a 4xx. A 429 and the SDK's own refusals do not count, and an address on the allowlist is never blocked. Set `loginSprayAccounts` to `0` to switch it off; a policy stored before this check starts with it off.
+When **10 different accounts** fail to sign in from one address within 60 s (`loginSprayAccounts`, `loginSprayWindowSeconds`), the engine blocks the **address** for `ipBlockSeconds` and records why. An attempt counts as failed when the application answers with a 4xx. A 408, a 429, a 499 (the client left before the answer) and the SDK's own refusals do not count, so a stalled backend never blocks the clients that gave up on it, and an address on the allowlist is never blocked. Set `loginSprayAccounts` to `0` to switch it off; a policy stored before this check starts with it off.
 
 It never blocks an **account**. Failing on purpose would then let an attacker lock their victims out.
 

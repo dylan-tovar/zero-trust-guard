@@ -21,12 +21,16 @@ export interface LoginStuffing {
 
 export type LoginFinding = LoginSpray | LoginStuffing;
 
+/** Statuses that say nothing about the credentials: a timeout, a rate limit, and a client that left before the answer (nginx's 499). */
+const NOT_A_REFUSAL = new Set([408, 429, 499]);
+
 /**
- * A sign-in the application refused. A rate limit (429) and a refusal the SDK made itself (it sets a reason, such
- * as `blocked`) say nothing about the credentials, so they do not count.
+ * A sign-in the application refused. A refusal the SDK made itself (it sets a reason, such as `blocked`) and the
+ * statuses above do not count: when the backend stalls, every client behind one address gives up, and none of
+ * them was refused.
  */
 const isFailedAttempt = (e: GuardEvent): boolean =>
-  e.login === true && e.status >= 400 && e.status < 500 && e.status !== 429 && e.reason === undefined;
+  e.login === true && e.status >= 400 && e.status < 500 && !NOT_A_REFUSAL.has(e.status) && e.reason === undefined;
 
 /** The key a finding's once-per-window claim was taken under: the address, or the account. */
 const claimedBy = (found: LoginFinding): string => (found.rule === 'loginSpray' ? `ip:${found.ip}` : `acct:${found.account}`);
