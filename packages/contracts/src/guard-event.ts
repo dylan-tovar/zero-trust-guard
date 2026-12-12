@@ -16,6 +16,8 @@ export interface GuardEvent {
   readonly ts: string;
   /** Session; absent when the request did not pass authentication. */
   readonly sid?: string;
+  /** The user of the session, when the SDK verified the token. */
+  readonly sub?: string;
   readonly ip?: string;
   readonly userAgent?: string;
   readonly method: string;
@@ -25,6 +27,12 @@ export interface GuardEvent {
   readonly path: string;
   /** Opaque hash of the path and the sorted query, only when the request had a query. Never the query itself. */
   readonly resource?: string;
+  /** The request went to a route the application marked sensitive (`@MinTrustScore`). */
+  readonly sensitive?: boolean;
+  /** The request was a sign-in attempt (`@LoginRoute()`); the status says whether it failed. */
+  readonly login?: boolean;
+  /** Opaque hash of who tried to sign in. Never the account itself. */
+  readonly account?: string;
   /** The status the client received. */
   readonly status: number;
   /** The SDK's reason code, e.g. `replay`. */
