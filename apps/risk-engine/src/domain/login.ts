@@ -1,6 +1,6 @@
 import type { GuardEvent } from './event.js';
 import type { Policy } from './policy.js';
-import type { RuleSignals } from './rules.js';
+import { CLIENT_GAVE_UP, type RuleSignals } from './rules.js';
 
 /** One address trying many accounts: the signature of password spraying. */
 export interface LoginSpray {
@@ -21,8 +21,8 @@ export interface LoginStuffing {
 
 export type LoginFinding = LoginSpray | LoginStuffing;
 
-/** Statuses that say nothing about the credentials: a timeout, a rate limit, and a client that left before the answer (nginx's 499). */
-const NOT_A_REFUSAL = new Set([408, 429, 499]);
+/** Statuses that say nothing about the credentials: a client that gave up (a timeout, or nginx's 499) and a rate limit. */
+const NOT_A_REFUSAL: ReadonlySet<number> = new Set([...CLIENT_GAVE_UP, 429]);
 
 /**
  * A sign-in the application refused. A refusal the SDK made itself (it sets a reason, such as `blocked`) and the

@@ -22,7 +22,7 @@ Every session starts at 100 and loses points through eight rules. Each rule fire
 | --- | --- | --- | --- |
 | `replay` | The SDK rejected a reused proof (`reason: replay`) | −50 | 1 event, 60 s |
 | `enumeration` | 403 or 404 on different resources | −60 | 8 distinct paths, 60 s |
-| `repeatedFailures` | A run of 4xx answers with no success in between | −25 | 8 in a row, 60 s |
+| `repeatedFailures` | A run of 4xx answers with no success in between. A 408 or 499 (the client gave up) counts as neither | −25 | 8 in a row, 60 s |
 | `networkChange` | The session's IP or user agent changed | −10 | 1 change, 300 s |
 | `rateAbuse` | The SDK keeps answering 429 to the session | −65 | 10 answers, 60 s |
 | `privilegeProbing` | The application answers 403 on different resources of routes marked sensitive (`@MinTrustScore`). A refusal the SDK made, such as a low score, does not count | −40 | 3 distinct paths, 60 s |

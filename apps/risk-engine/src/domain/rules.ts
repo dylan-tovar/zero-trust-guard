@@ -33,7 +33,13 @@ export interface Firing {
   readonly detail: Readonly<Record<string, unknown>>;
 }
 
-const isClientError = (status: number) => status >= 400 && status < 500;
+/**
+ * Statuses that say the client gave up, not that it was refused: a timeout, and nginx's 499 for a client that left
+ * before the answer. A stalled backend produces them for everyone, so no rule may hold them against a session.
+ */
+export const CLIENT_GAVE_UP: ReadonlySet<number> = new Set([408, 499]);
+
+const isClientError = (status: number) => status >= 400 && status < 500 && !CLIENT_GAVE_UP.has(status);
 const isSuccess = (status: number) => status >= 200 && status < 300;
 const isRefusedResource = (status: number) => status === 403 || status === 404;
 
@@ -104,7 +110,7 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
     }
   }
 
-  // A run of client errors with no success in between. Server errors are not the session's doing.
+  // A run of client errors with no success in between. Server errors and a client that gave up are not the session's doing.
   if (rules.repeatedFailures.enabled && (isClientError(event.status) || event.status < 400)) {
     const run = await signals.streak(sid, isClientError(event.status), rules.repeatedFailures.windowSeconds);
     if (run >= rules.repeatedFailures.threshold) await fire('repeatedFailures', { consecutiveErrors: run });

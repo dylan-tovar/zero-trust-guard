@@ -30,7 +30,7 @@ El precio: quien conozca los umbrales puede quedarse por debajo.
 | --- | --- | --- |
 | `replay` | Se reutiliza una prueba | 50 |
 | `enumeration` | 8 recursos distintos responden 403 o 404 en 60 s | 60 |
-| `repeatedFailures` | 8 errores de cliente seguidos, sin ningún éxito entre medio | 25 |
+| `repeatedFailures` | 8 errores de cliente seguidos, sin ningún éxito entre medio. Un cliente que se rindió (408, 499) no cuenta ni corta la racha | 25 |
 | `rateAbuse` | Se alcanza el límite de tasa 10 veces en 60 s | 65 |
 | `accountEnumeration` | 12 recursos distintos responden 403 o 404 en 60 s sumando todas las sesiones de un usuario; solo pierden puntos las sesiones con 3 o más propias | 85 |
 | `privilegeProbing` | 3 recursos distintos de rutas sensibles responden 403 en 60 s | 40 |

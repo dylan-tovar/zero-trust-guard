@@ -30,7 +30,7 @@ The price: someone who knows the thresholds can stay under them.
 | --- | --- | --- |
 | `replay` | A proof is reused | 50 |
 | `enumeration` | 8 different resources answer 403 or 404 within 60 s | 60 |
-| `repeatedFailures` | 8 client errors in a row, with no success between | 25 |
+| `repeatedFailures` | 8 client errors in a row, with no success between. A client that gave up (408, 499) counts as neither | 25 |
 | `rateAbuse` | The rate limit is hit 10 times within 60 s | 65 |
 | `accountEnumeration` | 12 different resources answer 403 or 404 within 60 s across all sessions of one user; only sessions with 3 or more of their own lose points | 85 |
 | `privilegeProbing` | 3 different resources of sensitive routes answer 403 within 60 s | 40 |

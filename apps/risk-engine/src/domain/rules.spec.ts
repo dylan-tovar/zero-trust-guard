@@ -118,6 +118,19 @@ describe('evaluateRules', () => {
     });
   });
 
+  describe('repeatedFailures and a client that gave up', () => {
+    // A 499 (the client left before the answer) and a 408 are not the session being refused.
+    it('does not count a client that left or timed out, and does not let it break the run', async () => {
+      for (let i = 0; i < 20; i += 1) {
+        expect(await run(event({ status: 499 }))).toEqual([]);
+        expect(await run(event({ status: 408 }))).toEqual([]);
+      }
+      for (let i = 0; i < 9; i += 1) await run(event({ status: 400 }));
+      await run(event({ status: 499 }));
+      expect(await run(event({ status: 400 }))).toMatchObject([{ rule: 'repeatedFailures', detail: { consecutiveErrors: 10 } }]);
+    });
+  });
+
   describe('networkChange', () => {
     it('treats the first sighting as a baseline', async () => {
       expect(await run(event())).toEqual([]);
