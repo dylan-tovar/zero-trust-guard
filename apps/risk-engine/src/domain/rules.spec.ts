@@ -84,6 +84,17 @@ describe('evaluateRules', () => {
       signals.advance(61);
       expect((await miss(10)).map((f) => f.rule)).not.toContain('enumeration');
     });
+
+    it('tells apart resources that differ only in the query string, through `resource`', async () => {
+      const probe = (i: number) => run(event({ path: '/orders', resource: `r_${i}`, status: 404 }));
+      for (let i = 1; i <= 9; i += 1) expect((await probe(i)).map((f) => f.rule)).not.toContain('enumeration');
+      expect((await probe(10)).find((f) => f.rule === 'enumeration')).toMatchObject({ detail: { distinctResources: 10 } });
+    });
+
+    it('still counts one resource once when its `resource` repeats', async () => {
+      for (let i = 0; i < 30; i += 1) await run(event({ path: '/orders', resource: 'r_1', status: 404 }));
+      expect((await run(event({ path: '/orders', resource: 'r_1', status: 404 }))).map((f) => f.rule)).not.toContain('enumeration');
+    });
   });
 
   describe('repeatedFailures', () => {

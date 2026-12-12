@@ -29,11 +29,13 @@ El precio: quien conozca los umbrales puede quedarse por debajo.
 | Regla | Se activa cuando | Puntos |
 | --- | --- | --- |
 | `replay` | Se reutiliza una prueba | 50 |
-| `enumeration` | 8 rutas distintas responden 403 o 404 en 60 s | 60 |
+| `enumeration` | 8 recursos distintos responden 403 o 404 en 60 s | 60 |
 | `repeatedFailures` | 8 errores de cliente seguidos, sin ningún éxito entre medio | 25 |
 | `rateAbuse` | Se alcanza el límite de tasa 10 veces en 60 s | 65 |
-| `accountEnumeration` | 12 rutas distintas responden 403 o 404 en 60 s sumando todas las sesiones de un usuario; solo pierden puntos las sesiones con 3 o más propias | 85 |
+| `accountEnumeration` | 12 recursos distintos responden 403 o 404 en 60 s sumando todas las sesiones de un usuario; solo pierden puntos las sesiones con 3 o más propias | 85 |
 | `networkChange` | La sesión cambia de IP o de user agent | 10 |
+
+Un recurso es la ruta más su query string, así que `/orders?id=1` y `/orders?id=2` son dos. El SDK le manda al motor solo un hash corto de ambos, nunca la query, que puede llevar secretos. Un SDK anterior a este cambio envía solo la ruta, así que esos requests siguen contando como uno.
 
 Cada regla se activa **una vez por sesión y ventana**, así que una ráfaga resta sus puntos una sola vez, no una por request. Los errores del servidor (5xx) nunca se le cargan a la sesión.
 

@@ -19,6 +19,11 @@ describe('parseEventLine', () => {
     expect(parseEventLine(line(valid))).toEqual({ ok: true, event: valid });
   });
 
+  it('keeps the resource hash, and refuses one that is not an identifier', () => {
+    expect(parseEventLine(line({ ...valid, resource: '0123456789abcdef' }))).toEqual({ ok: true, event: { ...valid, resource: '0123456789abcdef' } });
+    expect(parseEventLine(line({ ...valid, resource: '/orders?id=1' }))).toEqual({ ok: false, error: 'resource is invalid' });
+  });
+
   it('accepts an event without session, the way unauthenticated requests arrive', () => {
     const { sid: _sid, ...anonymous } = valid;
     const parsed = parseEventLine(line(anonymous));

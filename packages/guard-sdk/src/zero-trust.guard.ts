@@ -13,6 +13,7 @@ import type { Decision, ValidationPipeline } from './domain/pipeline';
 import { REASON_STATUS, toErrorBody } from './domain/reasons';
 import type { RoutePolicy } from './domain/route-policy';
 import type { AuthScheme, EventSink, GuardEventRecord } from './ports/event-sink';
+import { resourceOf } from './domain/resource';
 import { resolveRoutePolicy } from './nest/route-policy';
 import { ZERO_TRUST_EVENT_SINK, ZERO_TRUST_PIPELINE } from './nest/tokens';
 import { SDK_VERSION } from './version';
@@ -132,6 +133,7 @@ export class ZeroTrustGuard implements CanActivate {
    */
   private report(decision: Decision, req: HttpRequestLike, res: HttpResponseLike, path: string, policy: RoutePolicy, startedAt: number): void {
     const userAgent = req.headers['user-agent'];
+    const resource = resourceOf(path, req.originalUrl ?? req.url ?? '');
     const route = req.route?.path ?? req.routeOptions?.url;
     const record: GuardEventRecord = {
       eventId: randomUUID(),
@@ -150,6 +152,7 @@ export class ZeroTrustGuard implements CanActivate {
       route_kind: policy.kind,
       auth_scheme: authScheme(req.headers['authorization']),
       ...(typeof route === 'string' && { route }),
+      ...(resource !== undefined && { resource }),
       ...(typeof userAgent === 'string' && { userAgent: userAgent.slice(0, 256) }),
       ...(decision.jkt !== undefined && { jkt: decision.jkt }),
       sdkVersion: SDK_VERSION,

@@ -99,6 +99,30 @@ describe('ZeroTrustGuard', () => {
     }
   });
 
+  describe('resource', () => {
+    const resourceOf = async (originalUrl: string) => {
+      const { guard, emit, ctx } = setup();
+      await guard.canActivate(ctx(Ctrl.prototype.plain, { originalUrl }));
+      return emit.mock.calls[0]![0].resource as string | undefined;
+    };
+
+    it('tells apart requests that differ only in the query string, without sending the query', async () => {
+      const one = await resourceOf('/orders?id=1&secret=hunter2');
+      const two = await resourceOf('/orders?id=2&secret=hunter2');
+      expect(one).toMatch(/^[0-9a-f]{16}$/);
+      expect(one).not.toBe(two);
+    });
+
+    it('is the same for the same query in another parameter order', async () => {
+      expect(await resourceOf('/orders?a=1&b=2')).toBe(await resourceOf('/orders?b=2&a=1'));
+    });
+
+    it('is absent when the request has no query, so the path stays the resource', async () => {
+      expect(await resourceOf('/orders/42')).toBeUndefined();
+      expect(await resourceOf('/orders/42?')).toBeUndefined();
+    });
+  });
+
   it('marks would_reject in the event', async () => {
     const { guard, emit, ctx } = setup({ outcome: 'allow', wouldReject: true, wouldRejectReason: 'low_score' });
     await guard.canActivate(ctx(Ctrl.prototype.sensitive));

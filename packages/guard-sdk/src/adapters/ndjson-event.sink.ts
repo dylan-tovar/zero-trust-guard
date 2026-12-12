@@ -213,6 +213,7 @@ export class NdjsonEventSink implements EventSink {
       method: r.method,
       ...(r.route !== undefined && { route: r.route }),
       path: r.path,
+      ...(r.resource !== undefined && { resource: r.resource }),
       // Without the real status (not Express), the best answer is the one the SDK itself gave.
       status: r.status ?? (r.decision === 'reject' && r.reason ? REASON_STATUS[r.reason] : 200),
       ...(reason !== undefined && { reason }),

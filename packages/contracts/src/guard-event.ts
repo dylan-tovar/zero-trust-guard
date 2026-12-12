@@ -23,6 +23,8 @@ export interface GuardEvent {
   readonly route?: string;
   /** Real path, without query string. */
   readonly path: string;
+  /** Opaque hash of the path and the sorted query, only when the request had a query. Never the query itself. */
+  readonly resource?: string;
   /** The status the client received. */
   readonly status: number;
   /** The SDK's reason code, e.g. `replay`. */

@@ -21,6 +21,11 @@ export interface GuardEvent {
   readonly route?: string;
   /** Real path, e.g. `/orders/42`. */
   readonly path: string;
+  /**
+   * Identity of the resource when the query string is part of it: an opaque hash of the path and the sorted query,
+   * never the query itself. Absent when the request had no query; the rules then use `path`.
+   */
+  readonly resource?: string;
   readonly status: number;
   /** Reason code from the SDK, e.g. `replay` or `not_owner`. */
   readonly reason?: string;
@@ -73,6 +78,7 @@ export function parseEventLine(line: string): ParsedEvent {
   const method = str('method', (v) => /^[A-Z]{3,10}$/.test(v), true);
   const route = str('route', (v) => v.length <= 2048, false);
   const path = str('path', (v) => v.startsWith('/') && v.length <= 2048, true);
+  const resource = str('resource', (v) => ID.test(v), false);
   const reason = str('reason', (v) => /^[a-z0-9_]{1,64}$/.test(v), false);
   const jkt = str('jkt', (v) => /^[A-Za-z0-9_-]{1,128}$/.test(v), false);
   const mode = str('mode', (v) => v === 'observe' || v === 'rate-limit' || v === 'full', false);
@@ -83,7 +89,7 @@ export function parseEventLine(line: string): ParsedEvent {
     return { ok: false, error: 'userAgent is invalid' };
   }
 
-  for (const value of [eventId, ts, sid, sub, ip, method, route, path, reason, jkt, mode, sdkVersion]) {
+  for (const value of [eventId, ts, sid, sub, ip, method, route, path, resource, reason, jkt, mode, sdkVersion]) {
     if (value instanceof Error) return { ok: false, error: value.message };
   }
 
@@ -109,6 +115,7 @@ export function parseEventLine(line: string): ParsedEvent {
       ...(ip !== undefined && { ip: ip as string }),
       ...(typeof userAgentRaw === 'string' && userAgentRaw !== '' && { userAgent: userAgentRaw.slice(0, 512) }),
       ...(route !== undefined && { route: route as string }),
+      ...(resource !== undefined && { resource: resource as string }),
       ...(reason !== undefined && { reason: reason as string }),
       ...(jkt !== undefined && { jkt: jkt as string }),
       ...(typeof latency === 'number' && { latencyMs: latency }),

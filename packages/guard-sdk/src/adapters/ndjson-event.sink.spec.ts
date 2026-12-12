@@ -76,6 +76,15 @@ describe('NdjsonEventSink', () => {
       expect(sink.stats()).toEqual({ sent: 2, dropped: 0, failedBatches: 0, buffered: 0 });
     });
 
+    it('passes the resource hash on, and nothing when there is none', async () => {
+      const { sink, lines } = setup();
+      sink.emit(record({ resource: '0123456789abcdef' }));
+      sink.emit(record());
+      await sink.flush();
+      expect(lines(0)[0]).toMatchObject({ resource: '0123456789abcdef' });
+      expect(lines(0)[1]).not.toHaveProperty('resource');
+    });
+
     it('maps a record to the engine format, with the status the client received', async () => {
       const { sink, lines } = setup();
       sink.emit(record({ reason: 'replay', jkt: 'abc_DEF-1', userAgent: 'curl/8', route: '/orders/:id', sdkVersion: '0.2.0' }));

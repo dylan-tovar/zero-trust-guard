@@ -49,6 +49,8 @@ export const sessionShareId = (sid: string): string => `sid:${sid}`;
 export async function evaluateRules(event: GuardEvent, sid: string, policy: Policy, signals: RuleSignals, now: Date): Promise<Firing[]> {
   const { rules } = policy;
   const fired: Firing[] = [];
+  // What the request asked for: the path, or its hash with the query when `/orders?id=1` and `/orders?id=2` differ only there.
+  const resourceId = event.resource ?? event.path;
   const fire = async (rule: RuleName, detail: Record<string, unknown>): Promise<void> => {
     const settings = rules[rule];
     if (await signals.claim(rule, sid, settings.windowSeconds)) {
@@ -64,7 +66,7 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
 
   // Many different resources refused: someone is walking identifiers.
   if (rules.enumeration.enabled && isRefusedResource(event.status)) {
-    const distinct = await signals.distinct('enumeration', sid, event.path, rules.enumeration.windowSeconds);
+    const distinct = await signals.distinct('enumeration', sid, resourceId, rules.enumeration.windowSeconds);
     if (distinct >= rules.enumeration.threshold) await fire('enumeration', { distinctResources: distinct });
   }
 
@@ -72,8 +74,8 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
   if (rules.accountEnumeration.enabled && event.sub !== undefined && isRefusedResource(event.status)) {
     const { threshold, windowSeconds } = rules.accountEnumeration;
     // The prefixes keep a user id from sharing a key with a session id.
-    const distinctResources = await signals.distinct('accountEnumeration', `sub:${event.sub}`, event.path, windowSeconds);
-    const sessionResources = await signals.distinct('accountEnumeration', sessionShareId(sid), event.path, windowSeconds);
+    const distinctResources = await signals.distinct('accountEnumeration', `sub:${event.sub}`, resourceId, windowSeconds);
+    const sessionResources = await signals.distinct('accountEnumeration', sessionShareId(sid), resourceId, windowSeconds);
     if (distinctResources >= threshold && sessionResources >= MIN_SESSION_SHARE) {
       await fire('accountEnumeration', { distinctResources, sessionResources });
     }

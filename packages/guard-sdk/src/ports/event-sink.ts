@@ -11,6 +11,11 @@ export interface GuardEventRecord {
   readonly method: string;
   /** Path without query string. */
   readonly path: string;
+  /**
+   * An opaque hash of the path and the sorted query, only when the request had a query. It lets the risk engine tell
+   * `/orders?id=1` from `/orders?id=2` without ever receiving the query. Absent otherwise: the path is the resource.
+   */
+  readonly resource?: string;
   readonly decision: 'allow' | 'reject';
   readonly reason?: Reason;
   /** A check failed that the current mode did not enforce. */
