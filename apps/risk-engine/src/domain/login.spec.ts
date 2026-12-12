@@ -5,7 +5,7 @@ import { DEFAULT_POLICY, type Policy } from './policy.js';
 
 const policy: Policy = {
   ...DEFAULT_POLICY,
-  thresholds: { ...DEFAULT_POLICY.thresholds, loginSprayAccounts: 5, loginSprayWindowSeconds: 60 },
+  thresholds: { ...DEFAULT_POLICY.thresholds, loginSprayAccounts: 5, loginSprayWindowSeconds: 60, loginStuffingIps: 4, loginStuffingWindowSeconds: 60 },
   version: 1,
   author: 'test',
   reason: null,
@@ -24,9 +24,9 @@ const attempt = (account: string, over: Partial<GuardEvent> = {}): GuardEvent =>
   ...over,
 });
 
-describe('evaluateLogin', () => {
+describe('evaluateLogin: spraying', () => {
   let signals: FakeSignals;
-  const run = (e: GuardEvent, p: Policy = policy) => evaluateLogin(e, p, signals);
+  const run = async (e: GuardEvent, p: Policy = policy) => (await evaluateLogin(e, p, signals)).find((f) => f.rule === 'loginSpray') ?? null;
   beforeEach(() => {
     signals = new FakeSignals();
   });
@@ -71,5 +71,46 @@ describe('evaluateLogin', () => {
   it('is switched off with a threshold of 0', async () => {
     const off = { ...policy, thresholds: { ...policy.thresholds, loginSprayAccounts: 0 } };
     for (let i = 1; i <= 20; i += 1) expect(await run(attempt(`a${i}`), off)).toBeNull();
+  });
+});
+
+describe('evaluateLogin: stuffing', () => {
+  let signals: FakeSignals;
+  const run = async (e: GuardEvent, p: Policy = policy) => (await evaluateLogin(e, p, signals)).find((f) => f.rule === 'loginStuffing') ?? null;
+  const from = (i: number, account = 'victim', over: Partial<GuardEvent> = {}) => attempt(account, { ip: `198.51.100.${i}`, ...over });
+  beforeEach(() => {
+    signals = new FakeSignals();
+  });
+
+  it('fires on the fourth different address failing on one account, not before', async () => {
+    for (let i = 1; i <= 3; i += 1) expect(await run(from(i))).toBeNull();
+    expect(await run(from(4))).toEqual({ rule: 'loginStuffing', account: 'victim', ips: 4 });
+  });
+
+  it('does not count one address failing again and again, or other accounts', async () => {
+    for (let i = 0; i < 30; i += 1) expect(await run(from(1))).toBeNull();
+    for (let i = 1; i <= 10; i += 1) expect(await run(from(i, `other${i}`))).toBeNull();
+  });
+
+  it('fires once per window, and only for failed attempts', async () => {
+    for (let i = 1; i <= 4; i += 1) await run(from(i));
+    expect(await run(from(5))).toBeNull();
+    for (let i = 1; i <= 10; i += 1) expect(await run(from(i, 'fine', { status: 200 }))).toBeNull();
+  });
+
+  it('is switched off with a threshold of 0', async () => {
+    const off = { ...policy, thresholds: { ...policy.thresholds, loginStuffingIps: 0 } };
+    for (let i = 1; i <= 20; i += 1) expect(await run(from(i), off)).toBeNull();
+  });
+
+  it('reports both findings when one attempt tips an address and an account at once', async () => {
+    const both = { ...policy, thresholds: { ...policy.thresholds, loginSprayAccounts: 2, loginStuffingIps: 2 } };
+    await evaluateLogin(attempt('a1', { ip: '198.51.100.1' }), both, signals);
+    await evaluateLogin(attempt('a2', { ip: '198.51.100.2' }), both, signals);
+    const found = await evaluateLogin(attempt('a2', { ip: '198.51.100.1' }), both, signals);
+    expect(found).toEqual([
+      { rule: 'loginSpray', ip: '198.51.100.1', accounts: 2 },
+      { rule: 'loginStuffing', account: 'a2', ips: 2 },
+    ]);
   });
 });

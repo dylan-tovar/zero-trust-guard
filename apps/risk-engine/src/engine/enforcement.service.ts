@@ -52,6 +52,15 @@ export interface IpBlockRecord {
   readonly expiresAt: string;
 }
 
+/** An account that many different addresses failed to sign in as. Nothing is blocked: it is only reported. */
+export interface LoginStuffingRecord {
+  /** Opaque hash of the account, as the SDK sent it. */
+  readonly account: string;
+  readonly ips: number;
+  readonly windowSeconds: number;
+  readonly policyVersion: number;
+}
+
 export interface UserRestrictionRecord {
   readonly sub: string;
   /** The blocked session that tipped the account over. */
@@ -118,6 +127,25 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
     // Written before the database, so a crash right here still leaves a trace to finish later.
     await this.redis.hset(this.keys.pendingBlocks, b.sid, JSON.stringify(b)).catch(() => undefined);
     await this.persistBlock(b);
+  }
+
+  /**
+   * Credential stuffing leaves a record in the tamper-evident audit log and nothing else. It has no session,
+   * address or user an incident could hang on, and acting on the account would let an attacker lock its owner out.
+   */
+  async loginStuffing(r: LoginStuffingRecord): Promise<void> {
+    try {
+      await this.db.transaction((tx) =>
+        this.audit.record(tx, {
+          actor: 'engine',
+          action: 'login_stuffing',
+          content: { account: r.account, addresses: r.ips, windowSeconds: r.windowSeconds, policyVersion: r.policyVersion },
+        }),
+      );
+      this.logger.warn({ message: 'credential stuffing suspected', account: r.account, addresses: r.ips });
+    } catch (error) {
+      this.logger.error({ message: 'could not record credential stuffing', account: r.account, error: (error as Error).message });
+    }
   }
 
   async ipBlocked(b: IpBlockRecord): Promise<void> {

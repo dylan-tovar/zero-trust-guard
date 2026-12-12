@@ -74,17 +74,19 @@ describe('completeStoredRules', () => {
   });
 
   it('loads a policy stored before the login spray check existed with it switched off', () => {
-    const old = Object.fromEntries(Object.entries(DEFAULT_POLICY.thresholds).filter(([key]) => !key.startsWith('loginSpray')));
+    const old = Object.fromEntries(Object.entries(DEFAULT_POLICY.thresholds).filter(([key]) => !key.startsWith('login')));
     const stored = completeStoredThresholds(old);
-    expect(stored).toMatchObject({ loginSprayAccounts: 0 });
+    expect(stored).toMatchObject({ loginSprayAccounts: 0, loginStuffingIps: 0 });
     expect(validatePolicyContent({ ...DEFAULT_POLICY, thresholds: stored })).toEqual([]);
   });
 
   it('refuses a login spray threshold that is not a whole number, or a window below one second', () => {
-    const bad = { ...DEFAULT_POLICY, thresholds: { ...DEFAULT_POLICY.thresholds, loginSprayAccounts: -1, loginSprayWindowSeconds: 0 } };
+    const bad = { ...DEFAULT_POLICY, thresholds: { ...DEFAULT_POLICY.thresholds, loginSprayAccounts: -1, loginSprayWindowSeconds: 0, loginStuffingIps: -1, loginStuffingWindowSeconds: 0 } };
     expect(validatePolicyContent(bad)).toEqual([
       'thresholds.loginSprayWindowSeconds must be an integer of at least 1',
+      'thresholds.loginStuffingWindowSeconds must be an integer of at least 1',
       'thresholds.loginSprayAccounts must be an integer of at least 0',
+      'thresholds.loginStuffingIps must be an integer of at least 0',
     ]);
   });
 

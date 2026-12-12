@@ -55,7 +55,9 @@ Un inicio de sesión no tiene sesión, así que no hay puntaje que bajar. Marcá
 
 Cuando **10 cuentas distintas** fallan al iniciar sesión desde una misma dirección en 60 s (`loginSprayAccounts`, `loginSprayWindowSeconds`), el motor bloquea la **dirección** durante `ipBlockSeconds` y registra el motivo. Un intento cuenta como fallido cuando la aplicación responde con un 4xx. Un 429 y los rechazos del propio SDK no cuentan, y una dirección de la allowlist nunca se bloquea. Con `loginSprayAccounts` en `0` se desactiva; una política guardada antes de esta regla empieza con ella desactivada.
 
-Nunca bloquea una **cuenta**: fallar a propósito permitiría a un atacante dejar fuera a sus víctimas. Muchas direcciones probando una cuenta (credential stuffing) todavía no está cubierto.
+Nunca bloquea una **cuenta**: fallar a propósito permitiría a un atacante dejar fuera a sus víctimas.
+
+La forma opuesta, el **credential stuffing**, es que muchas direcciones fallen sobre una misma cuenta: `loginStuffingIps` (10) direcciones distintas en `loginStuffingWindowSeconds` (60 s). El motor solo lo **reporta**, como un registro `login_stuffing` en el [registro de auditoría](/zero-trust-guard/concepts/audit-chain/) con un hash de la cuenta. No tiene sesión, dirección ni usuario de donde colgar un incidente, así que no crea incidente ni envía webhook. Qué hacer después (pedir un segundo factor, forzar un cambio de contraseña) lo decide la aplicación. Con `loginStuffingIps` en `0` se desactiva.
 
 ## Bloqueo y recuperación
 

@@ -10,6 +10,17 @@ export interface LoginSpray {
   readonly accounts: number;
 }
 
+/** Many addresses trying one account: the signature of credential stuffing. */
+export interface LoginStuffing {
+  readonly rule: 'loginStuffing';
+  /** Opaque hash of the account, as the SDK sent it. */
+  readonly account: string;
+  /** How many different addresses failed on the account within the window. */
+  readonly ips: number;
+}
+
+export type LoginFinding = LoginSpray | LoginStuffing;
+
 /**
  * A sign-in the application refused. A rate limit (429) and a refusal the SDK made itself (it sets a reason, such
  * as `blocked`) say nothing about the credentials, so they do not count.
@@ -18,16 +29,29 @@ const isFailedAttempt = (e: GuardEvent): boolean =>
   e.login === true && e.status >= 400 && e.status < 500 && e.status !== 429 && e.reason === undefined;
 
 /**
- * Looks at one sign-in attempt, which has no session and so no score to lower. Returns the spray when this attempt
- * is the one that tips an address over the threshold. It fires once per window, and never blocks an account: that
- * would let an attacker lock their victims out.
+ * Looks at one sign-in attempt, which has no session and so no score to lower. Returns what this attempt tips over
+ * its threshold: an address that tried too many accounts, and an account that too many addresses tried. Each fires
+ * once per window. Nothing here blocks an account, which would let an attacker lock their victims out.
  */
-export async function evaluateLogin(event: GuardEvent, policy: Policy, signals: RuleSignals): Promise<LoginSpray | null> {
-  const { loginSprayAccounts: threshold, loginSprayWindowSeconds: windowSeconds } = policy.thresholds;
-  if (threshold === 0 || !isFailedAttempt(event) || event.ip === undefined || event.account === undefined) return null;
-  // The prefix keeps an address from sharing a key with a session id.
-  const who = `ip:${event.ip}`;
-  const accounts = await signals.distinct('loginSpray', who, event.account, windowSeconds);
-  if (accounts < threshold) return null;
-  return (await signals.claim('loginSpray', who, windowSeconds)) ? { rule: 'loginSpray', ip: event.ip, accounts } : null;
+export async function evaluateLogin(event: GuardEvent, policy: Policy, signals: RuleSignals): Promise<LoginFinding[]> {
+  if (!isFailedAttempt(event) || event.ip === undefined || event.account === undefined) return [];
+  const { loginSprayAccounts, loginSprayWindowSeconds, loginStuffingIps, loginStuffingWindowSeconds } = policy.thresholds;
+  const found: LoginFinding[] = [];
+
+  if (loginSprayAccounts > 0) {
+    // The prefixes keep an address and an account from sharing a key with a session id or with each other.
+    const who = `ip:${event.ip}`;
+    const accounts = await signals.distinct('loginSpray', who, event.account, loginSprayWindowSeconds);
+    if (accounts >= loginSprayAccounts && (await signals.claim('loginSpray', who, loginSprayWindowSeconds))) {
+      found.push({ rule: 'loginSpray', ip: event.ip, accounts });
+    }
+  }
+  if (loginStuffingIps > 0) {
+    const who = `acct:${event.account}`;
+    const ips = await signals.distinct('loginStuffing', who, event.ip, loginStuffingWindowSeconds);
+    if (ips >= loginStuffingIps && (await signals.claim('loginStuffing', who, loginStuffingWindowSeconds))) {
+      found.push({ rule: 'loginStuffing', account: event.account, ips });
+    }
+  }
+  return found;
 }

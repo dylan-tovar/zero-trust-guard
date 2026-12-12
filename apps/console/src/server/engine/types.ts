@@ -66,6 +66,8 @@ export interface Thresholds {
   dedupeTtlSeconds: number;
   loginSprayAccounts: number;
   loginSprayWindowSeconds: number;
+  loginStuffingIps: number;
+  loginStuffingWindowSeconds: number;
 }
 
 export interface PolicyContent {

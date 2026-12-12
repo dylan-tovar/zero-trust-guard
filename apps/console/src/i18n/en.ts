@@ -272,6 +272,8 @@ export const en = {
       dedupeTtlSeconds: 'Repeated-event memory (s)',
       loginSprayAccounts: 'Failed accounts from one address to block it (0 = off)',
       loginSprayWindowSeconds: 'Window for the sign-in rule (s)',
+      loginStuffingIps: 'Failed addresses on one account to report it (0 = off)',
+      loginStuffingWindowSeconds: 'Window for the account report (s)',
     },
   },
   audit: {

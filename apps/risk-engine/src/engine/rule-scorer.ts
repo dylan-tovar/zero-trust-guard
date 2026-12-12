@@ -79,22 +79,32 @@ export class RuleScorer implements EventScorer {
 
   /**
    * A sign-in attempt has no session, so it cannot lower a score. What it can show is an address trying many
-   * accounts, and that blocks the address, never an account: the owner of a guessed account must still get in.
+   * accounts, which blocks the address, or an account many addresses try, which is only reported. Never an account
+   * is blocked: its owner must still get in.
    */
   private async scoreLogin(event: GuardEvent, policy: Policy): Promise<void> {
     // A trusted address (an office, a load tester) is observed but never punished.
     if (event.ip && policy.allowlist.ips.includes(event.ip)) return;
-    const spray = await evaluateLogin(event, policy, this.signals);
-    if (!spray) return;
-    const { ipBlockSeconds } = policy.thresholds;
-    if (!(await this.scores.blockIpFor(spray.ip, ipBlockSeconds))) return;
-    await this.enforcement.ipBlocked({
-      ip: spray.ip,
-      score: 0,
-      policyVersion: policy.version,
-      expiresAt: new Date(Date.now() + ipBlockSeconds * 1000).toISOString(),
-      reason: 'login_spraying',
-      detail: { rule: spray.rule, accounts: spray.accounts, windowSeconds: policy.thresholds.loginSprayWindowSeconds },
-    });
+    for (const found of await evaluateLogin(event, policy, this.signals)) {
+      if (found.rule === 'loginStuffing') {
+        await this.enforcement.loginStuffing({
+          account: found.account,
+          ips: found.ips,
+          windowSeconds: policy.thresholds.loginStuffingWindowSeconds,
+          policyVersion: policy.version,
+        });
+        continue;
+      }
+      const { ipBlockSeconds } = policy.thresholds;
+      if (!(await this.scores.blockIpFor(found.ip, ipBlockSeconds))) continue;
+      await this.enforcement.ipBlocked({
+        ip: found.ip,
+        score: 0,
+        policyVersion: policy.version,
+        expiresAt: new Date(Date.now() + ipBlockSeconds * 1000).toISOString(),
+        reason: 'login_spraying',
+        detail: { rule: found.rule, accounts: found.accounts, windowSeconds: policy.thresholds.loginSprayWindowSeconds },
+      });
+    }
   }
 }

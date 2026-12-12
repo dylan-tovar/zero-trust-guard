@@ -55,6 +55,33 @@ describe('password spraying (integration)', () => {
   });
 });
 
+describe('credential stuffing (integration)', () => {
+  let t: TestEngine;
+  beforeAll(async () => {
+    sent = 0;
+    t = await bootTestEngine({}, { ...policy(), thresholds: { ...policy().thresholds, loginStuffingIps: 4, loginStuffingWindowSeconds: 60 } });
+  });
+  afterAll(() => t.close());
+  const from = (i: number, account = 'victim'): EventInput => ({ ip: `203.0.113.${i}`, method: 'POST', path: '/auth/login', status: 401, login: true, account });
+  const reports = () => t.db.pool.query("SELECT content FROM engine.audit_log WHERE action = 'login_stuffing'");
+
+  it('reports an account that four different addresses failed on, and blocks nothing', async () => {
+    for (let i = 1; i <= 3; i += 1) await deliver(t, from(i));
+    expect((await reports()).rows).toHaveLength(0);
+    await deliver(t, from(4));
+    const { rows } = await reports();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].content).toMatchObject({ account: 'victim', addresses: 4, windowSeconds: 60 });
+    for (let i = 1; i <= 4; i += 1) expect(await ipBlocked(t, `203.0.113.${i}`)).toBe(false);
+    expect((await t.db.pool.query('SELECT 1 FROM engine.incidents')).rows).toHaveLength(0);
+  });
+
+  it('reports once per window, however many more addresses join', async () => {
+    for (let i = 5; i <= 12; i += 1) await deliver(t, from(i));
+    expect((await reports()).rows).toHaveLength(1);
+  });
+});
+
 describe('password spraying with the check switched off (integration)', () => {
   let t: TestEngine;
   beforeAll(async () => {

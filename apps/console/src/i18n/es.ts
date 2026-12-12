@@ -273,6 +273,8 @@ export const es: Dictionary = {
       dedupeTtlSeconds: 'Memoria de eventos repetidos (s)',
       loginSprayAccounts: 'Cuentas fallidas desde una dirección para bloquearla (0 = desactivado)',
       loginSprayWindowSeconds: 'Ventana de la regla de inicio de sesión (s)',
+      loginStuffingIps: 'Direcciones fallidas sobre una cuenta para reportarla (0 = desactivado)',
+      loginStuffingWindowSeconds: 'Ventana del reporte de cuenta (s)',
     },
   },
   audit: {
