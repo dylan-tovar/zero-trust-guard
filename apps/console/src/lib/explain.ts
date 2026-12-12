@@ -39,6 +39,7 @@ export function pointsLabel(points: number, t: Dictionary): string {
 /** The engine's own reasons for a block, in words; anything else was typed by a person. */
 export function blockReason(reason: string, t: Dictionary): string | undefined {
   if (reason === 'score_below_threshold') return t.blocks.lowScore;
+  if (reason === 'login_spraying') return t.blocks.loginSpraying;
   if (reason === 'blocked_sessions_from_one_address') return t.blocks.manySessions;
   if (reason === 'blocked_sessions_of_one_user') return t.blocks.repeatOffender;
   return undefined;

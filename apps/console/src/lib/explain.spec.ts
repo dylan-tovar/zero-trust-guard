@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Incident, RuleHit } from '@/server/engine/types';
 import { dictionaries } from '@/i18n';
-import { headline, incidentTitle, latestHits, pointsLabel, sessionJourney } from './explain';
+import { blockReason, headline, incidentTitle, latestHits, pointsLabel, sessionJourney } from './explain';
 
 const hit = (rule: RuleHit['rule'], at: string, points = 10): RuleHit => ({ rule, at, points });
 
@@ -58,5 +58,13 @@ describe('explaining an incident', () => {
   it('has no span for a single hit, and never loses a negative amount', () => {
     expect(sessionJourney(incident({ score: 70, rules: [hit('replay', '2026-01-01T00:00:00.000Z')] }))).toEqual({ lost: 30, spanSeconds: 0 });
     expect(sessionJourney(incident({ score: 120 })).lost).toBe(0);
+  });
+});
+
+describe('the reason for a block', () => {
+  it('puts the engine’s password-spraying reason in words, in both languages', () => {
+    expect(blockReason('login_spraying', dictionaries.en)).toBe(dictionaries.en.blocks.loginSpraying);
+    expect(blockReason('login_spraying', dictionaries.es)).toBe(dictionaries.es.blocks.loginSpraying);
+    expect(blockReason('typed by a person', dictionaries.en)).toBeUndefined();
   });
 });

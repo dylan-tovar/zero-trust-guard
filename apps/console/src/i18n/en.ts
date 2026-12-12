@@ -44,6 +44,7 @@ export const en = {
   login: { title: 'Sign in', subtitle: 'Sign in to the console.', username: 'Username', password: 'Password', submit: 'Sign in', pending: 'Signing in…', noSignUp: 'Operators are created by an administrator. There is no sign-up.' },
   actions: { penalize: 'Penalized', block_session: 'Session blocked', block_ip: 'Address blocked', restrict_user: 'User restricted' },
   rules: { replay: 'Replayed proof', enumeration: 'Enumeration', repeatedFailures: 'Repeated failures', networkChange: 'Network change', rateAbuse: 'Rate-limit abuse', accountEnumeration: 'Enumeration across sessions', resourceWalk: 'Resource walk', privilegeProbing: 'Privilege probing' },
+  owasp: { label: 'OWASP Top 10 2025', A01: 'A01 Broken Access Control', A07: 'A07 Authentication Failures' },
   stories: {
     replay: { happened: 'A request that was already used was sent again', why: 'Each request carries a one-time proof. Seeing it twice means someone captured the traffic and resent it.' },
     enumeration: { happened: 'The session asked for many things it is not allowed to see', why: 'Walking through identifiers one by one is how attackers look for other people’s data.' },
@@ -180,6 +181,7 @@ export const en = {
     byHand: 'By hand',
     byEngine: 'By the engine',
     lowScore: 'The trust score fell below the limit',
+    loginSpraying: 'The address tried to sign in as many different accounts',
     manySessions: 'Several sessions from this address were blocked',
     repeatOffender: 'Several sessions of this user were blocked',
     since: (at: string) => `since ${at}`,

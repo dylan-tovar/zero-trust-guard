@@ -10,6 +10,8 @@ import { ArrowLeftIcon, ChevronRightIcon } from '@/components/icons';
 import { ACTION_TONES } from '@/components/rule-label';
 import { Badge, Card, ErrorState, Untrusted } from '@/components/ui';
 import { incidentTitle, pointsLabel, sessionJourney, unblockText } from '@/lib/explain';
+import { owaspOfIncident } from '@/lib/owasp';
+import { OwaspTags } from '@/components/owasp-tags';
 import { formatClock, formatRemaining, formatTime } from '@/lib/format';
 import { formatDuration } from '@/i18n';
 import { verifySession } from '@/server/auth/dal';
@@ -74,6 +76,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
           <Badge tone={ACTION_TONES[incident.action] ?? 'neutral'}>{t.actions[incident.action] ?? incident.action}</Badge>
         </div>
         <p className="mt-1.5 text-[0.9375rem] text-muted">{t.incidents.number(incident.id, formatTime(incident.createdAt))}</p>
+        <OwaspTags categories={owaspOfIncident(incident)} t={t} />
       </header>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">

@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { unblockAction } from '../actions';
 import { ActionForm } from '@/components/action-form';
 import { Badge, CARD, EmptyState, Loaded, Pager, Untrusted } from '@/components/ui';
+import { OwaspTags } from '@/components/owasp-tags';
 import { PageHeader } from '@/components/page-header';
 import { blockReason, unblockText } from '@/lib/explain';
+import { owaspOfBlockReason } from '@/lib/owasp';
 import { first, formatAgo, formatRemaining, formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
@@ -110,6 +112,7 @@ export default async function BlocksPage({ searchParams }: { searchParams: Param
                             <span className="mt-0.5 block text-xs text-muted">
                               {block.source === 'manual' ? `${t.blocks.byHand}${block.operator ? ` · ${block.operator}` : ''}` : t.blocks.byEngine}
                             </span>
+                            <OwaspTags categories={block.source === 'engine' ? [owaspOfBlockReason(block.reason)].filter((c) => c !== undefined) : []} t={t} />
                             <span className="mt-1 block text-xs text-muted sm:hidden">{t.blocks.endsIn(remaining)}</span>
                           </td>
                           <td className="hidden whitespace-nowrap px-3 py-4 text-muted md:table-cell">

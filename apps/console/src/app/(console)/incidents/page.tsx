@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { ACTION_TONES } from '@/components/rule-label';
 import { DateField } from '@/components/date-field';
 import { Badge, CARD, EmptyState, Field, FilterForm, Loaded, Pager, SelectField, TrustBar, Untrusted } from '@/components/ui';
+import { OwaspTags } from '@/components/owasp-tags';
 import { PageHeader } from '@/components/page-header';
 import { incidentTitle } from '@/lib/explain';
+import { owaspOfIncident } from '@/lib/owasp';
 import { first, formatAgo, formatTime, positiveInt, query } from '@/lib/format';
 import { verifySession } from '@/server/auth/dal';
 import { engine } from '@/server/engine/client';
@@ -70,6 +72,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pa
                               {title}
                             </Link>
                             <span className="mt-0.5 block max-w-prose text-xs text-muted">{detail}</span>
+                            <OwaspTags categories={owaspOfIncident(incident)} t={t} />
                             <time dateTime={incident.createdAt} className="mt-1 block text-xs text-muted sm:hidden">
                               {ago}
                             </time>

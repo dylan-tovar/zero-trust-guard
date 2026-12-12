@@ -46,6 +46,7 @@ export const es: Dictionary = {
   login: { title: 'Iniciar sesión', subtitle: 'Inicia sesión en la consola.', username: 'Usuario', password: 'Contraseña', submit: 'Entrar', pending: 'Entrando…', noSignUp: 'Los operadores los crea un administrador. No hay registro.' },
   actions: { penalize: 'Penalizada', block_session: 'Sesión bloqueada', block_ip: 'Dirección bloqueada', restrict_user: 'Usuario restringido' },
   rules: { replay: 'Prueba repetida', enumeration: 'Enumeración', repeatedFailures: 'Fallos repetidos', networkChange: 'Cambio de red', rateAbuse: 'Abuso del límite de peticiones', accountEnumeration: 'Enumeración entre sesiones', resourceWalk: 'Recorrido de recursos', privilegeProbing: 'Sondeo de privilegios' },
+  owasp: { label: 'OWASP Top 10 2025', A01: 'A01 Control de acceso roto', A07: 'A07 Fallos de autenticación' },
   stories: {
     replay: { happened: 'Se reenvió una petición que ya había sido usada', why: 'Cada petición lleva una prueba de un solo uso. Verla dos veces significa que alguien capturó el tráfico y lo reenvió.' },
     enumeration: { happened: 'La sesión pidió muchas cosas que no tiene permiso de ver', why: 'Recorrer identificadores uno por uno es la forma en que un atacante busca datos ajenos.' },
@@ -181,6 +182,7 @@ export const es: Dictionary = {
     byHand: 'A mano',
     byEngine: 'Por el motor',
     lowScore: 'El puntaje de confianza cayó por debajo del límite',
+    loginSpraying: 'La dirección intentó iniciar sesión con muchas cuentas distintas',
     manySessions: 'Se bloquearon varias sesiones de esta dirección',
     repeatOffender: 'Se bloquearon varias sesiones de este usuario',
     since: (at) => `desde ${at}`,
