@@ -14,6 +14,7 @@ export interface EventInput {
   eventId?: string;
   login?: boolean;
   account?: string;
+  sensitive?: boolean;
 }
 
 /** One NDJSON line shaped like the SDK's events. */
@@ -30,6 +31,7 @@ export const eventLine = (e: EventInput = {}): string =>
     path: e.path ?? '/orders/1',
     status: e.status ?? 200,
     reason: e.reason,
+    sensitive: e.sensitive,
     login: e.login,
     account: e.account,
     latencyMs: 5,

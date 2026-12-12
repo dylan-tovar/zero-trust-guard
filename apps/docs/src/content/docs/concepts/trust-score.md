@@ -33,6 +33,7 @@ The price: someone who knows the thresholds can stay under them.
 | `repeatedFailures` | 8 client errors in a row, with no success between | 25 |
 | `rateAbuse` | The rate limit is hit 10 times within 60 s | 65 |
 | `accountEnumeration` | 12 different resources answer 403 or 404 within 60 s across all sessions of one user; only sessions with 3 or more of their own lose points | 85 |
+| `privilegeProbing` | 3 different resources of sensitive routes answer 403 within 60 s | 40 |
 | `resourceWalk` | 30 different resources of one route template answer 2xx within 60 s | 0 (observes only) |
 | `networkChange` | The session changes IP or user agent | 10 |
 
@@ -41,6 +42,15 @@ A resource is the path plus its query string, so `/orders?id=1` and `/orders?id=
 The flip side: a client that keeps asking for one refused path with a query that changes on every request (a timestamp used to bypass a cache, a search term, a page number) counts as many resources, and can reach the threshold without being an attacker. If a route behaves like that, raise the thresholds or add the client's address to the allowlist.
 
 Each rule fires **once per session and window**, so one burst costs its points once, not once per request. Server errors (5xx) are never held against the session.
+
+## Privilege probing
+
+A 403 on an admin route says more than a 404 on any path: the session asked for something protected. `privilegeProbing` fires when **3 different resources of routes marked sensitive** (`@MinTrustScore`) answer 403 within 60 s, and takes 40 points. On its own that lowers the score without blocking; together with `enumeration` or `repeatedFailures` it does.
+
+- It only counts 403s that **your application** returns. A refusal the SDK made, such as a low score, has a reason of its own and is not counted twice.
+- A 401 is not counted: that is a failed sign-in, not a probe for privileges.
+- It needs an SDK that reports the route as sensitive. With an older one the rule never fires.
+- A stored policy that predates the rule keeps it switched off.
 
 ## Resource walk
 

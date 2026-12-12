@@ -33,6 +33,7 @@ El precio: quien conozca los umbrales puede quedarse por debajo.
 | `repeatedFailures` | 8 errores de cliente seguidos, sin ningún éxito entre medio | 25 |
 | `rateAbuse` | Se alcanza el límite de tasa 10 veces en 60 s | 65 |
 | `accountEnumeration` | 12 recursos distintos responden 403 o 404 en 60 s sumando todas las sesiones de un usuario; solo pierden puntos las sesiones con 3 o más propias | 85 |
+| `privilegeProbing` | 3 recursos distintos de rutas sensibles responden 403 en 60 s | 40 |
 | `resourceWalk` | 30 recursos distintos de una misma plantilla de ruta responden 2xx en 60 s | 0 (solo observa) |
 | `networkChange` | La sesión cambia de IP o de user agent | 10 |
 
@@ -41,6 +42,15 @@ Un recurso es la ruta más su query string, así que `/orders?id=1` y `/orders?i
 La contracara: un cliente que pide una y otra vez una misma ruta rechazada con una query que cambia en cada request (un timestamp para saltarse la caché, un término de búsqueda, un número de página) cuenta como muchos recursos y puede llegar al umbral sin ser un atacante. Si una ruta se comporta así, suba los umbrales o agregue la dirección del cliente a la allowlist.
 
 Cada regla se activa **una vez por sesión y ventana**, así que una ráfaga resta sus puntos una sola vez, no una por request. Los errores del servidor (5xx) nunca se le cargan a la sesión.
+
+## Sondeo de privilegios
+
+Un 403 en una ruta de administración dice más que un 404 en cualquier ruta: la sesión pidió algo protegido. `privilegeProbing` se activa cuando **3 recursos distintos de rutas marcadas como sensibles** (`@MinTrustScore`) responden 403 en 60 s, y quita 40 puntos. Por sí sola baja el puntaje sin bloquear; junto con `enumeration` o `repeatedFailures` sí bloquea.
+
+- Solo cuenta los 403 que devuelve **su aplicación**. Un rechazo del SDK, como un puntaje bajo, tiene su propio motivo y no se cuenta dos veces.
+- Un 401 no cuenta: es un inicio de sesión fallido, no un sondeo de privilegios.
+- Necesita un SDK que informe la ruta como sensible. Con uno más antiguo la regla nunca se activa.
+- Una política guardada antes de la regla la conserva desactivada.
 
 ## Recorrido de recursos
 

@@ -16,7 +16,7 @@ A restriction expires on its own, or an operator lifts it from the console (**Ac
 
 ## How it scores
 
-Every session starts at 100 and loses points through seven rules. Each rule fires at most once per session and window, so one burst costs its points once. The values below are the default policy, calibrated with `purple-bench` ([results](../../docs/bench/README.md)); they live in PostgreSQL (`engine.policies`, append-only, versioned). Defaults apply to a new database: a policy already stored keeps its values, and loads a newer rule switched off until an operator publishes it.
+Every session starts at 100 and loses points through eight rules. Each rule fires at most once per session and window, so one burst costs its points once. The values below are the default policy, calibrated with `purple-bench` ([results](../../docs/bench/README.md)); they live in PostgreSQL (`engine.policies`, append-only, versioned). Defaults apply to a new database: a policy already stored keeps its values, and loads a newer rule switched off until an operator publishes it.
 
 | Rule | Signal | Points | Fires when (per window) |
 | --- | --- | --- | --- |
@@ -25,6 +25,7 @@ Every session starts at 100 and loses points through seven rules. Each rule fire
 | `repeatedFailures` | A run of 4xx answers with no success in between | −25 | 8 in a row, 60 s |
 | `networkChange` | The session's IP or user agent changed | −10 | 1 change, 300 s |
 | `rateAbuse` | The SDK keeps answering 429 to the session | −65 | 10 answers, 60 s |
+| `privilegeProbing` | The application answers 403 on different resources of routes marked sensitive (`@MinTrustScore`). A refusal the SDK made, such as a low score, does not count | −40 | 3 distinct paths, 60 s |
 | `resourceWalk` | 2xx on different resources of one route template (`/orders/:id`). Observes only by default | 0 | 30 distinct paths, 60 s |
 | `accountEnumeration` | 403 or 404 on different resources, added up over all sessions of one user. Only sessions with at least 3 of their own lose points, on their next refused request | −85 | 12 distinct paths, 60 s |
 

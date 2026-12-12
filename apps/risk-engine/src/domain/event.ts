@@ -26,6 +26,8 @@ export interface GuardEvent {
    * never the query itself. Absent when the request had no query; the rules then use `path`.
    */
   readonly resource?: string;
+  /** The request went to a route the application marked sensitive (`@MinTrustScore`): admin, transfers. */
+  readonly sensitive?: boolean;
   /** The request was a sign-in attempt (`@LoginRoute()` in the SDK). The status says whether it failed. */
   readonly login?: boolean;
   /** Opaque hash of who tried to sign in. Never the account itself. */
@@ -104,6 +106,8 @@ export function parseEventLine(line: string): ParsedEvent {
   }
   const login = raw.login;
   if (login !== undefined && login !== null && typeof login !== 'boolean') return { ok: false, error: 'login is invalid' };
+  const sensitive = raw.sensitive;
+  if (sensitive !== undefined && sensitive !== null && typeof sensitive !== 'boolean') return { ok: false, error: 'sensitive is invalid' };
   const latency = raw.latencyMs;
   if (latency !== undefined && latency !== null && (typeof latency !== 'number' || !Number.isFinite(latency) || latency < 0 || latency > 3_600_000)) {
     return { ok: false, error: 'latencyMs is invalid' };
@@ -123,6 +127,7 @@ export function parseEventLine(line: string): ParsedEvent {
       ...(typeof userAgentRaw === 'string' && userAgentRaw !== '' && { userAgent: userAgentRaw.slice(0, 512) }),
       ...(route !== undefined && { route: route as string }),
       ...(resource !== undefined && { resource: resource as string }),
+      ...(sensitive === true && { sensitive: true }),
       ...(login === true && { login: true }),
       ...(account !== undefined && { account: account as string }),
       ...(reason !== undefined && { reason: reason as string }),

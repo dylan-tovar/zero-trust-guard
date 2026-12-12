@@ -78,6 +78,13 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
     if (distinct >= rules.enumeration.threshold) await fire('enumeration', { distinctResources: distinct });
   }
 
+  // The application itself refuses the session on several sensitive resources: probing for privileges. A refusal
+  // the SDK made (a low score, a replay) has a reason and is not counted, or the session would pay for it twice.
+  if (rules.privilegeProbing.enabled && event.sensitive === true && event.status === 403 && event.reason === undefined) {
+    const distinct = await signals.distinct('privilegeProbing', sid, resourceId, rules.privilegeProbing.windowSeconds);
+    if (distinct >= rules.privilegeProbing.threshold) await fire('privilegeProbing', { distinctResources: distinct });
+  }
+
   // Many different resources read under one route template: someone is walking identifiers, and getting answers.
   // The set is kept per session and route, so releasing a session does not delete it: it expires within the window.
   if (rules.resourceWalk.enabled && event.route !== undefined && isSuccess(event.status)) {

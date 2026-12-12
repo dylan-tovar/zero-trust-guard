@@ -263,6 +263,42 @@ describe('evaluateRules', () => {
     });
   });
 
+  describe('privilegeProbing', () => {
+    const p: Policy = { ...policy, rules: { ...policy.rules, privilegeProbing: { enabled: true, points: 40, threshold: 3, windowSeconds: 60 } } };
+    /** The application refuses the session's request for admin item `i`. */
+    const probe = async (i: number, over: Partial<GuardEvent> = {}, settings: Policy = p) =>
+      (await run(event({ sensitive: true, path: `/admin/users/${i}`, status: 403, ...over }), settings)).find((f) => f.rule === 'privilegeProbing');
+
+    it('catches a session refused on several different sensitive resources, with far fewer than enumeration needs', async () => {
+      expect(await probe(1)).toBeUndefined();
+      expect(await probe(2)).toBeUndefined();
+      expect(await probe(3)).toMatchObject({ rule: 'privilegeProbing', points: 40, detail: { distinctResources: 3 } });
+    });
+
+    it('ignores a route that is not sensitive, an answer that is not a 403, and what the SDK itself refused', async () => {
+      for (let i = 0; i < 6; i += 1) {
+        expect(await probe(i, { sensitive: undefined })).toBeUndefined();
+        expect(await probe(i, { status: 404 })).toBeUndefined();
+        expect(await probe(i, { status: 401 })).toBeUndefined();
+        expect(await probe(i, { reason: 'low_score' })).toBeUndefined();
+      }
+    });
+
+    it('counts the same resource once', async () => {
+      for (let i = 0; i < 6; i += 1) expect(await probe(1)).toBeUndefined();
+    });
+
+    it('does nothing when disabled', async () => {
+      const off: Policy = { ...p, rules: { ...p.rules, privilegeProbing: { ...p.rules.privilegeProbing, enabled: false } } };
+      for (let i = 0; i < 6; i += 1) expect(await probe(i, {}, off)).toBeUndefined();
+    });
+
+    it('lowers the score without blocking on its own with the default points', () => {
+      const { points } = DEFAULT_POLICY.rules.privilegeProbing;
+      expect(100 - points).toBeGreaterThanOrEqual(DEFAULT_POLICY.thresholds.blockBelow);
+    });
+  });
+
   it('records when the SDK saw the event, so a report can time each stage', async () => {
     const [f] = await run(event({ status: 401, reason: 'replay' }));
     expect(f!.detail.eventTs).toBe('2026-12-05T15:00:01Z');

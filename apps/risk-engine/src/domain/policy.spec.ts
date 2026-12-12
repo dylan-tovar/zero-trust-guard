@@ -100,6 +100,11 @@ describe('completeStoredRules', () => {
     expect(completeStoredRules(previous)).toMatchObject({ resourceWalk: { enabled: false } });
   });
 
+  it('also switches off the privilege probing rule for a policy that predates it', () => {
+    const { privilegeProbing: _p, ...previous } = DEFAULT_POLICY.rules;
+    expect(completeStoredRules(previous)).toMatchObject({ privilegeProbing: { enabled: false } });
+  });
+
   it('does not let a new policy omit the rule', () => {
     expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: older })).toEqual(['rules.rateAbuse is missing']);
   });

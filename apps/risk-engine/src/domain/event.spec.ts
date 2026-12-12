@@ -31,6 +31,12 @@ describe('parseEventLine', () => {
     expect(parseEventLine(line({ ...valid, account: 'ana@example.com' }))).toEqual({ ok: false, error: 'account is invalid' });
   });
 
+  it('keeps the sensitive-route marker, and refuses what is not one', () => {
+    const sensitive = { ...valid, sensitive: true };
+    expect(parseEventLine(line(sensitive))).toEqual({ ok: true, event: sensitive });
+    expect(parseEventLine(line({ ...valid, sensitive: 'yes' }))).toEqual({ ok: false, error: 'sensitive is invalid' });
+  });
+
   it('accepts an event without session, the way unauthenticated requests arrive', () => {
     const { sid: _sid, ...anonymous } = valid;
     const parsed = parseEventLine(line(anonymous));
