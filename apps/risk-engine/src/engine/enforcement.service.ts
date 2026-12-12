@@ -151,7 +151,8 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
     }
   }
 
-  async ipBlocked(b: IpBlockRecord): Promise<void> {
+  /** Records an address block that Redis already enforces. Never throws; returns whether the record was written. */
+  async ipBlocked(b: IpBlockRecord): Promise<boolean> {
     try {
       const at = new Date();
       const incident = await this.db.transaction(async (tx) => {
@@ -180,8 +181,10 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
         policyVersion: b.policyVersion,
         at: at.toISOString(),
       });
+      return true;
     } catch (error) {
       this.logger.error({ message: 'could not record an ip block', ip: b.ip, error: (error as Error).message });
+      return false;
     }
   }
 

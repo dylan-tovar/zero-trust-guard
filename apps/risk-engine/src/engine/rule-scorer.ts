@@ -100,7 +100,7 @@ export class RuleScorer implements EventScorer {
         }
         const { ipBlockSeconds } = policy.thresholds;
         if (!(await this.scores.blockIpFor(found.ip, ipBlockSeconds))) continue;
-        await this.enforcement.ipBlocked({
+        const recorded = await this.enforcement.ipBlocked({
           ip: found.ip,
           score: 0,
           policyVersion: policy.version,
@@ -108,6 +108,11 @@ export class RuleScorer implements EventScorer {
           reason: 'login_spraying',
           detail: { rule: found.rule, accounts: found.accounts, windowSeconds: policy.thresholds.loginSprayWindowSeconds },
         });
+        if (!recorded) {
+          // A block with no record is worse than none yet: undo it and give the claim back, so the next attempt does both again.
+          await this.scores.releaseIp(found.ip);
+          await releaseLogin(found, this.signals);
+        }
       } catch (error) {
         await releaseLogin(found, this.signals).catch(() => undefined);
         throw error;

@@ -6,7 +6,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Reflector } from '@nestjs/core';
 import { LOGIN_KEY, type LoginRouteOptions } from './nest/decorators';
 import { ZERO_TRUST_OPTIONS, type ResolvedOptions, type ZeroTrustRequest } from './config/options';
@@ -14,6 +14,7 @@ import type { Decision, ValidationPipeline } from './domain/pipeline';
 import { REASON_STATUS, toErrorBody } from './domain/reasons';
 import type { RoutePolicy } from './domain/route-policy';
 import type { AuthScheme, EventSink, GuardEventRecord } from './ports/event-sink';
+import { opaqueId } from './domain/opaque-id';
 import { resourceOf } from './domain/resource';
 import { resolveRoutePolicy } from './nest/route-policy';
 import { ZERO_TRUST_EVENT_SINK, ZERO_TRUST_PIPELINE } from './nest/tokens';
@@ -52,6 +53,9 @@ function setResponseHeader(res: HttpResponseLike, name: string, value: string | 
   if (res.setHeader) res.setHeader(name, value);
   else res.header?.(name, value);
 }
+
+/** An email or a username is never this long; a longer value is junk, and hashing it would only cost work. */
+const MAX_ACCOUNT_LENGTH = 512;
 
 /** nginx's code for a client that left before the answer: there is no real status to report. */
 const CLIENT_CLOSED = 499;
@@ -187,8 +191,8 @@ export class ZeroTrustGuard implements CanActivate {
       const raw = login.account?.({ ...zt, body: req.body });
       if (typeof raw !== 'string') return undefined;
       const normalized = raw.trim().toLowerCase();
-      if (normalized.length === 0 || normalized.length > 512) return undefined;
-      return createHash('sha256').update(`account:${normalized}`).digest('hex').slice(0, 16);
+      if (normalized.length === 0 || normalized.length > MAX_ACCOUNT_LENGTH) return undefined;
+      return opaqueId(`account:${normalized}`);
     } catch {
       this.logger.warn('the login account extractor failed');
       return undefined;

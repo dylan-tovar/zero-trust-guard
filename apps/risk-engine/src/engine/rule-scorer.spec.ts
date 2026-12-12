@@ -29,8 +29,8 @@ const attempt = (account: string, ip: string): GuardEvent => ({
 
 function setup() {
   const signals = new FakeSignals();
-  const scores = { blockIpFor: vi.fn(async () => true) };
-  const enforcement = { loginStuffing: vi.fn(async () => true), ipBlocked: vi.fn(async () => undefined) };
+  const scores = { blockIpFor: vi.fn(async () => true), releaseIp: vi.fn(async () => true) };
+  const enforcement = { loginStuffing: vi.fn(async () => true), ipBlocked: vi.fn(async () => true) };
   const scorer = new RuleScorer(signals as unknown as RedisRuleSignals, scores as unknown as ScoreStore, {} as IncidentRepository, enforcement as unknown as EnforcementService);
   return { scorer, scores, enforcement };
 }
@@ -61,6 +61,17 @@ describe('RuleScorer: sign-in attempts', () => {
     await expect(scorer.score(attempt('a2', '198.51.100.9'), policy)).rejects.toThrow('redis down');
     await scorer.score(attempt('a3', '198.51.100.9'), policy);
     expect(enforcement.ipBlocked).toHaveBeenCalledTimes(1);
+  });
+
+  it('undoes the block and gives the claim back when the record could not be written, so the next attempt does both again', async () => {
+    const { scorer, scores, enforcement } = setup();
+    enforcement.ipBlocked.mockResolvedValueOnce(false);
+    await scorer.score(attempt('a1', '198.51.100.7'), policy);
+    await scorer.score(attempt('a2', '198.51.100.7'), policy);
+    expect(scores.releaseIp).toHaveBeenCalledWith('198.51.100.7');
+    await scorer.score(attempt('a3', '198.51.100.7'), policy);
+    expect(scores.blockIpFor).toHaveBeenCalledTimes(2);
+    expect(enforcement.ipBlocked).toHaveBeenCalledTimes(2);
   });
 
   it('does not repeat a block that already stands', async () => {

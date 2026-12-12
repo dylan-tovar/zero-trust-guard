@@ -53,7 +53,7 @@ En una instalación existente la regla llega apagada: publica una política desd
 
 ## Password spraying al iniciar sesión
 
-Un inicio de sesión no tiene sesión, así que no hay puntaje que bajar. Marcá la ruta que verifica credenciales con `@LoginRoute({ account: (req) => req.body?.email })` en lugar de `@Public()`: sigue sin pedir token, y el SDK reporta cada intento con un hash de la cuenta, nunca la cuenta.
+Un inicio de sesión no tiene sesión, así que no hay puntaje que bajar. Marque la ruta que verifica credenciales con `@LoginRoute({ account: (req) => req.body?.email })` en lugar de `@Public()`: sigue sin pedir token, y el SDK reporta cada intento con un hash de la cuenta, nunca la cuenta.
 
 Cuando **10 cuentas distintas** fallan al iniciar sesión desde una misma dirección en 60 s (`loginSprayAccounts`, `loginSprayWindowSeconds`), el motor bloquea la **dirección** durante `ipBlockSeconds` y registra el motivo. Un intento cuenta como fallido cuando la aplicación responde con un 4xx. Un 429 y los rechazos del propio SDK no cuentan, y una dirección de la allowlist nunca se bloquea. Con `loginSprayAccounts` en `0` se desactiva; una política guardada antes de esta regla empieza con ella desactivada.
 

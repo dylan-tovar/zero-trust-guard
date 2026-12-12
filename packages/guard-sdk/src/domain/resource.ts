@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { opaqueId } from './opaque-id';
 
 /**
  * Identity of what a request asked for when the query string is part of it, so `/orders?id=1` and `/orders?id=2`
@@ -14,5 +14,5 @@ export function resourceOf(path: string, url: string): string | undefined {
   if (query.length === 0) return undefined;
   const params = new URLSearchParams(query);
   params.sort();
-  return createHash('sha256').update(`${path}?${params.toString()}`).digest('hex').slice(0, 16);
+  return opaqueId(`${path}?${params.toString()}`);
 }
