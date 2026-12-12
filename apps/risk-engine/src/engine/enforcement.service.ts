@@ -40,7 +40,12 @@ export interface BlockRecord extends PenaltyRecord {
 
 export interface IpBlockRecord {
   readonly ip: string;
-  readonly sid: string;
+  /** The session whose block tipped the address over. Absent when the address was blocked for its sign-in attempts. */
+  readonly sid?: string;
+  /** Why the address was blocked; defaults to the share of blocked sessions behind it. */
+  readonly reason?: string;
+  /** What the rule saw, kept in the audit record. */
+  readonly detail?: Readonly<Record<string, unknown>>;
   readonly score: number;
   readonly policyVersion: number;
   /** ISO time when Redis lets the block go. */
@@ -120,16 +125,16 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
       const at = new Date();
       const incident = await this.db.transaction(async (tx) => {
         const row = await this.incidents.insert(
-          { sid: b.sid, ip: b.ip, score: b.score, rules: [], action: 'block_ip', policyVersion: b.policyVersion },
+          { ...(b.sid !== undefined && { sid: b.sid }), ip: b.ip, score: b.score, rules: [], action: 'block_ip', policyVersion: b.policyVersion },
           tx,
         );
         await this.audit.record(tx, {
           actor: 'engine',
           action: 'block_ip',
-          content: { incidentId: row.id, ip: b.ip, triggeredBy: b.sid, policyVersion: b.policyVersion },
+          content: { incidentId: row.id, ip: b.ip, ...(b.sid !== undefined && { triggeredBy: b.sid }), ...(b.reason !== undefined && { reason: b.reason }), ...(b.detail !== undefined && { detail: b.detail }), policyVersion: b.policyVersion },
         });
         await this.blocks.insert(
-          { kind: 'ip', value: b.ip, source: 'engine', reason: 'blocked_sessions_from_one_address', incidentId: row.id, expiresAt: new Date(b.expiresAt) },
+          { kind: 'ip', value: b.ip, source: 'engine', reason: b.reason ?? 'blocked_sessions_from_one_address', incidentId: row.id, expiresAt: new Date(b.expiresAt) },
           tx,
         );
         return row;
@@ -137,7 +142,7 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
       await this.notifier.notify({
         incidentId: incident.id,
         action: 'block_ip',
-        sid: b.sid,
+        ...(b.sid !== undefined && { sid: b.sid }),
         ip: b.ip,
         score: b.score,
         rules: [],

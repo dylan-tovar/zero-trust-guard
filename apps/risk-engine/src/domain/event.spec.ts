@@ -24,6 +24,13 @@ describe('parseEventLine', () => {
     expect(parseEventLine(line({ ...valid, resource: '/orders?id=1' }))).toEqual({ ok: false, error: 'resource is invalid' });
   });
 
+  it('keeps the login marker and the account hash, and refuses what is not one', () => {
+    const login = { ...valid, login: true, account: '0123456789abcdef' };
+    expect(parseEventLine(line(login))).toEqual({ ok: true, event: login });
+    expect(parseEventLine(line({ ...valid, login: 'yes' }))).toEqual({ ok: false, error: 'login is invalid' });
+    expect(parseEventLine(line({ ...valid, account: 'ana@example.com' }))).toEqual({ ok: false, error: 'account is invalid' });
+  });
+
   it('accepts an event without session, the way unauthenticated requests arrive', () => {
     const { sid: _sid, ...anonymous } = valid;
     const parsed = parseEventLine(line(anonymous));

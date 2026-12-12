@@ -1,5 +1,5 @@
 import type { GuardEvent } from './event.js';
-import type { Policy, RuleName } from './policy.js';
+import type { Policy, RuleName, SignalName } from './policy.js';
 
 /**
  * What the rules need to remember between events. The domain asks questions in
@@ -7,9 +7,9 @@ import type { Policy, RuleName } from './policy.js';
  */
 export interface RuleSignals {
   /** Counts one occurrence in a fixed window that starts at the first one. Returns the count. */
-  count(rule: RuleName, sid: string, windowSeconds: number): Promise<number>;
+  count(rule: SignalName, sid: string, windowSeconds: number): Promise<number>;
   /** Adds `member` to the distinct ones seen in the last `windowSeconds`. Returns how many there are. */
-  distinct(rule: RuleName, sid: string, member: string, windowSeconds: number): Promise<number>;
+  distinct(rule: SignalName, sid: string, member: string, windowSeconds: number): Promise<number>;
   /** Extends the run of consecutive errors, or ends it. Returns the run's length. */
   streak(sid: string, isError: boolean, windowSeconds: number): Promise<number>;
   /**
@@ -18,7 +18,7 @@ export interface RuleSignals {
    */
   networkChanged(sid: string, ip: string | undefined, userAgent: string | undefined, ttlSeconds: number): Promise<boolean>;
   /** `true` once per window: the rule may take points now, and is in cooldown afterwards. */
-  claim(rule: RuleName, sid: string, windowSeconds: number): Promise<boolean>;
+  claim(rule: SignalName, sid: string, windowSeconds: number): Promise<boolean>;
 }
 
 /** A rule that took points from a session, and why. */

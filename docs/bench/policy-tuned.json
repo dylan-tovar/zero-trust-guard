@@ -22,7 +22,9 @@
     "userBlockWindowSeconds": 86400,
     "userRestrictedScore": 50,
     "userRestrictedSeconds": 86400,
-    "dedupeTtlSeconds": 3600
+    "dedupeTtlSeconds": 3600,
+    "loginSprayAccounts": 10,
+    "loginSprayWindowSeconds": 60
   },
   "allowlist": { "ips": [] }
 }

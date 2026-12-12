@@ -73,6 +73,21 @@ describe('completeStoredRules', () => {
     expect(validatePolicyContent({ ...DEFAULT_POLICY, thresholds: stored })).toEqual([]);
   });
 
+  it('loads a policy stored before the login spray check existed with it switched off', () => {
+    const old = Object.fromEntries(Object.entries(DEFAULT_POLICY.thresholds).filter(([key]) => !key.startsWith('loginSpray')));
+    const stored = completeStoredThresholds(old);
+    expect(stored).toMatchObject({ loginSprayAccounts: 0 });
+    expect(validatePolicyContent({ ...DEFAULT_POLICY, thresholds: stored })).toEqual([]);
+  });
+
+  it('refuses a login spray threshold that is not a whole number, or a window below one second', () => {
+    const bad = { ...DEFAULT_POLICY, thresholds: { ...DEFAULT_POLICY.thresholds, loginSprayAccounts: -1, loginSprayWindowSeconds: 0 } };
+    expect(validatePolicyContent(bad)).toEqual([
+      'thresholds.loginSprayWindowSeconds must be an integer of at least 1',
+      'thresholds.loginSprayAccounts must be an integer of at least 0',
+    ]);
+  });
+
   it('also switches off the account enumeration rule for a policy that predates it', () => {
     const { accountEnumeration: _a, ...previous } = DEFAULT_POLICY.rules;
     expect(completeStoredRules(previous)).toMatchObject({ accountEnumeration: { enabled: false } });

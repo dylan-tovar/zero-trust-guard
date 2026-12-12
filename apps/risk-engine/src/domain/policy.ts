@@ -1,6 +1,8 @@
 import { isIP } from 'node:net';
 export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange', 'rateAbuse', 'accountEnumeration'] as const;
 export type RuleName = (typeof RULE_NAMES)[number];
+/** What a window signal is kept under: a rule, or a check that is not a rule because it takes no session's points. */
+export type SignalName = RuleName | 'loginSpray';
 
 export interface RuleSettings {
   readonly enabled: boolean;
@@ -39,6 +41,12 @@ export interface Thresholds {
   readonly userRestrictedSeconds: number;
   /** How long an event id is remembered to drop repeats. */
   readonly dedupeTtlSeconds: number;
+  /**
+   * An address is blocked for `ipBlockSeconds` when this many different accounts fail to sign in from it within
+   * `loginSprayWindowSeconds`: password spraying. 0 switches the check off.
+   */
+  readonly loginSprayAccounts: number;
+  readonly loginSprayWindowSeconds: number;
 }
 
 export interface Allowlist {
@@ -92,6 +100,8 @@ export const DEFAULT_POLICY: PolicyContent = {
     userRestrictedScore: 50,
     userRestrictedSeconds: 86_400,
     dedupeTtlSeconds: 3600,
+    loginSprayAccounts: 10,
+    loginSprayWindowSeconds: 60,
   },
   allowlist: { ips: [] },
 };
@@ -122,6 +132,8 @@ const ADDED_THRESHOLDS = {
   userBlockWindowSeconds: DEFAULT_POLICY.thresholds.userBlockWindowSeconds,
   userRestrictedScore: DEFAULT_POLICY.thresholds.userRestrictedScore,
   userRestrictedSeconds: DEFAULT_POLICY.thresholds.userRestrictedSeconds,
+  loginSprayAccounts: 0,
+  loginSprayWindowSeconds: DEFAULT_POLICY.thresholds.loginSprayWindowSeconds,
 } satisfies Partial<Thresholds>;
 
 /** Like `completeStoredRules`, for thresholds a stored policy predates. */
@@ -171,6 +183,7 @@ export function validatePolicyContent(input: unknown): string[] {
       'userBlockWindowSeconds',
       'userRestrictedSeconds',
       'dedupeTtlSeconds',
+      'loginSprayWindowSeconds',
     ] as const) {
       if (!isInt(thresholds[key], 1)) problems.push(`thresholds.${key} must be an integer of at least 1`);
     }
@@ -179,6 +192,7 @@ export function validatePolicyContent(input: unknown): string[] {
     if (!isInt(thresholds.ipBlockMinShare, 0, 100)) problems.push('thresholds.ipBlockMinShare must be an integer from 0 to 100');
     if (!isInt(thresholds.ipBlockMaxAccounts, 0)) problems.push('thresholds.ipBlockMaxAccounts must be an integer of at least 0');
     if (!isInt(thresholds.userBlockSessions, 0)) problems.push('thresholds.userBlockSessions must be an integer of at least 0');
+    if (!isInt(thresholds.loginSprayAccounts, 0)) problems.push('thresholds.loginSprayAccounts must be an integer of at least 0');
     if (!isInt(thresholds.userRestrictedScore, 0, 100)) problems.push('thresholds.userRestrictedScore must be an integer from 0 to 100');
   }
 

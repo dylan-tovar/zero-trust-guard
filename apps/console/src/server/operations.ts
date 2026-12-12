@@ -89,6 +89,8 @@ export const THRESHOLD_FIELDS: readonly (readonly [keyof Thresholds, string])[] 
   ['revocationBlockSeconds', 'Session block duration (s)'],
   ['scoreTtlSeconds', 'Score memory (s)'],
   ['dedupeTtlSeconds', 'Repeated-event memory (s)'],
+  ['loginSprayAccounts', 'Failed accounts from one address to block it (0 = off)'],
+  ['loginSprayWindowSeconds', 'Window for the sign-in rule (s)'],
 ];
 
 export const RULE_FIELDS: readonly (readonly [keyof Omit<RuleSettings, 'enabled'>, string])[] = [

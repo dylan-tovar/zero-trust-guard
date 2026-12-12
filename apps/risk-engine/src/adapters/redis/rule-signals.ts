@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import type { RuleName } from '../../domain/policy.js';
+import type { SignalName } from '../../domain/policy.js';
 import type { RuleSignals } from '../../domain/rules.js';
 import { Keys } from '../../redis/keys.js';
 import { KEYS, REDIS } from '../../redis/redis.module.js';
@@ -16,14 +16,14 @@ export class RedisRuleSignals implements RuleSignals {
     @Inject(KEYS) private readonly keys: Keys,
   ) {}
 
-  async count(rule: RuleName, sid: string, windowSeconds: number): Promise<number> {
+  async count(rule: SignalName, sid: string, windowSeconds: number): Promise<number> {
     const key = this.keys.counter(rule, sid);
     // INCR and EXPIRE together, so a crash between them cannot leave a counter that never expires.
     const results = await this.redis.multi().incr(key).expire(key, windowSeconds, 'NX').exec();
     return Number(results?.[0]?.[1]);
   }
 
-  async distinct(rule: RuleName, sid: string, member: string, windowSeconds: number): Promise<number> {
+  async distinct(rule: SignalName, sid: string, member: string, windowSeconds: number): Promise<number> {
     const key = this.keys.distinct(rule, sid);
     const now = Date.now();
     const results = await this.redis
@@ -58,7 +58,7 @@ export class RedisRuleSignals implements RuleSignals {
     return (ip !== undefined && oldIp !== null && oldIp !== ip) || (userAgent !== undefined && oldUa !== null && oldUa !== userAgent);
   }
 
-  async claim(rule: RuleName, sid: string, windowSeconds: number): Promise<boolean> {
+  async claim(rule: SignalName, sid: string, windowSeconds: number): Promise<boolean> {
     return (await this.redis.set(this.keys.fired(rule, sid), '1', 'EX', windowSeconds, 'NX')) === 'OK';
   }
 }

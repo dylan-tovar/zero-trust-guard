@@ -4,6 +4,7 @@ import { RedisRuleSignals } from '../adapters/redis/rule-signals.js';
 import { ScoreStore } from '../adapters/redis/score-store.js';
 import type { GuardEvent } from '../domain/event.js';
 import type { Policy } from '../domain/policy.js';
+import { evaluateLogin } from '../domain/login.js';
 import { evaluateRules } from '../domain/rules.js';
 import { EnforcementService } from './enforcement.service.js';
 import type { EventScorer } from './event-pipeline.js';
@@ -19,6 +20,7 @@ export class RuleScorer implements EventScorer {
   ) {}
 
   async score(event: GuardEvent, policy: Policy): Promise<void> {
+    if (event.login) await this.scoreLogin(event, policy);
     const sid = event.sid;
     // Without a session there is no score to lower; the event was still counted at ingest.
     if (!sid) return;
@@ -73,5 +75,26 @@ export class RuleScorer implements EventScorer {
         expiresAt: expiresAt(policy.thresholds.ipBlockSeconds),
       });
     }
+  }
+
+  /**
+   * A sign-in attempt has no session, so it cannot lower a score. What it can show is an address trying many
+   * accounts, and that blocks the address, never an account: the owner of a guessed account must still get in.
+   */
+  private async scoreLogin(event: GuardEvent, policy: Policy): Promise<void> {
+    // A trusted address (an office, a load tester) is observed but never punished.
+    if (event.ip && policy.allowlist.ips.includes(event.ip)) return;
+    const spray = await evaluateLogin(event, policy, this.signals);
+    if (!spray) return;
+    const { ipBlockSeconds } = policy.thresholds;
+    if (!(await this.scores.blockIpFor(spray.ip, ipBlockSeconds))) return;
+    await this.enforcement.ipBlocked({
+      ip: spray.ip,
+      score: 0,
+      policyVersion: policy.version,
+      expiresAt: new Date(Date.now() + ipBlockSeconds * 1000).toISOString(),
+      reason: 'login_spraying',
+      detail: { rule: spray.rule, accounts: spray.accounts, windowSeconds: policy.thresholds.loginSprayWindowSeconds },
+    });
   }
 }

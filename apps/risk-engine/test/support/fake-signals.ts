@@ -1,5 +1,5 @@
 import type { RuleSignals } from '../../src/domain/rules.js';
-import type { RuleName } from '../../src/domain/policy.js';
+import type { SignalName } from '../../src/domain/policy.js';
 
 /** In-memory signals with a clock the test controls, so windows can be crossed without waiting. */
 export class FakeSignals implements RuleSignals {
@@ -14,7 +14,7 @@ export class FakeSignals implements RuleSignals {
     this.now += seconds;
   }
 
-  async count(rule: RuleName, sid: string, windowSeconds: number): Promise<number> {
+  async count(rule: SignalName, sid: string, windowSeconds: number): Promise<number> {
     const k = `${rule}:${sid}`;
     const c = this.counters.get(k);
     const next = c && c.expires > this.now ? { n: c.n + 1, expires: c.expires } : { n: 1, expires: this.now + windowSeconds };
@@ -22,7 +22,7 @@ export class FakeSignals implements RuleSignals {
     return next.n;
   }
 
-  async distinct(rule: RuleName, sid: string, member: string, windowSeconds: number): Promise<number> {
+  async distinct(rule: SignalName, sid: string, member: string, windowSeconds: number): Promise<number> {
     const k = `${rule}:${sid}`;
     const set = this.sets.get(k) ?? new Map<string, number>();
     for (const [m, at] of set) if (at <= this.now - windowSeconds) set.delete(m);
@@ -48,7 +48,7 @@ export class FakeSignals implements RuleSignals {
     return (ip !== undefined && before.ip !== undefined && before.ip !== ip) || (ua !== undefined && before.ua !== undefined && before.ua !== ua);
   }
 
-  async claim(rule: RuleName, sid: string, windowSeconds: number): Promise<boolean> {
+  async claim(rule: SignalName, sid: string, windowSeconds: number): Promise<boolean> {
     const k = `${rule}:${sid}`;
     if ((this.claims.get(k) ?? 0) > this.now) return false;
     this.claims.set(k, this.now + windowSeconds);

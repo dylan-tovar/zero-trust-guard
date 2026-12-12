@@ -49,6 +49,14 @@ Las demás reglas cuentan por sesión, así que un atacante podía repartir una 
 
 En una instalación existente la regla llega apagada: publica una política desde la consola para activarla.
 
+## Password spraying al iniciar sesión
+
+Un inicio de sesión no tiene sesión, así que no hay puntaje que bajar. Marcá la ruta que verifica credenciales con `@LoginRoute({ account: (req) => req.body?.email })` en lugar de `@Public()`: sigue sin pedir token, y el SDK reporta cada intento con un hash de la cuenta, nunca la cuenta.
+
+Cuando **10 cuentas distintas** fallan al iniciar sesión desde una misma dirección en 60 s (`loginSprayAccounts`, `loginSprayWindowSeconds`), el motor bloquea la **dirección** durante `ipBlockSeconds` y registra el motivo. Un intento cuenta como fallido cuando la aplicación responde con un 4xx. Un 429 y los rechazos del propio SDK no cuentan, y una dirección de la allowlist nunca se bloquea. Con `loginSprayAccounts` en `0` se desactiva; una política guardada antes de esta regla empieza con ella desactivada.
+
+Nunca bloquea una **cuenta**: fallar a propósito permitiría a un atacante dejar fuera a sus víctimas. Muchas direcciones probando una cuenta (credential stuffing) todavía no está cubierto.
+
 ## Bloqueo y recuperación
 
 Por debajo de **20** la sesión se bloquea y se revoca. Con los valores por defecto, eso suele requerir dos señales: por ejemplo, enumeración (60) más fallos repetidos (25) deja 15. La excepción es `accountEnumeration` (85), que bloquea sola porque ya exige que tanto el usuario como la sesión estén recorriendo identificadores.

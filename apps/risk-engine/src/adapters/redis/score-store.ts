@@ -181,6 +181,11 @@ export class ScoreStore {
     return (await this.redis.set(this.keys.blockIp(ip), '1', 'EX', t.ipBlockSeconds, 'NX')) === 'OK';
   }
 
+  /** Blocks an address for `seconds`. Returns `true` when it was not blocked already. */
+  async blockIpFor(ip: string, seconds: number): Promise<boolean> {
+    return (await this.redis.set(this.keys.blockIp(ip), '1', 'EX', seconds, 'NX')) === 'OK';
+  }
+
   /** The highest score the account's sessions may have; 100 when it is not restricted. */
   async scoreCap(sub: string): Promise<number> {
     const cap = await this.redis.get(this.keys.restrictSub(sub));

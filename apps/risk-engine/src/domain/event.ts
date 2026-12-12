@@ -26,6 +26,10 @@ export interface GuardEvent {
    * never the query itself. Absent when the request had no query; the rules then use `path`.
    */
   readonly resource?: string;
+  /** The request was a sign-in attempt (`@LoginRoute()` in the SDK). The status says whether it failed. */
+  readonly login?: boolean;
+  /** Opaque hash of who tried to sign in. Never the account itself. */
+  readonly account?: string;
   readonly status: number;
   /** Reason code from the SDK, e.g. `replay` or `not_owner`. */
   readonly reason?: string;
@@ -79,6 +83,7 @@ export function parseEventLine(line: string): ParsedEvent {
   const route = str('route', (v) => v.length <= 2048, false);
   const path = str('path', (v) => v.startsWith('/') && v.length <= 2048, true);
   const resource = str('resource', (v) => ID.test(v), false);
+  const account = str('account', (v) => ID.test(v), false);
   const reason = str('reason', (v) => /^[a-z0-9_]{1,64}$/.test(v), false);
   const jkt = str('jkt', (v) => /^[A-Za-z0-9_-]{1,128}$/.test(v), false);
   const mode = str('mode', (v) => v === 'observe' || v === 'rate-limit' || v === 'full', false);
@@ -89,7 +94,7 @@ export function parseEventLine(line: string): ParsedEvent {
     return { ok: false, error: 'userAgent is invalid' };
   }
 
-  for (const value of [eventId, ts, sid, sub, ip, method, route, path, resource, reason, jkt, mode, sdkVersion]) {
+  for (const value of [eventId, ts, sid, sub, ip, method, route, path, resource, account, reason, jkt, mode, sdkVersion]) {
     if (value instanceof Error) return { ok: false, error: value.message };
   }
 
@@ -97,6 +102,8 @@ export function parseEventLine(line: string): ParsedEvent {
   if (typeof status !== 'number' || !Number.isInteger(status) || status < 100 || status > 599) {
     return { ok: false, error: 'status is invalid' };
   }
+  const login = raw.login;
+  if (login !== undefined && login !== null && typeof login !== 'boolean') return { ok: false, error: 'login is invalid' };
   const latency = raw.latencyMs;
   if (latency !== undefined && latency !== null && (typeof latency !== 'number' || !Number.isFinite(latency) || latency < 0 || latency > 3_600_000)) {
     return { ok: false, error: 'latencyMs is invalid' };
@@ -116,6 +123,8 @@ export function parseEventLine(line: string): ParsedEvent {
       ...(typeof userAgentRaw === 'string' && userAgentRaw !== '' && { userAgent: userAgentRaw.slice(0, 512) }),
       ...(route !== undefined && { route: route as string }),
       ...(resource !== undefined && { resource: resource as string }),
+      ...(login === true && { login: true }),
+      ...(account !== undefined && { account: account as string }),
       ...(reason !== undefined && { reason: reason as string }),
       ...(jkt !== undefined && { jkt: jkt as string }),
       ...(typeof latency === 'number' && { latencyMs: latency }),

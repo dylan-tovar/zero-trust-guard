@@ -271,6 +271,8 @@ export const es: Dictionary = {
       revocationBlockSeconds: 'Duración del bloqueo de sesión (s)',
       scoreTtlSeconds: 'Memoria del puntaje (s)',
       dedupeTtlSeconds: 'Memoria de eventos repetidos (s)',
+      loginSprayAccounts: 'Cuentas fallidas desde una dirección para bloquearla (0 = desactivado)',
+      loginSprayWindowSeconds: 'Ventana de la regla de inicio de sesión (s)',
     },
   },
   audit: {

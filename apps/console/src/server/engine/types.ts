@@ -64,6 +64,8 @@ export interface Thresholds {
   userRestrictedScore: number;
   userRestrictedSeconds: number;
   dedupeTtlSeconds: number;
+  loginSprayAccounts: number;
+  loginSprayWindowSeconds: number;
 }
 
 export interface PolicyContent {
