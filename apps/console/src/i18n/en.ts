@@ -52,7 +52,7 @@ export const en = {
     networkChange: { happened: 'The same session started coming from somewhere else', why: 'A different address or device in mid-session can mean the session changed hands.' },
     rateAbuse: { happened: 'The session kept hitting the rate limit', why: 'One burst can be impatient clicking. Insisting after being slowed down is not.' },
     privilegeProbing: { happened: 'A session was refused on several sensitive resources', why: 'Asking for admin or other protected things it has no right to, one after another, is how someone looks for the privileges they can reach.' },
-    resourceWalk: { happened: 'A session read many different items of the same kind', why: 'Walking through consecutive identifiers and getting answers is how someone reads data that is not theirs. It can also be a person listing a lot, so it only observes until you give it points.' },
+    resourceWalk: { happened: 'A session read many different items of the same kind', why: 'Reading many different identifiers one after another and getting answers is how someone reads data that is not theirs. It can also be a person listing a lot, so it only observes until you give it points.' },
     accountEnumeration: { happened: 'Several sessions of one user asked for things they are not allowed to see', why: 'Splitting the search over many sessions is how an attacker tries to look like several harmless users.' },
     ipBlock: 'Several blocked sessions came from the same address',
     userRestriction: 'The same user kept getting sessions blocked',

@@ -78,6 +78,8 @@ A sign-in has no session, so it has no score to lower. Mark the route that check
 
 When **10 different accounts** fail to sign in from one address within 60 s (`loginSprayAccounts`, `loginSprayWindowSeconds`), the engine blocks the **address** for `ipBlockSeconds` and records why. An attempt counts as failed when the application answers with a 4xx. A 408, a 429, a 499 (the client left before the answer) and the SDK's own refusals do not count, so a stalled backend never blocks the clients that gave up on it, and an address on the allowlist is never blocked. Set `loginSprayAccounts` to `0` to switch it off; a policy stored before this check starts with it off.
 
+An address is not always one person. An office or a mobile carrier puts many users behind one address, so if your identity provider fails and answers 401 to ten of them within a minute, the whole address is blocked for an hour. Add the addresses you know to be shared to the allowlist, or raise `loginSprayAccounts`.
+
 It never blocks an **account**. Failing on purpose would then let an attacker lock their victims out.
 
 The opposite shape, **credential stuffing**, is many addresses failing on one account: `loginStuffingIps` (10) different addresses within `loginStuffingWindowSeconds` (60 s). The engine only **reports** it, as a `login_stuffing` record in the [audit log](/zero-trust-guard/concepts/audit-chain/) naming a hash of the account. It has no session, address or user to hang an incident on, so it raises no incident and sends no webhook. What to do next (ask for a second factor, force a password change) is the application's call. Set `loginStuffingIps` to `0` to switch it off.

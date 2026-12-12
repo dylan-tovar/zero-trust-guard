@@ -54,7 +54,7 @@ export const es: Dictionary = {
     networkChange: { happened: 'La misma sesión empezó a llegar desde otro lugar', why: 'Otra dirección u otro dispositivo a mitad de sesión puede significar que la sesión cambió de manos.' },
     rateAbuse: { happened: 'La sesión siguió chocando con el límite de peticiones', why: 'Una ráfaga puede ser un clic impaciente. Insistir después de ser frenado, no.' },
     privilegeProbing: { happened: 'Una sesión fue rechazada en varios recursos sensibles', why: 'Pedir cosas de administración u otras protegidas sobre las que no tiene derecho, una tras otra, es la forma de buscar qué privilegios están a su alcance.' },
-    resourceWalk: { happened: 'Una sesión leyó muchos elementos distintos del mismo tipo', why: 'Recorrer identificadores consecutivos y obtener respuesta es la forma de leer datos ajenos. También puede ser una persona que lista mucho, por eso solo observa hasta que se le asignen puntos.' },
+    resourceWalk: { happened: 'Una sesión leyó muchos elementos distintos del mismo tipo', why: 'Leer muchos identificadores distintos uno tras otro y obtener respuesta es la forma de leer datos ajenos. También puede ser una persona que lista mucho, por eso solo observa hasta que se le asignen puntos.' },
     accountEnumeration: { happened: 'Varias sesiones de un mismo usuario pidieron cosas que no tienen permiso de ver', why: 'Repartir la búsqueda en muchas sesiones es la forma en que un atacante intenta parecer varios usuarios inofensivos.' },
     ipBlock: 'Varias sesiones bloqueadas venían de la misma dirección',
     userRestriction: 'Al mismo usuario le bloquearon varias sesiones',
