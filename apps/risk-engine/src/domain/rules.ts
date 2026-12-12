@@ -19,6 +19,8 @@ export interface RuleSignals {
   networkChanged(sid: string, ip: string | undefined, userAgent: string | undefined, ttlSeconds: number): Promise<boolean>;
   /** `true` once per window: the rule may take points now, and is in cooldown afterwards. */
   claim(rule: SignalName, sid: string, windowSeconds: number): Promise<boolean>;
+  /** Gives back a claim whose consequence could not be recorded, so the rule may fire again within the window. */
+  release(rule: SignalName, sid: string): Promise<void>;
 }
 
 /** A rule that took points from a session, and why. */

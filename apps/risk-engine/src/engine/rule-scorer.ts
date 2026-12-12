@@ -4,7 +4,7 @@ import { RedisRuleSignals } from '../adapters/redis/rule-signals.js';
 import { ScoreStore } from '../adapters/redis/score-store.js';
 import type { GuardEvent } from '../domain/event.js';
 import type { Policy } from '../domain/policy.js';
-import { evaluateLogin } from '../domain/login.js';
+import { evaluateLogin, releaseLogin } from '../domain/login.js';
 import { evaluateRules } from '../domain/rules.js';
 import { EnforcementService } from './enforcement.service.js';
 import type { EventScorer } from './event-pipeline.js';
@@ -86,25 +86,32 @@ export class RuleScorer implements EventScorer {
     // A trusted address (an office, a load tester) is observed but never punished.
     if (event.ip && policy.allowlist.ips.includes(event.ip)) return;
     for (const found of await evaluateLogin(event, policy, this.signals)) {
-      if (found.rule === 'loginStuffing') {
-        await this.enforcement.loginStuffing({
-          account: found.account,
-          ips: found.ips,
-          windowSeconds: policy.thresholds.loginStuffingWindowSeconds,
+      // The finding took its once-per-window claim already: a consequence that fails gives it back, or the window is lost.
+      try {
+        if (found.rule === 'loginStuffing') {
+          const recorded = await this.enforcement.loginStuffing({
+            account: found.account,
+            ips: found.ips,
+            windowSeconds: policy.thresholds.loginStuffingWindowSeconds,
+            policyVersion: policy.version,
+          });
+          if (!recorded) await releaseLogin(found, this.signals);
+          continue;
+        }
+        const { ipBlockSeconds } = policy.thresholds;
+        if (!(await this.scores.blockIpFor(found.ip, ipBlockSeconds))) continue;
+        await this.enforcement.ipBlocked({
+          ip: found.ip,
+          score: 0,
           policyVersion: policy.version,
+          expiresAt: new Date(Date.now() + ipBlockSeconds * 1000).toISOString(),
+          reason: 'login_spraying',
+          detail: { rule: found.rule, accounts: found.accounts, windowSeconds: policy.thresholds.loginSprayWindowSeconds },
         });
-        continue;
+      } catch (error) {
+        await releaseLogin(found, this.signals).catch(() => undefined);
+        throw error;
       }
-      const { ipBlockSeconds } = policy.thresholds;
-      if (!(await this.scores.blockIpFor(found.ip, ipBlockSeconds))) continue;
-      await this.enforcement.ipBlocked({
-        ip: found.ip,
-        score: 0,
-        policyVersion: policy.version,
-        expiresAt: new Date(Date.now() + ipBlockSeconds * 1000).toISOString(),
-        reason: 'login_spraying',
-        detail: { rule: found.rule, accounts: found.accounts, windowSeconds: policy.thresholds.loginSprayWindowSeconds },
-      });
     }
   }
 }

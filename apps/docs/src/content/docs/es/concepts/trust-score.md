@@ -37,6 +37,8 @@ El precio: quien conozca los umbrales puede quedarse por debajo.
 
 Un recurso es la ruta más su query string, así que `/orders?id=1` y `/orders?id=2` son dos. El SDK le manda al motor solo un hash corto de ambos, nunca la query, que puede llevar secretos. Un SDK anterior a este cambio envía solo la ruta, así que esos requests siguen contando como uno.
 
+La contracara: un cliente que pide una y otra vez una misma ruta rechazada con una query que cambia en cada request (un timestamp para saltarse la caché, un término de búsqueda, un número de página) cuenta como muchos recursos y puede llegar al umbral sin ser un atacante. Si una ruta se comporta así, suba los umbrales o agregue la dirección del cliente a la allowlist.
+
 Cada regla se activa **una vez por sesión y ventana**, así que una ráfaga resta sus puntos una sola vez, no una por request. Los errores del servidor (5xx) nunca se le cargan a la sesión.
 
 ## Enumeración repartida entre sesiones

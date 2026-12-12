@@ -178,7 +178,7 @@ export class ScoreStore {
       const seen = await this.redis.zcount(this.keys.ipSeenAccounts(ip), nowMs - t.ipBlockWindowSeconds * 1000, '+inf');
       if (bad * 100 < Math.max(seen, bad) * t.ipBlockMinShare) return false;
     }
-    return (await this.redis.set(this.keys.blockIp(ip), '1', 'EX', t.ipBlockSeconds, 'NX')) === 'OK';
+    return this.blockIpFor(ip, t.ipBlockSeconds);
   }
 
   /** Blocks an address for `seconds`. Returns `true` when it was not blocked already. */

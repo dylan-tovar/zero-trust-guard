@@ -28,6 +28,12 @@ export type LoginFinding = LoginSpray | LoginStuffing;
 const isFailedAttempt = (e: GuardEvent): boolean =>
   e.login === true && e.status >= 400 && e.status < 500 && e.status !== 429 && e.reason === undefined;
 
+/** The key a finding's once-per-window claim was taken under: the address, or the account. */
+const claimedBy = (found: LoginFinding): string => (found.rule === 'loginSpray' ? `ip:${found.ip}` : `acct:${found.account}`);
+
+/** Gives back the claim of a finding whose consequence could not be recorded, so the next attempt can raise it again. */
+export const releaseLogin = (found: LoginFinding, signals: RuleSignals): Promise<void> => signals.release(found.rule, claimedBy(found));
+
 /**
  * Looks at one sign-in attempt, which has no session and so no score to lower. Returns what this attempt tips over
  * its threshold: an address that tried too many accounts, and an account that too many addresses tried. Each fires
@@ -40,16 +46,14 @@ export async function evaluateLogin(event: GuardEvent, policy: Policy, signals: 
 
   if (loginSprayAccounts > 0) {
     // The prefixes keep an address and an account from sharing a key with a session id or with each other.
-    const who = `ip:${event.ip}`;
-    const accounts = await signals.distinct('loginSpray', who, event.account, loginSprayWindowSeconds);
-    if (accounts >= loginSprayAccounts && (await signals.claim('loginSpray', who, loginSprayWindowSeconds))) {
+    const accounts = await signals.distinct('loginSpray', `ip:${event.ip}`, event.account, loginSprayWindowSeconds);
+    if (accounts >= loginSprayAccounts && (await signals.claim('loginSpray', `ip:${event.ip}`, loginSprayWindowSeconds))) {
       found.push({ rule: 'loginSpray', ip: event.ip, accounts });
     }
   }
   if (loginStuffingIps > 0) {
-    const who = `acct:${event.account}`;
-    const ips = await signals.distinct('loginStuffing', who, event.ip, loginStuffingWindowSeconds);
-    if (ips >= loginStuffingIps && (await signals.claim('loginStuffing', who, loginStuffingWindowSeconds))) {
+    const ips = await signals.distinct('loginStuffing', `acct:${event.account}`, event.ip, loginStuffingWindowSeconds);
+    if (ips >= loginStuffingIps && (await signals.claim('loginStuffing', `acct:${event.account}`, loginStuffingWindowSeconds))) {
       found.push({ rule: 'loginStuffing', account: event.account, ips });
     }
   }

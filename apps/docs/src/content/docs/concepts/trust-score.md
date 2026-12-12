@@ -37,6 +37,8 @@ The price: someone who knows the thresholds can stay under them.
 
 A resource is the path plus its query string, so `/orders?id=1` and `/orders?id=2` are two. The SDK sends the engine only a short hash of them, never the query, which may carry secrets. An SDK older than this change sends the path alone, so those requests still count as one.
 
+The flip side: a client that keeps asking for one refused path with a query that changes on every request (a timestamp used to bypass a cache, a search term, a page number) counts as many resources, and can reach the threshold without being an attacker. If a route behaves like that, raise the thresholds or add the client's address to the allowlist.
+
 Each rule fires **once per session and window**, so one burst costs its points once, not once per request. Server errors (5xx) are never held against the session.
 
 ## Enumeration across sessions

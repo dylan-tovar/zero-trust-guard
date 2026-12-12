@@ -58,6 +58,10 @@ export class RedisRuleSignals implements RuleSignals {
     return (ip !== undefined && oldIp !== null && oldIp !== ip) || (userAgent !== undefined && oldUa !== null && oldUa !== userAgent);
   }
 
+  async release(rule: SignalName, sid: string): Promise<void> {
+    await this.redis.del(this.keys.fired(rule, sid));
+  }
+
   async claim(rule: SignalName, sid: string, windowSeconds: number): Promise<boolean> {
     return (await this.redis.set(this.keys.fired(rule, sid), '1', 'EX', windowSeconds, 'NX')) === 'OK';
   }

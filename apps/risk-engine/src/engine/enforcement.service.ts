@@ -132,8 +132,9 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
   /**
    * Credential stuffing leaves a record in the tamper-evident audit log and nothing else. It has no session,
    * address or user an incident could hang on, and acting on the account would let an attacker lock its owner out.
+   * Returns whether the record was written, so the caller can give the report another chance.
    */
-  async loginStuffing(r: LoginStuffingRecord): Promise<void> {
+  async loginStuffing(r: LoginStuffingRecord): Promise<boolean> {
     try {
       await this.db.transaction((tx) =>
         this.audit.record(tx, {
@@ -143,8 +144,10 @@ export class EnforcementService implements OnApplicationBootstrap, OnApplication
         }),
       );
       this.logger.warn({ message: 'credential stuffing suspected', account: r.account, addresses: r.ips });
+      return true;
     } catch (error) {
       this.logger.error({ message: 'could not record credential stuffing', account: r.account, error: (error as Error).message });
+      return false;
     }
   }
 

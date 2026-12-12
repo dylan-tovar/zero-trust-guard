@@ -48,6 +48,10 @@ export class FakeSignals implements RuleSignals {
     return (ip !== undefined && before.ip !== undefined && before.ip !== ip) || (ua !== undefined && before.ua !== undefined && before.ua !== ua);
   }
 
+  async release(rule: SignalName, sid: string): Promise<void> {
+    this.claims.delete(`${rule}:${sid}`);
+  }
+
   async claim(rule: SignalName, sid: string, windowSeconds: number): Promise<boolean> {
     const k = `${rule}:${sid}`;
     if ((this.claims.get(k) ?? 0) > this.now) return false;
