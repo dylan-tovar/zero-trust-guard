@@ -33,6 +33,7 @@ El precio: quien conozca los umbrales puede quedarse por debajo.
 | `repeatedFailures` | 8 errores de cliente seguidos, sin ningún éxito entre medio | 25 |
 | `rateAbuse` | Se alcanza el límite de tasa 10 veces en 60 s | 65 |
 | `accountEnumeration` | 12 recursos distintos responden 403 o 404 en 60 s sumando todas las sesiones de un usuario; solo pierden puntos las sesiones con 3 o más propias | 85 |
+| `resourceWalk` | 30 recursos distintos de una misma plantilla de ruta responden 2xx en 60 s | 0 (solo observa) |
 | `networkChange` | La sesión cambia de IP o de user agent | 10 |
 
 Un recurso es la ruta más su query string, así que `/orders?id=1` y `/orders?id=2` son dos. El SDK le manda al motor solo un hash corto de ambos, nunca la query, que puede llevar secretos. Un SDK anterior a este cambio envía solo la ruta, así que esos requests siguen contando como uno.
@@ -40,6 +41,16 @@ Un recurso es la ruta más su query string, así que `/orders?id=1` y `/orders?i
 La contracara: un cliente que pide una y otra vez una misma ruta rechazada con una query que cambia en cada request (un timestamp para saltarse la caché, un término de búsqueda, un número de página) cuenta como muchos recursos y puede llegar al umbral sin ser un atacante. Si una ruta se comporta así, suba los umbrales o agregue la dirección del cliente a la allowlist.
 
 Cada regla se activa **una vez por sesión y ventana**, así que una ráfaga resta sus puntos una sola vez, no una por request. Los errores del servidor (5xx) nunca se le cargan a la sesión.
+
+## Recorrido de recursos
+
+`enumeration` solo ve las peticiones rechazadas. El caso más grave es el recorrido de identificadores que sí recibe respuesta: `/orders/1`, `/orders/2`, `/orders/3`... todas con 200 y con datos ajenos. `resourceWalk` cuenta los recursos distintos que una sesión lee bajo **una misma plantilla de ruta** (`/orders/:id`) y se activa con 30 en 60 s.
+
+- **No quita puntos por defecto**: registra el incidente y deja el puntaje intacto. Una persona que lista mucho también lee muchos recursos, así que asigne puntos en la página Reglas solo después de ver cómo es su tráfico.
+- Las plantillas de ruta distintas no se suman, y el mismo recurso pedido de nuevo cuenta una vez.
+- Necesita la plantilla de ruta, así que no actúa si el SDK no pudo asociar la petición a una ruta.
+- No detecta identificadores consecutivos ni se configura por ruta: un solo umbral vale para todas.
+- Una política guardada antes de la regla la conserva desactivada.
 
 ## Enumeración repartida entre sesiones
 

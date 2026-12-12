@@ -221,6 +221,48 @@ describe('evaluateRules', () => {
     });
   });
 
+  describe('resourceWalk', () => {
+    const p: Policy = { ...policy, rules: { ...policy.rules, resourceWalk: { enabled: true, points: 0, threshold: 5, windowSeconds: 60 } } };
+    /** Reads item `i` under a route template, and gets it. */
+    const read = async (i: number, over: Partial<GuardEvent> = {}, settings: Policy = p) =>
+      (await run(event({ route: '/orders/:id', path: `/orders/${i}`, status: 200, ...over }), settings)).find((f) => f.rule === 'resourceWalk');
+
+    it('catches many different resources read under one route template', async () => {
+      for (let i = 0; i < 4; i += 1) expect(await read(i)).toBeUndefined();
+      const found = await read(4);
+      expect(found).toMatchObject({ rule: 'resourceWalk', points: 0, detail: { distinctResources: 5, route: '/orders/:id' } });
+    });
+
+    it('does not add up resources of different route templates', async () => {
+      for (let i = 0; i < 4; i += 1) {
+        expect(await read(i)).toBeUndefined();
+        expect(await read(i, { route: '/invoices/:id', path: `/invoices/${i}` })).toBeUndefined();
+      }
+    });
+
+    it('ignores the same resource asked again, refused ones and events without a route', async () => {
+      for (let i = 0; i < 10; i += 1) {
+        expect(await read(1)).toBeUndefined();
+        expect(await read(i, { status: 404 })).toBeUndefined();
+        expect(await read(i, { route: undefined })).toBeUndefined();
+      }
+    });
+
+    it('counts a query string as a different resource', async () => {
+      for (let i = 0; i < 4; i += 1) expect(await read(0, { resource: `hash_${i}` })).toBeUndefined();
+      expect(await read(0, { resource: 'hash_4' })).toBeDefined();
+    });
+
+    it('does nothing when disabled', async () => {
+      const off: Policy = { ...p, rules: { ...p.rules, resourceWalk: { ...p.rules.resourceWalk, enabled: false } } };
+      for (let i = 0; i < 12; i += 1) expect(await read(i, {}, off)).toBeUndefined();
+    });
+
+    it('only observes with the default settings: it takes no points', () => {
+      expect(DEFAULT_POLICY.rules.resourceWalk).toMatchObject({ enabled: true, points: 0 });
+    });
+  });
+
   it('records when the SDK saw the event, so a report can time each stage', async () => {
     const [f] = await run(event({ status: 401, reason: 'replay' }));
     expect(f!.detail.eventTs).toBe('2026-12-05T15:00:01Z');

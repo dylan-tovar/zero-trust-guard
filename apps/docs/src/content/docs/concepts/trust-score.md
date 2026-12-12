@@ -33,6 +33,7 @@ The price: someone who knows the thresholds can stay under them.
 | `repeatedFailures` | 8 client errors in a row, with no success between | 25 |
 | `rateAbuse` | The rate limit is hit 10 times within 60 s | 65 |
 | `accountEnumeration` | 12 different resources answer 403 or 404 within 60 s across all sessions of one user; only sessions with 3 or more of their own lose points | 85 |
+| `resourceWalk` | 30 different resources of one route template answer 2xx within 60 s | 0 (observes only) |
 | `networkChange` | The session changes IP or user agent | 10 |
 
 A resource is the path plus its query string, so `/orders?id=1` and `/orders?id=2` are two. The SDK sends the engine only a short hash of them, never the query, which may carry secrets. An SDK older than this change sends the path alone, so those requests still count as one.
@@ -40,6 +41,16 @@ A resource is the path plus its query string, so `/orders?id=1` and `/orders?id=
 The flip side: a client that keeps asking for one refused path with a query that changes on every request (a timestamp used to bypass a cache, a search term, a page number) counts as many resources, and can reach the threshold without being an attacker. If a route behaves like that, raise the thresholds or add the client's address to the allowlist.
 
 Each rule fires **once per session and window**, so one burst costs its points once, not once per request. Server errors (5xx) are never held against the session.
+
+## Resource walk
+
+`enumeration` only sees refused requests. The worse case is an identifier walk that gets answers: `/orders/1`, `/orders/2`, `/orders/3`... all with 200 and someone else's data. `resourceWalk` counts the different resources a session reads under **one route template** (`/orders/:id`) and fires at 30 within 60 s.
+
+- It takes **0 points by default**: it records the incident and leaves the score alone. A person who lists a lot reads many resources too, so set its points on the Rules page only after you have seen what your traffic looks like.
+- Different route templates never add up, and the same resource asked again counts once.
+- It needs the route template, so it does nothing for a request the SDK could not match to a route.
+- It does not detect consecutive identifiers, and it is not configurable per route: one threshold applies to every route.
+- A stored policy that predates the rule keeps it switched off.
 
 ## Enumeration across sessions
 

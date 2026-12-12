@@ -95,6 +95,11 @@ describe('completeStoredRules', () => {
     expect(completeStoredRules(previous)).toMatchObject({ accountEnumeration: { enabled: false } });
   });
 
+  it('also switches off the resource walk rule for a policy that predates it', () => {
+    const { resourceWalk: _w, ...previous } = DEFAULT_POLICY.rules;
+    expect(completeStoredRules(previous)).toMatchObject({ resourceWalk: { enabled: false } });
+  });
+
   it('does not let a new policy omit the rule', () => {
     expect(validatePolicyContent({ ...DEFAULT_POLICY, rules: older })).toEqual(['rules.rateAbuse is missing']);
   });

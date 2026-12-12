@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { GuardEvent } from './event.js';
 import type { Policy, RuleName, SignalName } from './policy.js';
 
@@ -33,6 +34,7 @@ export interface Firing {
 }
 
 const isClientError = (status: number) => status >= 400 && status < 500;
+const isSuccess = (status: number) => status >= 200 && status < 300;
 const isRefusedResource = (status: number) => status === 403 || status === 404;
 
 /**
@@ -42,6 +44,10 @@ const isRefusedResource = (status: number) => status === 403 || status === 404;
 const MIN_SESSION_SHARE = 3;
 /** Under which id a session's share is counted. Releasing the session has to forget it. */
 export const sessionShareId = (sid: string): string => `sid:${sid}`;
+
+/** A route template can be long: the signal key carries a short hash of it, and the record the template itself, cut. */
+const routeKey = (route: string): string => createHash('sha256').update(route).digest('hex').slice(0, 16);
+const MAX_ROUTE_DETAIL = 256;
 
 /**
  * Applies every enabled rule to one event of an authenticated session and
@@ -70,6 +76,14 @@ export async function evaluateRules(event: GuardEvent, sid: string, policy: Poli
   if (rules.enumeration.enabled && isRefusedResource(event.status)) {
     const distinct = await signals.distinct('enumeration', sid, resourceId, rules.enumeration.windowSeconds);
     if (distinct >= rules.enumeration.threshold) await fire('enumeration', { distinctResources: distinct });
+  }
+
+  // Many different resources read under one route template: someone is walking identifiers, and getting answers.
+  // The set is kept per session and route, so releasing a session does not delete it: it expires within the window.
+  if (rules.resourceWalk.enabled && event.route !== undefined && isSuccess(event.status)) {
+    const { threshold, windowSeconds } = rules.resourceWalk;
+    const distinct = await signals.distinct('resourceWalk', `${sid}|${routeKey(event.route)}`, resourceId, windowSeconds);
+    if (distinct >= threshold) await fire('resourceWalk', { distinctResources: distinct, route: event.route.slice(0, MAX_ROUTE_DETAIL) });
   }
 
   // The same walk spread over several sessions of one user, each too small to count on its own.

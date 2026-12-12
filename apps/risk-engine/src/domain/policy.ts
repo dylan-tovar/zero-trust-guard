@@ -1,5 +1,5 @@
 import { isIP } from 'node:net';
-export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange', 'rateAbuse', 'accountEnumeration'] as const;
+export const RULE_NAMES = ['replay', 'enumeration', 'repeatedFailures', 'networkChange', 'rateAbuse', 'accountEnumeration', 'resourceWalk'] as const;
 export type RuleName = (typeof RULE_NAMES)[number];
 /** What a window signal is kept under: a rule, or a check that is not a rule because it takes no session's points. */
 export type SignalName = RuleName | 'loginSpray' | 'loginStuffing';
@@ -90,6 +90,8 @@ export const DEFAULT_POLICY: PolicyContent = {
     rateAbuse: { enabled: true, points: 65, threshold: 10, windowSeconds: 60 },
     // Enough to block on its own: it already needs the account and the session to both be walking identifiers.
     accountEnumeration: { enabled: true, points: 85, threshold: 12, windowSeconds: 60 },
+    // Observes only: a legitimate user who lists a lot reads many resources too. It takes points once an operator sets them.
+    resourceWalk: { enabled: true, points: 0, threshold: 30, windowSeconds: 60 },
   },
   thresholds: {
     blockBelow: 20,
@@ -120,7 +122,7 @@ const isInt = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is num
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
 /** Rules added after the first release. A stored policy may predate them. */
-const ADDED_RULES = ['rateAbuse', 'accountEnumeration'] as const satisfies readonly RuleName[];
+const ADDED_RULES = ['rateAbuse', 'accountEnumeration', 'resourceWalk'] as const satisfies readonly RuleName[];
 
 /**
  * Fills a rule a stored policy predates, switched off: an upgrade must neither stop the engine nor start
