@@ -43,6 +43,15 @@ describe('NdjsonEventSink', () => {
   afterEach(() => vi.useRealTimers());
 
   describe('what it sends', () => {
+    it('marks a request to a sensitive route, and says nothing about the others', async () => {
+      const { sink, lines } = setup();
+      sink.emit(record({ eventId: 'e_1', route_kind: 'sensitive' }));
+      sink.emit(record({ eventId: 'e_2', route_kind: 'public' }));
+      sink.emit(record({ eventId: 'e_3', route_kind: 'low-risk' }));
+      await sink.flush();
+      expect(lines(0).map((l) => l.sensitive)).toEqual([true, undefined, undefined]);
+    });
+
     it('sends the user of the session, spaces and accents included', async () => {
       const { sink, lines } = setup();
       for (const [i, sub] of ['auth0|42', 'José Pérez', 'CN=Ana Díaz,OU=Ventas'].entries()) sink.emit(record({ eventId: `e_${i}`, sub }));
@@ -98,6 +107,7 @@ describe('NdjsonEventSink', () => {
         method: 'GET',
         route: '/orders/:id',
         path: '/orders/42',
+        sensitive: true,
         status: 404,
         reason: 'replay',
         jkt: 'abc_DEF-1',
