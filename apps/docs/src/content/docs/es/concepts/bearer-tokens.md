@@ -22,6 +22,20 @@ En lugar de efectivo, piensa en una tarjeta que pide firma cada vez:
 
 Ahora copiar el token no sirve de nada sin la clave privada. Eso es [DPoP](/zero-trust-guard/es/concepts/dpop/).
 
+## Dónde guarda la clave el navegador
+
+`localStorage` solo guarda texto, así que cualquier script de la página puede leer una clave guardada ahí y copiarla a otra máquina.
+
+IndexedDB puede guardar el objeto `CryptoKey` tal cual. `DpopClient.persistent()` lo crea como no extraíble: tu código puede firmar con él, pero ningún script puede leer sus bytes. Además, sobrevive a las recargas de la página.
+
+```ts
+import { DpopClient } from '@dylantovar/zero-trust-guard/client';
+
+const client = await DpopClient.persistent({ name: 'my-app' });
+```
+
+Esto no protege contra XSS: un script inyectado puede firmar requests mientras se ejecuta en tu página. Lo que no puede es llevarse la clave.
+
 ## Buenas y malas prácticas
 
 | Haz | No hagas |

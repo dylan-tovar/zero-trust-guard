@@ -22,6 +22,20 @@ Instead of cash, think of a card that needs a signature each time:
 
 Copying the token is now useless without the private key. That is [DPoP](/zero-trust-guard/concepts/dpop/).
 
+## Where the browser keeps the key
+
+`localStorage` only holds text, so a key saved there can be read by any script on the page and copied to another machine.
+
+IndexedDB can store the `CryptoKey` object itself. `DpopClient.persistent()` creates it as non-extractable: your code can sign with it, but no script can read its bytes. It also survives page reloads.
+
+```ts
+import { DpopClient } from '@dylantovar/zero-trust-guard/client';
+
+const client = await DpopClient.persistent({ name: 'my-app' });
+```
+
+This does not protect against XSS: an injected script can still sign requests while it runs on your page. It just cannot take the key with it.
+
 ## Good and bad practice
 
 | Do | Don't |
