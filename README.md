@@ -4,6 +4,8 @@
 [![npm](https://img.shields.io/npm/v/@dylantovar/zero-trust-guard)](https://www.npmjs.com/package/@dylantovar/zero-trust-guard)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+![Zero-Trust Guard: a valid token isn't enough. A blocked session with a trust score of 15 out of 100.](docs/images/cover.png)
+
 A stolen Bearer token works from anywhere, and a valid signature says nothing about someone walking through other people's records. Zero-Trust Guard is a NestJS guard plus a risk engine that rejects the first and blocks the second.
 
 - **Proof of possession** ([DPoP](https://www.rfc-editor.org/rfc/rfc9449)): a copied token or a replayed request gets `401`.
@@ -47,6 +49,14 @@ It starts everything from prebuilt images, creates the console user `ana` with a
 | --- | --- |
 | <http://localhost:3000/lab> | Attack the demo API: steal a token, replay a request, enumerate orders |
 | <http://localhost:3001> | Sign in as `ana`, see the incident and why it happened, unblock it |
+
+**Attack lab:** the stolen token is useless on its own, and the session ends up blocked.
+
+![Attack lab after a run: session trust at 0, every action refused, and the list of what happened.](docs/images/attack-lab.png)
+
+**Console:** a session blocked for enumeration, with its trust score and what cost it points.
+
+![Console incident detail: enumeration, session blocked, trust score 15 of 100 and the events behind it.](docs/images/console-incident.png)
 
 - Use `localhost`, not `127.0.0.1`: DPoP proofs sign the URL.
 - If three different users from one address are blocked within an hour, and they are at least half of the users seen there, the address is blocked too. Lift it in the console under **Active blocks**.
