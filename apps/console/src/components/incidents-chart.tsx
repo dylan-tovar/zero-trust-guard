@@ -115,7 +115,8 @@ export function IncidentsChart({ hourly, hourLabels, hourlyTitles, heat, labels 
             );
           })}
           {[0, 6, 12, 18, 23].map((i) => (
-            <text key={i} x={i * 30 + 12} y="198" textAnchor="middle" fontSize="12" className="fill-muted font-mono">
+            // The end labels hang inwards: centred on their bar they would be cut by the edge of the drawing.
+            <text key={i} x={i === 0 ? 0 : i === 23 ? i * 30 + 24 : i * 30 + 12} y="198" textAnchor={i === 0 ? 'start' : i === 23 ? 'end' : 'middle'} fontSize="12" className="fill-muted font-mono">
               {`${hourLabels[i]}:00`}
             </text>
           ))}
