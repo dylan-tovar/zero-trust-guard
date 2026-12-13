@@ -252,6 +252,8 @@ function setupUserSelect() {
   const mark = (index) => {
     active = (index + options.length) % options.length;
     options.forEach((option, i) => (i === active ? option.setAttribute('data-active', '') : option.removeAttribute('data-active')));
+    // Focus stays on the list, so this is how a screen reader learns which option is active.
+    list.setAttribute('aria-activedescendant', options[active].id);
   };
   const open = () => {
     list.hidden = false;
