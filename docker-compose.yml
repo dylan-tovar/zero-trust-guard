@@ -3,7 +3,7 @@
 # Test bench:  `docker compose run --rm --build bench` (report under ./bench-results).
 services:
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     ports:
       - '127.0.0.1:${ZTG_REDIS_PORT:-6379}:6379'
     healthcheck:
