@@ -19,13 +19,13 @@
     "dev": "nest start --watch"
   },
   "dependencies": {
-    "@nestjs/common": "^12.0.1",
+    "@nestjs/common": "^12.7.3",
     "@nestjs/config": "^12.1.1",
-    "@nestjs/core": "^12.0.1",
-    "@nestjs/platform-express": "^12.0.1",
+    "@nestjs/core": "^12.7.3",
+    "@nestjs/platform-express": "^12.7.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
-    "ioredis": "^6.1.1",
+    "ioredis": "^6.2.0",
     "nest-winston": "^2.0.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
@@ -36,15 +36,15 @@
     "@dylantovar/zero-trust-guard": "workspace:*",
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
-    "@nestjs/testing": "^12.0.1",
+    "@nestjs/testing": "^12.7.3",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
-    "oxlint": "^1.58.0",
-    "oxlint-tsgolint": "^7.0.2001",
-    "prettier": "^3.4.2",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "prettier": "^3.10.3",
     "typescript": "^6.0.2",
-    "vite": "^8.0.0",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
